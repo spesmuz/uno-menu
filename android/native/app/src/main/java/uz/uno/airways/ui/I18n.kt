@@ -4,6 +4,7 @@ package uz.uno.airways.ui
 object I18n {
     val d: Map<String, Map<String, String>> = mapOf(
         "uz" to mapOf(
+            "cartTitle" to "Savatcha",
             "about.events.t" to "Tug'ilgan kun, to'y, marosim va konferensiyalar",
             "about.music.t" to "Kechqurun jonli musiqa, shou va konsertlar",
             "about.seats.t" to "Oilaviy, Komfort, Biznes, Terassa, Konferensiya va VIP xonalar",
@@ -252,6 +253,7 @@ object I18n {
             "z.vip" to "VIP xona",
         ),
         "ru" to mapOf(
+            "cartTitle" to "Корзина",
             "about.events.t" to "Дни рождения, свадьбы, торжества и конференции",
             "about.music.t" to "Вечером живая музыка, шоу и концерты",
             "about.seats.t" to "Семейный, Комфорт, Бизнес, Терраса, конференц-зал и VIP-комнаты",
@@ -500,6 +502,7 @@ object I18n {
             "z.vip" to "VIP-комната",
         ),
         "en" to mapOf(
+            "cartTitle" to "Your order",
             "about.events.t" to "Birthdays, weddings, ceremonies and conferences",
             "about.music.t" to "Live music, shows and concerts every evening",
             "about.seats.t" to "Family, Comfort, Business, Terrace, Conference and VIP rooms",

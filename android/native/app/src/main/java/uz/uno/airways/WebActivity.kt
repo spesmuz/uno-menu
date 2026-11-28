@@ -47,8 +47,8 @@ class WebActivity : Activity() {
         fun urlFor(page: String) = when (page) {
             "waiter" -> BuildConfig.SITE_URL + "ofitsiant.html"
             "att" -> BuildConfig.SITE_URL + "davomat.html"
-            "ai" -> BuildConfig.SITE_URL + "?app=android#ai"
-            else -> BuildConfig.SITE_URL + "?app=android#admin"
+            "ai" -> BuildConfig.SITE_URL + "?app=android&lang=" + Prefs.lang + "#ai"
+            else -> BuildConfig.SITE_URL + "?app=android&lang=" + Prefs.lang + "#admin"
         }
         private const val PICK = 7; private const val CAM = 9; private const val GEO = 12
     }
@@ -75,7 +75,7 @@ class WebActivity : Activity() {
         val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#0A0908")); addView(web, FrameLayout.LayoutParams(-1, -1)) }
         setContentView(root)
         if (Build.VERSION.SDK_INT >= 30) root.setOnApplyWindowInsetsListener { v, ins ->
-            val i = ins.getInsets(WindowInsets.Type.ime()); v.setPadding(i.left, i.top, i.right, i.bottom); WindowInsets.CONSUMED
+            val i = ins.getInsets(WindowInsets.Type.ime() or (if (Kiosk.on()) 0 else WindowInsets.Type.systemBars())); v.setPadding(i.left, i.top, i.right, i.bottom); WindowInsets.CONSUMED
         }
         web.settings.apply {
             javaScriptEnabled = true; domStorageEnabled = true; @Suppress("DEPRECATION") databaseEnabled = true
@@ -311,6 +311,8 @@ class WebActivity : Activity() {
 
     @Suppress("DEPRECATION")
     private fun immersive() {
+        /* full screen only on locked kiosk tablets; on phones the status bar stays (no "Viewing full screen" prompt) */
+        if (!Kiosk.on()) { window.decorView.systemUiVisibility = 0; return }
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
     }

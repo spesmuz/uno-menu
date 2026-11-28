@@ -976,6 +976,7 @@ html.in-app .gai-in{padding-bottom:12px}
   gap:2px;padding:5px;border-radius:24px;background:linear-gradient(180deg,rgba(28,34,58,.72),rgba(10,14,30,.82));border:1px solid rgba(255,255,255,.14);
   box-shadow:0 14px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%)}
 html.web-tabs #wtabs{display:flex}
+html.embed #wtabs{display:none!important}
 /* Android WebView: a live blur over the moving carousel costs a frame every time; a solid bar looks the same */
 /* iPhone app: no endless decorative loops (each one keeps the GPU redrawing the blurred cards 60–120 times a second), nothing at all while the menu tab is hidden */
 html.iosapp.th-boarding #menuView::before{animation:none;opacity:.85}
@@ -1187,6 +1188,7 @@ var S = {
   view:"menu", editing:null, lang:"uz", detail:null
 };
 /* first visit: the phone's language (so the app, its system prompts and the menu agree); afterwards the guest's own choice */
+try{ var _ql=new URLSearchParams(location.search).get("lang"); if(_ql==="ru"||_ql==="en"||_ql==="uz") localStorage.setItem("uno_lang",_ql); if(/[?&]app=android/.test(location.search)) document.documentElement.classList.add("embed"); }catch(_){}
 try{ var _l=localStorage.getItem("uno_lang"); if(_l==="ru"||_l==="en"||_l==="uz") S.lang=_l;
   else { var _n=String((navigator.languages&&navigator.languages[0])||navigator.language||"").toLowerCase(); S.lang=/^ru/.test(_n)?"ru":/^en/.test(_n)?"en":"uz"; } }catch(_){}
 var $ = function(id){ return document.getElementById(id); };

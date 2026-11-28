@@ -108,7 +108,7 @@ fun ProfileScreen() {
     /* news poll while the tab is open: a new post appears without leaving the tab */
     LaunchedEffect(Unit) { while (true) { delay(90_000); loadNews() } }
 
-    val dirty = key(name, phone) != savedKey || (!bdayLocked && bdayInput.isNotBlank())
+    val dirty = ready(name, phone) && (key(name, phone) != savedKey || (!bdayLocked && bdayInput.isNotBlank()))
 
     fun save() {
         val n = name.trim(); val p = phone.trim()
@@ -152,7 +152,7 @@ fun ProfileScreen() {
                 }
                 Text(t("pf.hint"), color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
                 if (saved) Text("✓ " + t("pf.saved"), color = C.green, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                else if (dirty) GoldButton(t("pf.save"), Modifier.fillMaxWidth().padding(top = 12.dp), enabled = ready(name, phone)) { save() }
+                else if (dirty) GoldButton(t("pf.save"), Modifier.fillMaxWidth().padding(top = 12.dp)) { save() }
             }
 
             /* 2 · news: the newest one open, the rest behind a tap */
@@ -181,13 +181,13 @@ fun ProfileScreen() {
 
             /* 4 · birthday gift */
             if (settings.bdayOn) gift?.let { g ->
-                SectionTitle("🎁 " + t("bg.title").replace(" 🎁", ""))
+                SectionTitle(t("bg.title"))
                 GiftCard(g, opened = giftOpened == g.today && g.open, guest = name, lang = l) {
                     fireworks = true
                     scope.launch { delay(1000); giftOpened = g.today; Prefs.giftOpened = g.today; delay(3300); fireworks = false }
                 }
             } ?: run {
-                if (settings.bdayOn && !isReady) { SectionTitle("🎁"); GlassCard { Text(t("bg.need"), color = C.muted) } }
+                if (settings.bdayOn && !isReady) { SectionTitle(t("bg.title")); GlassCard { Text(t("bg.need"), color = C.muted) } }
             }
         }
         if (fireworks) Fireworks(Modifier.fillMaxSize())

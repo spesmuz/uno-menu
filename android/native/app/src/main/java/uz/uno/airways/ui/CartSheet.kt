@@ -37,7 +37,7 @@ fun CartSheet(dishes: List<Dish>, settings: Settings, st: MenuState, canCall: Bo
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = C.bg2, contentColor = C.text) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 28.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t("cart"), fontSize = 24.sp, fontWeight = FontWeight.Black, color = C.text, modifier = Modifier.weight(1f))
+                Text(t("cartTitle"), fontSize = 24.sp, fontWeight = FontWeight.Black, color = C.text, modifier = Modifier.weight(1f))
                 if (table.isNotBlank()) Text(t("tableL") + ": " + table, color = C.gold, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(12.dp))

@@ -23,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -187,7 +188,7 @@ private fun DishCard(d: Dish, st: MenuState, playing: Boolean, player: androidx.
         .background(Brush.verticalGradient(listOf(C.card2, C.card))).border(1.dp, C.gold.copy(alpha = .35f), RoundedCornerShape(28.dp))
         .clickable(onClick = onOpen).padding(14.dp)) {
         Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(22.dp)).background(Color(0xFF0D0E12)), contentAlignment = Alignment.Center) {
-            AsyncImage(model = Repo.media(d.imgId), contentDescription = d.name(l), contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize(0.94f))
+            AsyncImage(model = Repo.media(d.imgId), contentDescription = d.name(l), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             if (playing) {
                 VideoSurface(player, Modifier.fillMaxSize().graphicsLayer { alpha = if (shown) 1f else 0f }) { shown = true }
             }
@@ -265,40 +266,53 @@ private fun DishDetail(d: Dish, settings: Settings, st: MenuState, onClose: () -
     val player = rememberPlayer()
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(d.id) { if (d.videoId.isNotBlank()) player.playUrl(Repo.media(d.videoId, video = true)) }
-    Box(Modifier.fillMaxSize().background(C.bg).pointerInput(Unit) { detectTapGestures { } }) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = 120.dp)) {
-            Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(16.dp).clip(RoundedCornerShape(28.dp)).background(Color(0xFF0D0E12))
-                .border(1.dp, C.gold.copy(alpha = .45f), RoundedCornerShape(28.dp)), contentAlignment = Alignment.Center) {
-                AsyncImage(model = Repo.media(d.imgId), contentDescription = d.name(l), contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize(0.92f))
-                if (d.videoId.isNotBlank()) VideoSurface(player, Modifier.fillMaxSize().graphicsLayer { alpha = if (shown) 1f else 0f }) { shown = true }
-            }
-            Column(Modifier.padding(horizontal = 22.dp)) {
-                settings.cats.find { it.id == d.cat }?.let { Text(it.name(l).uppercase(), color = C.gold, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp, fontSize = 13.sp) }
-                Text(d.name(l).uppercase(), color = C.text, fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 6.dp))
-                Text(Repo.money(d.price, t("cur")), color = C.gold, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
-                if (d.desc(l).isNotBlank()) Text(d.desc(l), color = C.text.copy(alpha = .85f), fontSize = 17.sp, lineHeight = 25.sp, modifier = Modifier.padding(top = 12.dp))
-                if (d.ingr(l).isNotBlank()) {
-                    Spacer(Modifier.height(16.dp))
-                    GlassCard { Text(t("ingr").uppercase(), color = C.muted, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp, fontSize = 13.sp); Text(d.ingr(l), color = C.text, fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp)) }
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (d.kcal > 0) InfoBox(t("kcal").uppercase() + (if (d.kcalEst) " · " + t("approx") else ""), "≈ ${d.kcal} ${t("kcal")}", Modifier.weight(1f), gold = true)
-                    if (d.weight.isNotBlank()) InfoBox(t("weight"), d.weight + (if (d.weight.any { it.isLetter() }) "" else " " + t("g")), Modifier.weight(1f))
-                    if (d.time > 0) InfoBox(t("time"), "${d.time} ${t("min")}", Modifier.weight(1f))
-                }
-                if (d.prot + d.fat + d.carb > 0) {
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        InfoBox(t("prot"), "${d.prot} ${t("g")}", Modifier.weight(1f)); InfoBox(t("fat"), "${d.fat} ${t("g")}", Modifier.weight(1f)); InfoBox(t("carb"), "${d.carb} ${t("g")}", Modifier.weight(1f))
-                    }
-                }
+    val media: @Composable (Modifier) -> Unit = { m ->
+        Box(m.clip(RoundedCornerShape(28.dp)).background(Color(0xFF0D0E12)).border(1.dp, C.gold.copy(alpha = .45f), RoundedCornerShape(28.dp)), contentAlignment = Alignment.Center) {
+            AsyncImage(model = Repo.media(d.imgId), contentDescription = d.name(l), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            if (d.videoId.isNotBlank()) VideoSurface(player, Modifier.fillMaxSize().graphicsLayer { alpha = if (shown) 1f else 0f }) { shown = true }
+        }
+    }
+    val info: @Composable ColumnScope.() -> Unit = {
+        settings.cats.find { it.id == d.cat }?.let { Text(it.name(l).uppercase(), color = C.gold, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp, fontSize = 13.sp) }
+        Text(d.name(l).uppercase(), color = C.text, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 6.dp))
+        Text(Repo.money(d.price, t("cur")), color = C.gold, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
+        if (d.desc(l).isNotBlank()) Text(d.desc(l), color = C.text.copy(alpha = .85f), fontSize = 17.sp, lineHeight = 25.sp, modifier = Modifier.padding(top = 12.dp))
+        if (d.ingr(l).isNotBlank()) {
+            Spacer(Modifier.height(16.dp))
+            GlassCard { Text(t("ingr").uppercase(), color = C.muted, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp, fontSize = 13.sp); Text(d.ingr(l), color = C.text, fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp)) }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (d.kcal > 0) InfoBox(t("kcal").uppercase() + (if (d.kcalEst) " · " + t("approx") else ""), "≈ ${d.kcal} ${t("kcal")}", Modifier.weight(1f), gold = true)
+            if (d.weight.isNotBlank()) InfoBox(t("weight"), d.weight + (if (d.weight.any { it.isLetter() }) "" else " " + t("g")), Modifier.weight(1f))
+            if (d.time > 0) InfoBox(t("time"), "${d.time} ${t("min")}", Modifier.weight(1f))
+        }
+        if (d.prot + d.fat + d.carb > 0) {
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                InfoBox(t("prot"), "${d.prot} ${t("g")}", Modifier.weight(1f)); InfoBox(t("fat"), "${d.fat} ${t("g")}", Modifier.weight(1f)); InfoBox(t("carb"), "${d.carb} ${t("g")}", Modifier.weight(1f))
             }
         }
-        IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(26.dp).clip(CircleShape).background(Color(0xCC15161A))) {
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().background(C.bg).pointerInput(Unit) { detectTapGestures { } }.statusBarsPadding()) {
+        val wide = maxWidth > 700.dp && maxWidth > maxHeight
+        if (wide) {
+            /* tablet in landscape: video on the left, details on the right */
+            Row(Modifier.fillMaxSize().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                media(Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true))
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 56.dp, bottom = 110.dp), content = info)
+            }
+        } else {
+            Column(Modifier.fillMaxSize().clipToBounds().verticalScroll(rememberScrollState()).padding(bottom = 120.dp)) {
+                media(Modifier.fillMaxWidth().padding(16.dp).aspectRatio(1f))
+                Column(Modifier.padding(horizontal = 22.dp), content = info)
+            }
+        }
+        IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).padding(26.dp).clip(CircleShape).background(Color(0xCC15161A))) {
             Icon(Icons.Default.Close, null, tint = C.text)
         }
-        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to Color.Transparent, 0.35f to C.bg, 1f to C.bg)).padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 14.dp),
+        Row(Modifier.align(Alignment.BottomEnd).then(if (wide) Modifier.fillMaxWidth(0.5f) else Modifier.fillMaxWidth())
+            .background(Brush.verticalGradient(0f to Color.Transparent, 0.35f to C.bg, 1f to C.bg)).padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 14.dp),
             horizontalArrangement = Arrangement.End) { Box(Modifier.testTag("add_detail")) { AddButton(d, st, big = true) } }
     }
 }

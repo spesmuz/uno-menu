@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -41,6 +42,7 @@ class MainActivity : ComponentActivity() {
     private var startTab = mutableIntStateOf(0)
     private var kioskState = mutableStateOf(false)
     private var tableState = mutableStateOf("")
+    private val lang by lazy { LangState() }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -55,7 +57,6 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() { if (!Kiosk.on()) moveTaskToBack(true) }
         })
         setContent {
-            val lang = remember { LangState() }
             CompositionLocalProvider(LocalLang provides lang.lang) {
                 UnoTheme { Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) { Root(lang, kioskState.value, tableState.value, startTab) } }
             }
@@ -80,6 +81,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         kioskState.value = Prefs.kiosk; tableState.value = Prefs.table
+        if (lang.lang != Prefs.lang) lang.lang = Prefs.lang
         Kiosk.screenOn(this); Kiosk.pin(this)
         if (Kiosk.on()) { h.removeCallbacks(pinLater); h.postDelayed(pinLater, 700); if (Kiosk.repin) { h.postDelayed(pinLater, 1800); Kiosk.repin = false } }
         route()
@@ -121,11 +123,10 @@ private fun Root(lang: LangState, kiosk: Boolean, table: String, startTab: Mutab
         },
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
-            when (tab) {
-                0 -> MenuScreen(lang, table, kiosk = false, onAdmin = { act.openWeb("admin") }, onAi = { act.openWeb("ai") })
-                1 -> BookingScreen()
-                2 -> AboutScreen()
-                else -> ProfileScreen()
+            if (tab == 0) MenuScreen(lang, table, kiosk = false, onAdmin = { act.openWeb("admin") }, onAi = { act.openWeb("ai") })
+            /* forms and text stay a readable width on tablets */
+            else Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.widthIn(max = 760.dp).fillMaxSize()) { when (tab) { 1 -> BookingScreen(); 2 -> AboutScreen(); else -> ProfileScreen() } }
             }
         }
     }
