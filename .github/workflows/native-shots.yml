@@ -4,6 +4,9 @@ name: Android (Kotlin) screenshots
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 concurrency:
   group: native-shots
   cancel-in-progress: true
@@ -61,3 +64,12 @@ jobs:
         with:
           name: shots-${{ matrix.name }}
           path: shots
+      - name: Push shots to the "shots" branch (readable without artifact downloads)
+        if: always()
+        run: |
+          cd shots || exit 0
+          for f in *.png; do convert "$f" -resize '900x900>' -quality 82 "${f%.png}.jpg" && rm "$f"; done
+          git init -q . && git checkout -q -b shots-${{ matrix.name }}
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm "shots ${{ matrix.name }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots-${{ matrix.name }}
