@@ -1,6 +1,9 @@
 name: Kiosk probe
 on:
   workflow_dispatch:
+    inputs:
+      script: { default: kiosk_probe.sh }
+      profile: { default: pixel_tablet }
 permissions:
   contents: write
 jobs:
@@ -32,11 +35,11 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          profile: pixel_tablet
+          profile: ${{ inputs.profile || 'pixel_tablet' }}
           ram-size: 3072M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/kiosk_probe.sh /tmp/app.apk probe tablet
+          script: bash tools/${{ inputs.script || 'kiosk_probe.sh' }} /tmp/app.apk probe dev
       - name: Push to branch kioskprobe
         if: always()
         run: |
