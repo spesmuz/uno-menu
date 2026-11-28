@@ -52,6 +52,7 @@ data class Settings(val raw: JSONObject) {
         return (v.toString().toDoubleOrNull() ?: 15.0).toInt().coerceIn(0, 50)
     }
     val callsOn get() = raw.optBoolean("callsOn", false)
+    val theme: String get() = raw.optString("theme", "classic").ifBlank { "classic" }
     val grow: JSONObject get() = raw.optJSONObject("grow") ?: JSONObject()
     val bdayOn get() = grow.optBoolean("bdayOn", false)
     val bonusOn get() = grow.optBoolean("bonusOn", false)

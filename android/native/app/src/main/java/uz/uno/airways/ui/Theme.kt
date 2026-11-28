@@ -10,23 +10,75 @@ import androidx.compose.ui.text.font.FontWeight
 import uz.uno.airways.R
 import uz.uno.airways.data.Prefs
 
-/** colours of the web menu's "classic" theme (index.html :root) */
+/** one menu theme (admin → Restoran → Menyu mavzusi; settings/main.theme), colours taken from index.html html.th-* */
+class Pal(
+    val id: String, val ink: Color, val panel: Color, val chip: Color, val chipLine: Color,
+    val cardTop: Color, val cardBot: Color, val cardLine: Color, val cardLineOn: Color, val media1: Color, val media2: Color,
+    val line: Color, val gold: Color, val gold2: Color, val text: Color, val muted: Color, val tabText: Color, val desc: Color, val dark: Color,
+    val onTop: Color, val onBot: Color, val onText: Color, val addTop: Color, val addBot: Color, val addText: Color,
+    val price: Color, val badgeBg: Color, val detailBg: Color, val glow: Color, val mono: Boolean = false,
+)
+
+object Th {
+    val CLASSIC = Pal("classic", ink = Color(0xFF0E0F12), panel = Color(0xFF17181C), chip = Color(0xFF1A1C21), chipLine = Color(0x1AFFFFFF),
+        cardTop = Color(0xFF2A2C33), cardBot = Color(0xFF1B1D22), cardLine = Color(0x14FFFFFF), cardLineOn = Color(0x80E8B04B), media1 = Color(0xFF34363E), media2 = Color(0xFF1F2126),
+        line = Color(0x1AFFFFFF), gold = Color(0xFFE8B04B), gold2 = Color(0xFFF3C873), text = Color(0xFFF3EFE7), muted = Color(0xFFA39E94), tabText = Color(0xFFC9C3B8),
+        desc = Color(0xFFBDB7AC), dark = Color(0xFF17130A), onTop = Color(0xFFE8B04B), onBot = Color(0xFFE8B04B), onText = Color(0xFF17130A),
+        addTop = Color(0xFFE8B04B), addBot = Color(0xFFE8B04B), addText = Color(0xFF17130A), price = Color(0xFFE8B04B), badgeBg = Color(0xB80E0F12),
+        detailBg = Color(0xFF0A0908), glow = Color(0xFFE8B04B))
+    /* Aurora: glass over a night sea with the northern lights */
+    val AURORA = Pal("aurora", ink = Color(0xFF010208), panel = Color(0xF0141A3C), chip = Color(0x29FFFFFF), chipLine = Color(0x80FFFFFF),
+        cardTop = Color(0x3DFFFFFF), cardBot = Color(0x1F121646), cardLine = Color(0x9EFFFFFF), cardLineOn = Color(0xCCFFFFFF), media1 = Color(0x38FFFFFF), media2 = Color(0x08FFFFFF),
+        line = Color(0x6BFFFFFF), gold = Color(0xFFFFE3D6), gold2 = Color(0xFFFFFFFF), text = Color(0xFFFFFFFF), muted = Color(0xD1FFFFFF), tabText = Color(0xEBFFFFFF),
+        desc = Color(0xFFFFFFFF), dark = Color(0xFF22183A), onTop = Color(0xF2FFFFFF), onBot = Color(0xA6FFFFFF), onText = Color(0xFF22183A),
+        addTop = Color(0xE6FFB49B), addBot = Color(0xCCF46C4A), addText = Color(0xFFFFFFFF), price = Color(0xFFFFFFFF), badgeBg = Color(0x8C0E1030),
+        detailBg = Color(0xF20B1030), glow = Color(0xFFFF8C6E))
+    /* Boarding pass: glass tickets above the night earth, departures-board tabs */
+    val BOARDING = Pal("boarding", ink = Color(0xFF050B1E), panel = Color(0xF2081028), chip = Color(0x24FFFFFF), chipLine = Color(0x47FFFFFF),
+        cardTop = Color(0x592A3C70), cardBot = Color(0x4D0C183A), cardLine = Color(0x6BFFFFFF), cardLineOn = Color(0x9EFFFFFF), media1 = Color(0x29FFFFFF), media2 = Color(0x08FFFFFF),
+        line = Color(0x2EFFFFFF), gold = Color(0xFFFFC94D), gold2 = Color(0xFFFFE08A), text = Color(0xFFF2F6FF), muted = Color(0xFFA9B8D6), tabText = Color(0xFFFFD872),
+        desc = Color(0xD9EBF2FF), dark = Color(0xFF120C00), onTop = Color(0xFFFFDB5C), onBot = Color(0xFFFFC530), onText = Color(0xFF120C00),
+        addTop = Color(0xFFFFD866), addBot = Color(0xFFFFBE2E), addText = Color(0xFF140D00), price = Color(0xFFFFC94D), badgeBg = Color(0x8C030816),
+        detailBg = Color(0xF5030714), glow = Color(0xFF5A96FF), mono = true)
+    /* Liquid glass: black & white flowing chrome */
+    val LIQUID = Pal("liquid", ink = Color(0xFF060606), panel = Color(0xF0101216), chip = Color(0x1FFFFFFF), chipLine = Color(0x80FFFFFF),
+        cardTop = Color(0x38FFFFFF), cardBot = Color(0x7308090C), cardLine = Color(0x73FFFFFF), cardLineOn = Color(0xB3FFFFFF), media1 = Color(0x38FFFFFF), media2 = Color(0x08FFFFFF),
+        line = Color(0x4DFFFFFF), gold = Color(0xFF9BDCFF), gold2 = Color(0xFFE6F6FF), text = Color(0xFFFFFFFF), muted = Color(0xC7FFFFFF), tabText = Color(0xEBFFFFFF),
+        desc = Color(0xFFFFFFFF), dark = Color(0xFF0A0C10), onTop = Color(0xF2FFFFFF), onBot = Color(0xA6FFFFFF), onText = Color(0xFF0A0C10),
+        addTop = Color(0xFFE6F6FF), addBot = Color(0xFF6FC3F5), addText = Color(0xFF06121C), price = Color(0xFF9BDCFF), badgeBg = Color(0x99000000),
+        detailBg = Color(0xF2060708), glow = Color(0xFF96D2FF))
+    private val ALL = listOf(CLASSIC, AURORA, BOARDING, LIQUID).associateBy { it.id }
+
+    var p by mutableStateOf(ALL[Prefs.theme] ?: CLASSIC); private set
+    /** set by the screenshot test only: wins over the admin's choice */
+    var force: String? = null
+    fun set(id: String) { val n = ALL[force ?: id] ?: CLASSIC; if (n.id != p.id) { p = n; if (force == null) Prefs.theme = n.id } }
+}
+
+/** colours: the menu's follow the chosen theme, the pages (Bron / UNO / Profil) keep their own navy look */
 object C {
-    val ink = Color(0xFF0E0F12)          // --ink: page background
-    val panel = Color(0xFF17181C)        // --panel: cart drawer
-    val card = Color(0xFF1E2026)
-    val chip = Color(0xFF1A1C21)         // tabs, icon buttons, cart button, facts
-    val cardTop = Color(0xFF2A2C33)      // dish card gradient
-    val cardBot = Color(0xFF1B1D22)
-    val line = Color(0x1AFFFFFF)         // --line rgba(255,255,255,.10)
-    val gold = Color(0xFFE8B04B)
-    val gold2 = Color(0xFFF3C873)
-    val text = Color(0xFFF3EFE7)
-    val muted = Color(0xFFA39E94)
-    val tabText = Color(0xFFC9C3B8)
-    val desc = Color(0xFFBDB7AC)
-    val dark = Color(0xFF17130A)         // text on gold
-    val detailBg = Color(0xFF0A0908)
+    val ink get() = Th.p.ink
+    val panel get() = Th.p.panel
+    val chip get() = Th.p.chip
+    val chipLine get() = Th.p.chipLine
+    val cardTop get() = Th.p.cardTop
+    val cardBot get() = Th.p.cardBot
+    val line get() = Th.p.line
+    val gold get() = Th.p.gold
+    val gold2 get() = Th.p.gold2
+    val text get() = Th.p.text
+    val muted get() = Th.p.muted
+    val tabText get() = Th.p.tabText
+    val desc get() = Th.p.desc
+    val dark get() = Th.p.dark
+    val detailBg get() = Th.p.detailBg
+    val price get() = Th.p.price
+    /** the classic gold, for the pages */
+    val pGold = Color(0xFFE8B04B)
+    val pText = Color(0xFFF3EFE7)
+    val pMuted = Color(0xFFA39E94)
+    val pDark = Color(0xFF17130A)
+    val pLine = Color(0x1AFFFFFF)
     val red = Color(0xFFFF9C9C)
     val green = Color(0xFF7CE0A6)
     // pages (Bron / UNO / Profil)
@@ -50,6 +102,9 @@ val Manr = FontFamily(
     Font(R.font.manrope_400, FontWeight.Normal), Font(R.font.manrope_500, FontWeight.Medium), Font(R.font.manrope_600, FontWeight.SemiBold),
     Font(R.font.manrope_700, FontWeight.Bold), Font(R.font.manrope_800, FontWeight.ExtraBold),
 )
+
+/** names, tabs and prices: monospace on the boarding-pass theme */
+val NameFont: FontFamily get() = if (Th.p.mono) FontFamily.Monospace else Mont
 
 val LocalLang = staticCompositionLocalOf { "uz" }
 

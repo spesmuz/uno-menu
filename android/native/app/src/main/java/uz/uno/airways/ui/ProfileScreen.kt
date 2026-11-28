@@ -146,13 +146,13 @@ fun ProfileScreen() {
             WCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Box(Modifier.size(78.dp).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { picker.launch("image/*") }) {
-                        Box(Modifier.matchParentSize().clip(CircleShape).background(Brush.linearGradient(listOf(C.gold.copy(alpha = .35f), C.gold.copy(alpha = .12f))))
-                            .border(1.5.dp, C.gold.copy(alpha = .6f), CircleShape), contentAlignment = Alignment.Center) {
+                        Box(Modifier.matchParentSize().clip(CircleShape).background(Brush.linearGradient(listOf(C.pGold.copy(alpha = .35f), C.pGold.copy(alpha = .12f))))
+                            .border(1.5.dp, C.pGold.copy(alpha = .6f), CircleShape), contentAlignment = Alignment.Center) {
                             val bmp = remember(photo) { decodeDataUrl(photo) }
                             if (bmp != null) Image(bmp.asImageBitmap(), null, Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
-                            else Text(initials(name), color = C.gold, fontWeight = FontWeight.ExtraBold, fontSize = 24.wp(), fontFamily = Manr)
+                            else Text(initials(name), color = C.pGold, fontWeight = FontWeight.ExtraBold, fontSize = 24.wp(), fontFamily = Manr)
                         }
-                        Box(Modifier.align(Alignment.BottomEnd).offset(2.dp, 2.dp).size(26.dp).clip(CircleShape).background(C.gold).border(1.5.dp, Color(0x66000000), CircleShape), contentAlignment = Alignment.Center) {
+                        Box(Modifier.align(Alignment.BottomEnd).offset(2.dp, 2.dp).size(26.dp).clip(CircleShape).background(C.pGold).border(1.5.dp, Color(0x66000000), CircleShape), contentAlignment = Alignment.Center) {
                             Text("📷", fontSize = 12.sp)
                         }
                     }
@@ -206,7 +206,7 @@ fun ProfileScreen() {
                 WH2(t("pf.news"), Modifier.weight(1f))
                 Box(Modifier.padding(top = 10.dp, end = 6.dp).size(34.dp).clip(CircleShape).background(Color(0x14FFFFFF)).border(1.dp, C.wLine, CircleShape)
                     .clickable { scope.launch { NewsStore.load(l); Prefs.newsSeen = NewsStore.key } }, contentAlignment = Alignment.Center) {
-                    Text("↻", color = C.gold, fontSize = 16.wp())
+                    Text("↻", color = C.pGold, fontSize = 16.wp())
                 }
             }
             if (NewsStore.items.isEmpty()) WCard { Text(if (NewsStore.failed) t("offline.text") else t("pf.noNews"), Modifier.fillMaxWidth(), color = Color.White.copy(alpha = .6f), textAlign = TextAlign.Center, fontSize = 15.wp(), fontFamily = Manr) }
@@ -233,7 +233,7 @@ fun ProfileScreen() {
                         if (tx.length() > 1) Column {
                             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x14FFFFFF)))
                             Text(if (txOpen) "▴ " + t("bn.less") else "▾ " + t("bn.all") + " (${tx.length()})", Modifier.fillMaxWidth().clickable { txOpen = !txOpen }.padding(12.dp),
-                                color = C.gold, fontWeight = FontWeight.Bold, fontSize = 14.wp(), textAlign = TextAlign.Center, fontFamily = Manr)
+                                color = C.pGold, fontWeight = FontWeight.Bold, fontSize = 14.wp(), textAlign = TextAlign.Center, fontFamily = Manr)
                         }
                     }
                 }
@@ -362,7 +362,7 @@ private fun MilesPass(d: JSONObject, g: JSONObject, name: String, phone: String,
                     Column(horizontalAlignment = Alignment.End) { Sm(t("ms.class")); Big(when (tier) { "first" -> "F"; "business" -> "J"; else -> "Y" }) }
                 }
                 Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x1FFFFFFF))) {
-                    Box(Modifier.fillMaxWidth(prog / 100f).fillMaxHeight().background(Brush.horizontalGradient(listOf(C.gold, C.miles))))
+                    Box(Modifier.fillMaxWidth(prog / 100f).fillMaxHeight().background(Brush.horizontalGradient(listOf(C.pGold, C.miles))))
                 }
                 Text(if (next != null) t("ms.next").replace("%1", t("ms." + next.first)).replace("%2", maxOf(0, next.second - v).toString()) else t("ms.top"),
                     Modifier.padding(top = 6.dp), color = Color.White.copy(alpha = .7f), fontSize = 12.wp(), fontFamily = Manr)

@@ -167,7 +167,7 @@ fun BookingScreen(dishes: List<Dish>) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StepBtn("−") { guests = (guests - 1).coerceAtLeast(1) }
                         Box(Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(13.dp)).background(C.wField).border(1.dp, C.wLine, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
-                            Text("$guests", color = C.gold, fontWeight = FontWeight.ExtraBold, fontSize = 20.wp(), fontFamily = Manr)
+                            Text("$guests", color = C.pGold, fontWeight = FontWeight.ExtraBold, fontSize = 20.wp(), fontFamily = Manr)
                         }
                         StepBtn("+") { guests = (guests + 1).coerceAtMost(350) }
                     }
@@ -243,6 +243,6 @@ fun BookingScreen(dishes: List<Dish>) {
 @Composable
 private fun StepBtn(s: String, onClick: () -> Unit) {
     Box(Modifier.size(46.dp).clip(RoundedCornerShape(13.dp)).background(Color(0x12FFFFFF)).border(1.dp, C.wLine, RoundedCornerShape(13.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(s, color = C.gold, fontWeight = FontWeight.ExtraBold, fontSize = 22.wp(), textAlign = TextAlign.Center)
+        Text(s, color = C.pGold, fontWeight = FontWeight.ExtraBold, fontSize = 22.wp(), textAlign = TextAlign.Center)
     }
 }

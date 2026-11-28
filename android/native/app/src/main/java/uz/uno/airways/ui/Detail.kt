@@ -119,7 +119,7 @@ private fun ColumnScope.Info(d: Dish, settings: Settings, st: MenuState, sharedD
     settings.cats.find { it.id == d.cat }?.let { Text(it.name(l).uppercase(), color = C.gold, fontWeight = FontWeight.ExtraBold, fontSize = 12.fu(), letterSpacing = .14.em, fontFamily = Manr) }
     Text(d.name(l).uppercase(), color = C.text, fontFamily = Mont, fontWeight = FontWeight.ExtraBold, fontSize = (if (g.phone) 26 else if (g.portrait) 30 else 34).fu(),
         lineHeight = (if (g.phone) 29 else if (g.portrait) 33 else 37).fu())
-    Text(fmtL(d.price, l), color = C.gold, fontWeight = FontWeight.ExtraBold, fontSize = 28.fu(), fontFamily = Manr)
+    Text(fmtL(d.price, l), color = C.price, fontWeight = FontWeight.ExtraBold, fontSize = 28.fu(), fontFamily = if (Th.p.mono) androidx.compose.ui.text.font.FontFamily.Monospace else Manr)
     if (d.desc(l).isNotBlank()) Text(d.desc(l), color = Color(0xFFD6D0C6), fontSize = 16.fu(), lineHeight = 25.fu(), fontFamily = Manr)
     if (d.ingr(l).isNotBlank()) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.u())).background(C.chip).border(1.dp, C.line, RoundedCornerShape(16.u())).padding(horizontal = 16.u(), vertical = 14.u())) {

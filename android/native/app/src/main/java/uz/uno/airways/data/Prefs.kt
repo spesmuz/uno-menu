@@ -16,6 +16,7 @@ object Prefs {
     private fun put(k: String, v: String?) = p.edit().apply { if (v == null) remove(k) else putString(k, v) }.apply()
 
     var lang: String get() = s("lang", "").ifBlank { sysLang() } ; set(v) = put("lang", v)
+    var theme: String get() = s("theme", "classic") ; set(v) = put("theme", v)
     private fun sysLang(): String = if (java.util.Locale.getDefault().language == "ru") "ru" else "uz"
 
     val device: String get() {

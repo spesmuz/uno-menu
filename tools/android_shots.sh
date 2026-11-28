@@ -54,4 +54,19 @@ adb shell am start -n $PKG/.MainActivity; sleep 4
 adb shell rotation 2>/dev/null
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 6; shot landscape
 adb shell settings put system user_rotation 0; sleep 3
+# themes: switch live many times (the admin's choice arrives the same way) and check the app keeps drawing smoothly
+adb shell am start -n $PKG/.MainActivity; sleep 3
+adb shell dumpsys gfxinfo $PKG reset >/dev/null
+( adb shell screenrecord --time-limit 30 --size 540x1200 /sdcard/threc.mp4 ) & REC=$!
+sleep 1
+for t in aurora boarding liquid classic liquid aurora boarding liquid aurora; do
+  adb shell am start -n $PKG/.MainActivity --es uno_theme $t >/dev/null; sleep 2.2
+  adb shell input swipe $((W*8/10)) $((H/2)) $((W*2/10)) $((H/2)) 250; sleep 0.8
+done
+wait $REC; adb pull /sdcard/threc.mp4 "$OUT/${P}_themes.mp4" >/dev/null 2>&1
+adb shell dumpsys gfxinfo $PKG > "$OUT/${P}_gfx_themes.txt"
+for t in aurora boarding liquid classic; do
+  adb shell am start -n $PKG/.MainActivity --es uno_theme $t >/dev/null; sleep 5; shot theme_$t
+  [ "$t" = classic ] || { adb shell input tap $((W/2)) $((H*38/100)); sleep 4; shot theme_${t}_detail; adb shell input keyevent 4; sleep 2; tap "cart" 3; shot theme_${t}_cart; adb shell input keyevent 4; sleep 2; }
+done
 adb logcat -d -s AndroidRuntime:E > "$OUT/${P}_crash.txt"

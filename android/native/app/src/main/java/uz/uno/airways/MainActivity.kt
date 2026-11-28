@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
         Kiosk.exiting = false
         Kiosk.screenOn(this); Kiosk.setupOwner(this)
         if (intent?.getStringExtra("tab") == "profile") AppNav.tab = 3
+        intent?.getStringExtra("uno_theme")?.let { Th.force = it; Th.set(it) }
         if (!Prefs.kiosk) NewsJob.schedule(this)
         kioskState.value = Prefs.kiosk; tableState.value = Prefs.table
         Reviews.init()
@@ -75,6 +76,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(i: Intent) {
         super.onNewIntent(i)
         if (i.getStringExtra("tab") == "profile") AppNav.tab = 3
+        i.getStringExtra("uno_theme")?.let { Th.force = it; Th.set(it) }   // test hook (emulator screenshots)
     }
 
     /** waiter phone / attendance terminal set in the admin panel: those screens open instead of the menu */
@@ -85,10 +87,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onPause() { super.onPause(); AppLife.resumed = false }
+
     override fun onResume() {
         super.onResume()
+        AppLife.resumed = true
         kioskState.value = Prefs.kiosk; tableState.value = Prefs.table
         if (lang.lang != Prefs.lang) lang.lang = Prefs.lang
+        lifecycleScope.launch { try { Repo.refreshSettings() } catch (_: Exception) {} }
         immersive()
         Kiosk.screenOn(this); Kiosk.pin(this)
         if (Kiosk.on()) { h.removeCallbacks(pinLater); h.postDelayed(pinLater, 700); if (Kiosk.repin) { h.postDelayed(pinLater, 1800); Kiosk.repin = false } }
@@ -108,6 +114,9 @@ private fun Root(lang: LangState, kiosk: Boolean, table: String) {
     val act = LocalContext.current as MainActivity
     val conf = LocalConfiguration.current
     val all by Repo.dishes.collectAsState()
+    val settings by Repo.settings.collectAsState()
+    // the menu theme chosen in the admin panel (applied live; an empty settings doc before loading keeps the last one)
+    LaunchedEffect(settings) { if (settings.raw.length() > 0) Th.set(settings.theme) }
     /* webTabsOn(): the bar only on phones (smaller side < 600), never on a kiosk */
     val tabs = minOf(conf.screenWidthDp, conf.screenHeightDp) < 600 && !kiosk
     var rate by remember { mutableStateOf(rateCandidate()) }

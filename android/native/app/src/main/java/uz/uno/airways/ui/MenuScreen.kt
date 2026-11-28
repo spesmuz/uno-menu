@@ -34,6 +34,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -106,10 +107,8 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
 
     val pad = if (g.phone) PaddingValues(start = 14.u(), end = 14.u(), top = 12.u()) else PaddingValues(start = 32.u(), end = 32.u(), top = 22.u())
     val bottomPad = (if (g.phone) 54 else 66).u() + insB
-    Box(Modifier.fillMaxSize().background(C.ink).drawBehind {
-        // radial-gradient(ellipse 110% 46% at 50% 26%, rgba(232,176,75,.09), transparent 70%)
-        drawRect(Brush.radialGradient(listOf(C.gold.copy(alpha = .09f), Color.Transparent), center = Offset(size.width / 2, size.height * .26f), radius = size.width * .77f), size = size)
-    }) {
+    Box(Modifier.fillMaxSize()) {
+        ThemeBackdrop(moving = AppNav.tab == 0 && detail == null && !cartOpen)
         Column(Modifier.fillMaxSize().padding(pad).padding(bottom = bottomPad), verticalArrangement = Arrangement.spacedBy((if (g.phone) 10 else 14).u())) {
             Header(settings, seq, center?.cat, searchOpen, query, { query = it }, st.count(dishes), st.subtotal(dishes), canCall, st.calls["waiter"] != null,
                 onCat = ::pickCat, onSearch = { searchOpen = true; query = "" }, onSearchClose = { searchOpen = false; query = "" },
@@ -199,7 +198,7 @@ private fun Logo(settings: Settings, modifier: Modifier, onAdmin: () -> Unit) {
         else Image(painterResource(R.drawable.uno_logo), null, m)
         Spacer(Modifier.width((if (g.phone) 7 else 10).u()))
         Column(verticalArrangement = Arrangement.spacedBy(3.u())) {
-            Text(name, color = C.text, fontFamily = Mont, fontWeight = FontWeight.SemiBold, fontSize = (if (g.phone) 22 else 24).fu(),
+            Text(name, color = C.text, fontFamily = NameFont, fontWeight = FontWeight.SemiBold, fontSize = (if (g.phone) 22 else 24).fu(),
                 letterSpacing = (if (g.phone) .12 else .16).em, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = (if (g.phone) 23 else 25).fu())
             // phones: "AIRWAYS" with "RESTAURANTE" under it (the web's island layout); tablets: one line
             Text(if (g.phone) sub.uppercase().replace(" ", "\n") else sub.uppercase(), color = C.gold, fontFamily = Manr, fontWeight = FontWeight.Bold,
@@ -214,7 +213,7 @@ fun IconBtn(icon: ImageVector, size: Int, modifier: Modifier = Modifier, gold: B
     val inf = rememberInfiniteTransition(label = "pulse")
     val pulse by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "p")
     Box(modifier.size(size.u()).drawBehind { if (gold) drawCircle(C.gold.copy(alpha = .25f * pulse), radius = this.size.minDimension / 2 + 6.dp.toPx() * pulse) }
-        .clip(CircleShape).background(C.chip).border(1.dp, if (gold) C.gold else C.line, CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        .clip(CircleShape).background(C.chip).border(1.dp, if (gold) C.gold else C.chipLine, CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = if (gold) C.gold else C.text, modifier = Modifier.size((if (size >= 48) 20 else 19).u()))
     }
 }
@@ -223,7 +222,7 @@ fun IconBtn(icon: ImageVector, size: Int, modifier: Modifier = Modifier, gold: B
 private fun CartBtn(count: Int, sum: Long, onClick: () -> Unit) {
     val g = LocalGeo.current
     val l = LocalLang.current
-    Row(Modifier.testTag("cart").height(48.u()).clip(RoundedCornerShape(50)).background(C.chip).border(1.dp, C.line, RoundedCornerShape(50))
+    Row(Modifier.testTag("cart").height(48.u()).clip(RoundedCornerShape(50)).background(C.chip).border(1.dp, C.chipLine, RoundedCornerShape(50))
         .clickable(onClick = onClick).padding(start = 12.u(), end = (if (g.phone) 15 else 16).u()), verticalAlignment = Alignment.CenterVertically) {
         Icon(Ic.cart, null, tint = C.text, modifier = Modifier.size(22.u()))
         Spacer(Modifier.width((if (g.phone) 9 else 10).u()))
@@ -248,15 +247,15 @@ private fun CatTabs(seq: List<Cat>, cur: String?, onPick: (String) -> Unit, modi
         val item = info.visibleItemsInfo.firstOrNull { it.index == idx }
         if (item != null) state.animateScrollBy((item.offset + item.size / 2 - vw / 2).toFloat()) else state.scrollToItem(idx, -vw / 3)
     }
-    LazyRow(state = state, modifier = modifier.clip(RoundedCornerShape(26.u())).background(C.chip).border(1.dp, C.line, RoundedCornerShape(26.u())),
+    LazyRow(state = state, modifier = modifier.clip(RoundedCornerShape(26.u())).background(C.chip).border(1.dp, C.chipLine, RoundedCornerShape(26.u())),
         contentPadding = PaddingValues(4.u()), horizontalArrangement = Arrangement.spacedBy(4.u())) {
         itemsIndexed(seq, key = { _, c -> c.id }) { i, c ->
             val on = c.id == cur
             Box(Modifier.testTag("cat_$i").height((if (g.phone) 36 else 40).u())
-                .then(if (on) Modifier.shadow(9.u(), RoundedCornerShape(50), ambientColor = C.gold.copy(alpha = .35f), spotColor = C.gold.copy(alpha = .35f)) else Modifier)
-                .clip(RoundedCornerShape(50)).background(if (on) C.gold else Color.Transparent).clickable { onPick(c.id) }
+                .then(if (on) Modifier.shadow(9.u(), RoundedCornerShape(50), ambientColor = Th.p.onBot.copy(alpha = .35f), spotColor = Th.p.onBot.copy(alpha = .35f)) else Modifier)
+                .clip(RoundedCornerShape(50)).background(if (on) Brush.verticalGradient(listOf(Th.p.onTop, Th.p.onBot)) else SolidColor(Color.Transparent)).clickable { onPick(c.id) }
                 .padding(horizontal = (if (g.phone) 12 else 13).u()), contentAlignment = Alignment.Center) {
-                Text(c.name(l).uppercase(), color = if (on) C.dark else C.tabText, fontFamily = Mont, fontWeight = FontWeight.Bold,
+                Text(c.name(l).uppercase(), color = if (on) Th.p.onText else C.tabText, fontFamily = NameFont, fontWeight = FontWeight.Bold,
                     fontSize = (if (g.phone) 11 else 12).fu(), letterSpacing = .06.em, maxLines = 1)
             }
         }
@@ -290,13 +289,13 @@ private fun ColumnScope.Results(dishes: List<Dish>, q: String, st: MenuState, on
     if (res.isEmpty()) { Text(t("none"), color = C.muted, fontSize = 14.fu(), fontFamily = Manr); Spacer(Modifier.weight(1f)); return }
     LazyVerticalGrid(GridCells.Fixed(if (g.portrait) 2 else 4), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(20.u()), verticalArrangement = Arrangement.spacedBy(20.u())) {
         items(res, key = { it.id }) { d ->
-            Column(Modifier.height(290.u()).clip(RoundedCornerShape(22.u())).background(Brush.verticalGradient(listOf(Color(0xFF24262D), C.chip)))
+            Column(Modifier.height(290.u()).clip(RoundedCornerShape(22.u())).background(Brush.verticalGradient(listOf(C.cardTop, C.cardBot)))
                 .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(22.u())).padding(10.u()), verticalArrangement = Arrangement.spacedBy(8.u())) {
                 Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.u())).background(C.cardTop).clickable { onOpen(d) }, contentAlignment = Alignment.Center) {
                     AsyncImage(Repo.media(d.imgId), null, Modifier.fillMaxSize(.9f), contentScale = ContentScale.Fit)
                 }
                 Row(Modifier.padding(horizontal = 4.u()), horizontalArrangement = Arrangement.spacedBy(8.u())) {
-                    Text(d.name(l).uppercase(), Modifier.weight(1f), color = C.text, fontFamily = Mont, fontWeight = FontWeight.ExtraBold, fontSize = 14.fu(), lineHeight = 17.fu(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(d.name(l).uppercase(), Modifier.weight(1f), color = C.text, fontFamily = NameFont, fontWeight = FontWeight.ExtraBold, fontSize = 14.fu(), lineHeight = 17.fu(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(fmtL(d.price, l), color = C.gold, fontWeight = FontWeight.ExtraBold, fontSize = 13.fu(), fontFamily = Manr)
                 }
                 if (d.desc(l).isNotBlank()) Text(d.desc(l), Modifier.padding(horizontal = 4.u()), color = C.muted, fontSize = 12.fu(), lineHeight = 17.fu(), maxLines = 2, overflow = TextOverflow.Ellipsis, fontFamily = Manr)
@@ -404,24 +403,24 @@ private fun DishCard(d: Dish, center: Boolean, playing: Boolean, player: android
     val cats = Repo.settings.collectAsState().value.cats
     var shown by remember(d.id, playing) { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()
-        .then(if (center) Modifier.shadow(40.u(), RoundedCornerShape(r), ambientColor = C.gold.copy(alpha = .22f), spotColor = C.gold.copy(alpha = .22f)) else Modifier)
+        .then(if (center) Modifier.shadow(40.u(), RoundedCornerShape(r), ambientColor = Th.p.glow.copy(alpha = .22f), spotColor = Th.p.glow.copy(alpha = .22f)) else Modifier)
         .clip(RoundedCornerShape(r)).background(Brush.verticalGradient(listOf(C.cardTop, C.cardBot)))
-        .border(1.dp, if (center) C.gold.copy(alpha = .5f) else Color(0x14FFFFFF), RoundedCornerShape(r))
+        .border(if (Th.p.id == "classic") 1.dp else 1.5.dp, if (center) Th.p.cardLineOn else Th.p.cardLine, RoundedCornerShape(r))
         .padding(padPx.u()), verticalArrangement = Arrangement.spacedBy((if (g.phone) 8 else 10).u())) {
         Box(Modifier.fillMaxWidth().height((cw - 2 * padPx).u()).clip(RoundedCornerShape((if (g.phone) 17 else 20).u()))
-            .background(Brush.radialGradient(listOf(Color(0xFF34363E), Color(0xFF1F2126))))
+            .background(Brush.radialGradient(listOf(Th.p.media1, Th.p.media2)))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onMedia)) {
             if (d.imgId.isNotBlank()) AsyncImage(Repo.media(d.imgId), d.name(l), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             val va by animateFloatAsState(if (shown) 1f else 0f, tween(600), label = "va")
             if (playing) VideoSurface(player, Modifier.fillMaxSize().graphicsLayer { alpha = va }) { shown = true }
-            cats.find { it.id == d.cat }?.let { Badge(it.name(l).uppercase(), Modifier.align(Alignment.TopStart).padding(14.u()), gold = true) }
+            cats.find { it.id == d.cat }?.let { Badge((if (Th.p.mono) "✈ " else "") + it.name(l).uppercase(), Modifier.align(Alignment.TopStart).padding(14.u()), gold = true) }
             if (center && d.videoId.isNotBlank()) Badge("VIDEO", Modifier.align(Alignment.TopEnd).padding(14.u()), dot = true)
             Reviews.sums[d.id]?.takeIf { it.cnt > 0 }?.let { s -> RatingBadge(s, Modifier.align(Alignment.BottomStart).padding(14.u())) }
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 30.u()).padding(horizontal = 6.u()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.u())) {
-            Text(d.name(l).uppercase(), Modifier.weight(1f), color = C.text, fontFamily = Mont, fontWeight = FontWeight.ExtraBold,
+            Text(d.name(l).uppercase(), Modifier.weight(1f), color = C.text, fontFamily = NameFont, fontWeight = FontWeight.ExtraBold,
                 fontSize = (if (g.phone) 19 else if (g.portrait) 24 else 22).fu(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(fmtL(d.price, l), color = C.gold, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (g.phone) 17 else 20).fu(), maxLines = 1)
+            Text(fmtL(d.price, l), color = C.price, fontFamily = if (Th.p.mono) FontFamily.Monospace else Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (g.phone) 17 else 20).fu(), maxLines = 1)
         }
         Text(d.desc(l), Modifier.fillMaxWidth().height((if (g.phone) 60 else 42).u()).padding(horizontal = 6.u()), color = C.desc, fontFamily = Manr,
             fontSize = (if (g.phone) 13.5 else 14).fu(), lineHeight = (if (g.phone) 20 else 21).fu(), maxLines = if (g.phone) 3 else 2, overflow = TextOverflow.Ellipsis)
@@ -434,7 +433,7 @@ private fun DishCard(d: Dish, center: Boolean, playing: Boolean, player: android
 
 @Composable
 private fun Badge(text: String, modifier: Modifier, gold: Boolean = false, dot: Boolean = false) {
-    Row(modifier.height(26.u()).clip(RoundedCornerShape(13.u())).background(Color(0xB80E0F12)).padding(horizontal = 12.u()), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.height(26.u()).clip(RoundedCornerShape(if (Th.p.mono) 7.u() else 13.u())).background(Th.p.badgeBg).padding(horizontal = 12.u()), verticalAlignment = Alignment.CenterVertically) {
         if (dot) { Box(Modifier.size(7.u()).clip(CircleShape).background(Color(0xFFE5484D))); Spacer(Modifier.width(6.u())) }
         Text(text, color = if (gold) C.gold else C.text, fontFamily = Manr, fontWeight = FontWeight.Bold, fontSize = 11.fu(), letterSpacing = .08.em, maxLines = 1)
     }
@@ -442,7 +441,7 @@ private fun Badge(text: String, modifier: Modifier, gold: Boolean = false, dot: 
 
 @Composable
 private fun RatingBadge(s: Reviews.Sum, modifier: Modifier) {
-    Row(modifier.height(26.u()).clip(RoundedCornerShape(13.u())).background(Color(0xB80E0F12)).padding(horizontal = 12.u()), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.height(26.u()).clip(RoundedCornerShape(if (Th.p.mono) 7.u() else 13.u())).background(Th.p.badgeBg).padding(horizontal = 12.u()), verticalAlignment = Alignment.CenterVertically) {
         Icon(Ic.star, null, tint = C.gold, modifier = Modifier.size(13.u())); Spacer(Modifier.width(5.u()))
         Text(String.format(java.util.Locale.US, "%.1f", s.avg), color = C.text, fontWeight = FontWeight.Bold, fontSize = 11.fu(), fontFamily = Manr)
         Spacer(Modifier.width(5.u()))
@@ -471,10 +470,10 @@ fun Step(d: Dish, st: MenuState, big: Boolean = false) {
     val q = st.qty(d.id)
     if (q == 0) {
         val h = if (big) 54 else if (g.phone) 42 else 44
-        Row(Modifier.height(h.u()).clip(RoundedCornerShape(50)).background(C.gold).clickable { st.change(d, 1) }
+        Row(Modifier.height(h.u()).clip(RoundedCornerShape(50)).background(Brush.verticalGradient(listOf(Th.p.addTop, Th.p.addBot))).clickable { st.change(d, 1) }
             .padding(horizontal = (if (big) 26 else if (g.phone) 16 else 20).u()), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Ic.plus, null, tint = C.dark, modifier = Modifier.size(14.u())); Spacer(Modifier.width(8.u()))
-            Text(t("add"), color = C.dark, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (big) 16 else if (g.phone) 13 else 14).fu(), maxLines = 2, textAlign = TextAlign.Center, lineHeight = (if (g.phone) 15 else 16).fu())
+            Icon(Ic.plus, null, tint = Th.p.addText, modifier = Modifier.size(14.u())); Spacer(Modifier.width(8.u()))
+            Text(t("add"), color = Th.p.addText, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (big) 16 else if (g.phone) 13 else 14).fu(), maxLines = 2, textAlign = TextAlign.Center, lineHeight = (if (g.phone) 15 else 16).fu())
         }
     } else Stepper(q, 38, onMinus = { st.change(d, -1) }, onPlus = { st.change(d, 1) })
 }
@@ -528,13 +527,13 @@ private fun AiFab(modifier: Modifier, onClick: () -> Unit) {
 @Composable
 fun Langs(lang: LangState, modifier: Modifier) {
     val g = LocalGeo.current
-    Row(modifier.shadow(12.u(), RoundedCornerShape(22.u()), ambientColor = Color.Black.copy(alpha = .45f)).clip(RoundedCornerShape(22.u())).background(C.chip.copy(alpha = .92f))
-        .border(1.dp, C.line, RoundedCornerShape(22.u())).padding(3.u()), horizontalArrangement = Arrangement.spacedBy(2.u())) {
+    Row(modifier.shadow(12.u(), RoundedCornerShape(22.u()), ambientColor = Color.Black.copy(alpha = .45f)).clip(RoundedCornerShape(22.u())).background(C.chip.copy(alpha = if (Th.p.id == "classic") .92f else C.chip.alpha))
+        .border(1.dp, C.chipLine, RoundedCornerShape(22.u())).padding(3.u()), horizontalArrangement = Arrangement.spacedBy(2.u())) {
         listOf("uz", "ru", "en").forEach { code ->
             val on = lang.lang == code
             Box(Modifier.testTag("lang_$code").height((if (g.phone) 32 else 36).u()).widthIn(min = (if (g.phone) 36 else 42).u()).clip(RoundedCornerShape(18.u()))
-                .background(if (on) C.gold else Color.Transparent).clickable { lang.set(code) }.padding(horizontal = 8.u()), contentAlignment = Alignment.Center) {
-                Text(code.uppercase(), color = if (on) C.dark else C.tabText, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (g.phone) 11 else 12).fu(), letterSpacing = .04.em)
+                .background(if (on) Brush.verticalGradient(listOf(Th.p.onTop, Th.p.onBot)) else SolidColor(Color.Transparent)).clickable { lang.set(code) }.padding(horizontal = 8.u()), contentAlignment = Alignment.Center) {
+                Text(code.uppercase(), color = if (on) Th.p.onText else C.tabText, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (g.phone) 11 else 12).fu(), letterSpacing = .04.em)
             }
         }
     }

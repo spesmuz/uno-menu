@@ -54,7 +54,7 @@ fun WPage(scroll: ScrollState = rememberScrollState(), content: @Composable Colu
 }
 
 @Composable fun WH1(text: String) = Text(text, Modifier.padding(start = 2.dp, end = 2.dp, top = 6.dp, bottom = 4.dp), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 32.wp(), lineHeight = 35.wp(), fontFamily = Manr)
-@Composable fun WH2(text: String, modifier: Modifier = Modifier) = Text(text.uppercase(), modifier.padding(start = 6.dp, end = 6.dp, top = 10.dp), color = C.gold.copy(alpha = .92f), fontWeight = FontWeight.ExtraBold, fontSize = 13.wp(), letterSpacing = .09.em, fontFamily = Manr)
+@Composable fun WH2(text: String, modifier: Modifier = Modifier) = Text(text.uppercase(), modifier.padding(start = 6.dp, end = 6.dp, top = 10.dp), color = C.pGold.copy(alpha = .92f), fontWeight = FontWeight.ExtraBold, fontSize = 13.wp(), letterSpacing = .09.em, fontFamily = Manr)
 @Composable fun WHint(text: String, modifier: Modifier = Modifier) = Text(text, modifier.padding(horizontal = 6.dp), color = Color.White.copy(alpha = .6f), fontSize = 13.wp(), lineHeight = 19.wp(), fontFamily = Manr)
 
 val wCardBg = Brush.linearGradient(0f to Color(0x1AFFFFFF), .5f to Color(0x08FFFFFF), 1f to Color(0x0FFFFFFF), start = Offset.Zero, end = Offset.Infinite)
@@ -115,8 +115,8 @@ fun WBtn(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, g
         .clip(shape).then(if (ghost) Modifier.background(Color(0x12FFFFFF)).border(1.dp, C.wLine, shape) else Modifier.background(Brush.verticalGradient(listOf(C.wGold1, C.wGold))))
         .then(if (!enabled) Modifier.background(Color(0x73000000)) else Modifier)
         .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-        if (icon != null) { Icon(icon, null, tint = if (ghost) C.gold else C.wDark, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
-        Text(text, color = if (ghost) C.gold else C.wDark, fontWeight = FontWeight.ExtraBold, fontSize = (if (small) 15 else 16).wp(), fontFamily = Manr, textAlign = TextAlign.Center, maxLines = 1)
+        if (icon != null) { Icon(icon, null, tint = if (ghost) C.pGold else C.wDark, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
+        Text(text, color = if (ghost) C.pGold else C.wDark, fontWeight = FontWeight.ExtraBold, fontSize = (if (small) 15 else 16).wp(), fontFamily = Manr, textAlign = TextAlign.Center, maxLines = 1)
     }
 }
 
@@ -169,7 +169,7 @@ fun WRow(icon: ImageVector?, title: String, sub: String, first: Boolean, trailin
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x14FFFFFF)))
         Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (icon != null) Icon(icon, null, tint = C.gold, modifier = Modifier.size(22.dp))
+            if (icon != null) Icon(icon, null, tint = C.pGold, modifier = Modifier.size(22.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.wp(), fontFamily = Manr)
                 if (sub.isNotEmpty()) Text(sub, color = Color.White.copy(alpha = .6f), fontSize = 13.wp(), lineHeight = 18.wp(), fontFamily = Manr)
@@ -195,13 +195,13 @@ fun TabBar(tab: Int, dot: Boolean, modifier: Modifier, onTab: (Int) -> Unit) {
             Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(19.dp)).background(if (on) Color(0x17FFFFFF) else Color.Transparent)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (tab != i) Sfx.play("select"); onTab(i) }.testTag("tab_" + k.removePrefix("tab.")),
                 contentAlignment = Alignment.Center) {
-                val color = if (on) C.gold else Color.White.copy(alpha = .6f)
+                val color = if (on) C.pGold else Color.White.copy(alpha = .6f)
                 if (land) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Icon(icon, null, tint = color, modifier = Modifier.size(20.dp)); Text(t(k), color = color, fontWeight = FontWeight.Bold, fontSize = 13.wp(), fontFamily = Manr)
                 } else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Icon(icon, null, tint = color, modifier = Modifier.size(24.dp)); Text(t(k), color = color, fontWeight = FontWeight.Bold, fontSize = 12.wp(), lineHeight = 12.wp(), fontFamily = Manr)
                 }
-                if (i == 3 && dot && !on) Box(Modifier.align(Alignment.TopCenter).padding(top = 7.dp).offset(x = 14.dp).size(12.dp).clip(CircleShape).background(Color(0xE60A0E1E)).padding(2.dp).clip(CircleShape).background(C.gold))
+                if (i == 3 && dot && !on) Box(Modifier.align(Alignment.TopCenter).padding(top = 7.dp).offset(x = 14.dp).size(12.dp).clip(CircleShape).background(Color(0xE60A0E1E)).padding(2.dp).clip(CircleShape).background(C.pGold))
             }
         }
     }

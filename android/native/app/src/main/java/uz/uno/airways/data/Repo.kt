@@ -42,6 +42,14 @@ object Repo {
         if (v.ok) v.obj()?.let { vopt = it; Prefs.voptCache = v.body }
     }
 
+    /** only settings/main (theme, sound, calls…): when the app comes back from the admin panel */
+    suspend fun refreshSettings() {
+        val r = Net.get(Net.docsUrl("path=eq.settings/main"))
+        if (!r.ok || !r.body.startsWith("[")) return
+        val row = try { JSONArray(r.body).optJSONObject(0) } catch (_: Exception) { null } ?: return
+        row.optJSONObject("data")?.let { _settings.value = Settings(it) }
+    }
+
     private fun apply(body: String) {
         val rows = try { JSONArray(body) } catch (_: Exception) { return }
         var st: JSONObject? = null

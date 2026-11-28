@@ -52,9 +52,9 @@ fun AboutScreen() {
     WPage {
         Column(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val logoId = settings.raw.optString("logoId")
-            val m = Modifier.size(120.dp).shadow(36.dp, RoundedCornerShape(28.dp), ambientColor = C.gold.copy(alpha = .25f), spotColor = C.gold.copy(alpha = .25f)).clip(RoundedCornerShape(28.dp))
+            val m = Modifier.size(120.dp).shadow(36.dp, RoundedCornerShape(28.dp), ambientColor = C.pGold.copy(alpha = .25f), spotColor = C.pGold.copy(alpha = .25f)).clip(RoundedCornerShape(28.dp))
             if (logoId.isNotBlank()) AsyncImage(Repo.media(logoId), null, m, contentScale = ContentScale.Crop) else Image(painterResource(R.drawable.uno_logo), null, m)
-            Text("UNO Airways", Modifier.padding(top = 4.dp), color = C.gold, fontFamily = FontFamily.Serif, fontWeight = FontWeight.ExtraBold, fontSize = 32.wp())
+            Text("UNO Airways", Modifier.padding(top = 4.dp), color = C.pGold, fontFamily = FontFamily.Serif, fontWeight = FontWeight.ExtraBold, fontSize = 32.wp())
             Text(t("about.sub"), color = Color.White.copy(alpha = .6f), fontSize = 16.wp(), fontFamily = Manr)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -64,7 +64,7 @@ fun AboutScreen() {
             Act(Ic.share, t("about.share"), Modifier.weight(1f)) { share() }
         }
         WCard {
-            Text(t("about.story.t"), color = C.gold, fontWeight = FontWeight.Bold, fontSize = 17.wp(), fontFamily = Manr)
+            Text(t("about.story.t"), color = C.pGold, fontWeight = FontWeight.Bold, fontSize = 17.wp(), fontFamily = Manr)
             Text(t("about.story"), Modifier.padding(top = 8.dp), color = Color.White.copy(alpha = .88f), fontSize = 16.wp(), lineHeight = 25.wp(), fontFamily = Manr)
         }
         if (Extra.events.isNotEmpty()) {
@@ -88,7 +88,7 @@ fun AboutScreen() {
             WRow(Ic.seats, t("about.seats"), t("about.seats.t"), false)
             WRow(Ic.gift, t("about.events"), t("about.events.t"), false)
         }
-        Text(t("about.privacy"), Modifier.fillMaxWidth().padding(top = 4.dp).clickable { open(BuildConfig.SITE_URL + "privacy.html") }, color = C.gold, fontSize = 13.wp(),
+        Text(t("about.privacy"), Modifier.fillMaxWidth().padding(top = 4.dp).clickable { open(BuildConfig.SITE_URL + "privacy.html") }, color = C.pGold, fontSize = 13.wp(),
             textAlign = TextAlign.Center, textDecoration = TextDecoration.Underline, fontFamily = Manr)
         Text("Android · " + t("about.version") + " " + BuildConfig.VERSION_NAME, Modifier.fillMaxWidth().padding(top = 2.dp), color = Color.White.copy(alpha = .45f), fontSize = 12.wp(),
             textAlign = TextAlign.Center, fontFamily = Manr)
@@ -104,8 +104,8 @@ private fun evDate(e: Extra.Ev, l: String): String = try {
 private fun Act(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.clip(RoundedCornerShape(18.dp)).background(C.pageMid).background(wCardBg).border(1.dp, C.wLine, RoundedCornerShape(18.dp)).clickable(onClick = onClick)
         .padding(vertical = 14.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(icon, null, tint = C.gold, modifier = Modifier.size(22.dp))
-        Text(label, color = C.gold, fontWeight = FontWeight.SemiBold, fontSize = 12.wp(), maxLines = 1, fontFamily = Manr)
+        Icon(icon, null, tint = C.pGold, modifier = Modifier.size(22.dp))
+        Text(label, color = C.pGold, fontWeight = FontWeight.SemiBold, fontSize = 12.wp(), maxLines = 1, fontFamily = Manr)
     }
 }
 
@@ -115,11 +115,11 @@ fun NewsCard(img: String, title: String, text: String, top: String = "", bottom:
     WCard(pad = 0.dp) {
         if (img.isNotBlank()) AsyncImage(Repo.media(img), null, Modifier.fillMaxWidth().aspectRatio(8.5f / 2.8f).background(Color(0x0FFFFFFF)), contentScale = ContentScale.Crop)
         Column(Modifier.padding(16.dp)) {
-            if (top.isNotBlank() && !topAfterTitle) Text(top, Modifier.padding(bottom = 6.dp), color = C.gold.copy(alpha = .85f), fontSize = 13.wp(), fontWeight = FontWeight.Bold, fontFamily = Manr)
+            if (top.isNotBlank() && !topAfterTitle) Text(top, Modifier.padding(bottom = 6.dp), color = C.pGold.copy(alpha = .85f), fontSize = 13.wp(), fontWeight = FontWeight.Bold, fontFamily = Manr)
             if (title.isNotBlank()) Text(title, Modifier.padding(bottom = 6.dp), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.wp(), fontFamily = Manr)
-            if (top.isNotBlank() && topAfterTitle) Text(top, Modifier.padding(bottom = 6.dp), color = C.gold.copy(alpha = .85f), fontSize = 13.wp(), fontWeight = FontWeight.Bold, fontFamily = Manr)
+            if (top.isNotBlank() && topAfterTitle) Text(top, Modifier.padding(bottom = 6.dp), color = C.pGold.copy(alpha = .85f), fontSize = 13.wp(), fontWeight = FontWeight.Bold, fontFamily = Manr)
             if (text.isNotBlank()) Text(text, color = Color.White.copy(alpha = .82f), fontSize = 15.wp(), lineHeight = 22.wp(), fontFamily = Manr)
-            if (bottom.isNotBlank()) Text(bottom, Modifier.padding(top = 8.dp), color = C.gold.copy(alpha = .85f), fontSize = 12.wp(), fontFamily = Manr)
+            if (bottom.isNotBlank()) Text(bottom, Modifier.padding(top = 8.dp), color = C.pGold.copy(alpha = .85f), fontSize = 12.wp(), fontFamily = Manr)
             if (button != null) WBtn(button, Modifier.padding(top = 12.dp), small = true, onClick = onButton)
         }
     }
