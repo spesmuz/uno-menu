@@ -3866,7 +3866,8 @@ function renderAdmin(){
      '<div class="a-row" style="margin-top:14px"><label class="fld"><span>Restoran nomi (birinchi so\'z katta, qolgani kichik yoziladi)</span><input id="setName" maxlength="40" value="'+esc(S.settings.name||"")+'" '+(ro?"disabled":"")+'></label><button class="btn gold" data-a="saveName" '+(ro?"disabled":"")+'>Saqlash</button></div>'+
      '<div class="a-row" style="margin-top:14px;align-items:center"><label class="chk" style="font-size:14px;color:var(--text)"><input type="checkbox" id="setSound" '+(S.settings.soundOn!==false?"checked":"")+' '+(ro?"disabled":"")+'> Menyu ovozlari (taom tanlanganda, savatchaga qo\'shilganda, buyurtmada)</label>'+(ro?'':'<button class="btn sm" data-a="testSound">Ovozni sinash</button>')+'</div><div id="setMsg"></div></section>';
   // offline readiness
-  h+='<section class="a-sec"><h2>Oflayn rejim</h2><p class="help">Faqat restorandagi menyu planshetlari uchun: barcha rasm va videolar shu qurilmaga oldindan yuklanadi, internet bo\'lmasa ham menyu to\'liq ishlaydi. Mijozlar telefonida bu o\'chiq — trafik tejaladi.</p>'+
+  if(inNativeApp()) h+='<section class="a-sec"><h2>Oflayn rejim</h2><p class="help">Bu yangi Android ilova: rasm va videolarni ilovaning o\'zi Wi-Fi\'da oldindan yuklab saqlaydi, bu yerda hech narsa bosish shart emas.</p></section>';
+  else h+='<section class="a-sec"><h2>Oflayn rejim</h2><p class="help">Faqat restorandagi menyu planshetlari uchun: barcha rasm va videolar shu qurilmaga oldindan yuklanadi, internet bo\'lmasa ham menyu to\'liq ishlaydi. Mijozlar telefonida bu o\'chiq — trafik tejaladi.</p>'+
      (offlineDevice()?'<div id="offStat" style="margin-top:10px;font-size:14px"></div><div class="a-row" style="margin-top:10px"><button class="btn" data-a="syncMedia">Hozir yangilash</button>'+(window.UnoKiosk?'':'<button class="btn" data-a="offMedia">Bu qurilmada o\'chirish</button>')+'</div>'
       :'<p class="help" style="margin-top:8px">Bu qurilmada o\'chiq.</p><div class="a-row" style="margin-top:10px"><button class="btn" data-a="syncMedia">Bu qurilma — planshet: yoqish</button></div>')+'</section>';
   // tables, service charge, QR codes
@@ -4134,7 +4135,7 @@ A.addEventListener("click", async function(e){
     else if(act==="aiAll"){ aiAllPhotos(); }
     else if(act==="trAll"){ trAll(); }
     else if(act==="aiAllStop"){ S.aiAllStop=true; }
-    else if(act==="syncMedia"){ try{ localStorage.setItem("uno_offline","1"); }catch(_){} Offline.last=0; syncMedia(true); renderAdmin(); }
+    else if(act==="syncMedia"){ if(inNativeApp()) return; try{ localStorage.setItem("uno_offline","1"); }catch(_){} Offline.last=0; syncMedia(true); renderAdmin(); }
     else if(act==="offMedia"){ try{ localStorage.removeItem("uno_offline"); }catch(_){} Offline.last=0; renderAdmin(); }
     else if(act==="zpPreview"){ openZonePicker(true); }
     else if(act==="zpAdd"||act==="zpDel"||act==="zpSave"){
@@ -6056,7 +6057,10 @@ function mediaUrls(){
 /* downloading every photo and video in advance costs traffic: only on menu tablets / kiosks, never on guests' phones */
 /* only the restaurant's kiosk tablets (or a device where the admin pressed "save for offline") keep every photo and
    video; a guest's phone with the Android app must not download the whole menu media in the background */
-function offlineDevice(){ try{ if(localStorage.getItem("uno_offline")==="1") return true; }catch(_){} try{ return !!(window.UnoKiosk && UnoKiosk.kioskOn && UnoKiosk.kioskOn()); }catch(_){ return false; } }
+/* inside the native (Kotlin) app this page is only the admin / AI screen: the app keeps the menu's photos and videos itself,
+   so the WebView must not download the whole media library again in the background (it slowed the tablet down) */
+function inNativeApp(){ return /[?&]app=android/.test(location.search); }
+function offlineDevice(){ if(inNativeApp()) return false; try{ if(localStorage.getItem("uno_offline")==="1") return true; }catch(_){} try{ return !!(window.UnoKiosk && UnoKiosk.kioskOn && UnoKiosk.kioskOn()); }catch(_){ return false; } }
 async function syncMedia(force){
   if(!force && !offlineDevice()) return;
   if(!("caches" in window) || Offline.busy || navigator.onLine===false || !(S.dishes&&S.dishes.length)) return;
