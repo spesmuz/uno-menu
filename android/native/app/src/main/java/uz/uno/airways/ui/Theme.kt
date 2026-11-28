@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -120,7 +121,7 @@ fun UChip(text: String, selected: Boolean, onClick: () -> Unit) {
 fun LangSwitch(lang: LangState, modifier: Modifier = Modifier) {
     Row(modifier.clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).border(1.dp, C.line, RoundedCornerShape(50)).padding(4.dp)) {
         listOf("uz", "ru", "en").forEach { l ->
-            Box(Modifier.clip(RoundedCornerShape(50)).background(if (lang.lang == l) C.gold else Color.Transparent)
+            Box(Modifier.testTag("lang_$l").clip(RoundedCornerShape(50)).background(if (lang.lang == l) C.gold else Color.Transparent)
                 .clickable { lang.set(l) }.padding(horizontal = 12.dp, vertical = 7.dp)) {
                 Text(l.uppercase(), color = if (lang.lang == l) C.ink else C.text, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
             }

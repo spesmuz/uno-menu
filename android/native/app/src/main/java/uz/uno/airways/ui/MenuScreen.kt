@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -124,9 +125,9 @@ private fun Header(count: Int, sum: Long, onAdmin: () -> Unit, onSearch: () -> U
             Text("UNO", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 6.sp)
             Text("AIRWAYS RESTAURANTE", color = C.gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp, maxLines = 1)
         }
-        IconButton(onClick = onSearch, modifier = Modifier.clip(CircleShape).background(Color(0x14FFFFFF))) { Icon(Icons.Default.Search, null, tint = C.text) }
+        IconButton(onClick = onSearch, modifier = Modifier.testTag("search").clip(CircleShape).background(Color(0x14FFFFFF))) { Icon(Icons.Default.Search, null, tint = C.text) }
         Spacer(Modifier.width(8.dp))
-        Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0x14FFFFFF)).border(1.dp, C.line, RoundedCornerShape(50)).clickable(onClick = onCart)
+        Row(Modifier.testTag("cart").clip(RoundedCornerShape(50)).background(Color(0x14FFFFFF)).border(1.dp, C.line, RoundedCornerShape(50)).clickable(onClick = onCart)
             .padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             BadgedBox(badge = { if (count > 0) Badge(containerColor = C.gold, contentColor = C.ink) { Text("$count") } }) { Icon(Icons.Default.ShoppingCart, null, tint = C.text) }
             Spacer(Modifier.width(10.dp))
@@ -143,7 +144,7 @@ private fun CatRow(cats: List<Cat>, current: String, onPick: (String) -> Unit) {
     LaunchedEffect(idx) { if (idx >= 0) state.animateScrollToItem((idx - 1).coerceAtLeast(0)) }
     LazyRow(state = state, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(50)).background(Color(0x0FFFFFFF))
         .border(1.dp, C.line, RoundedCornerShape(50)), contentPadding = PaddingValues(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        items(cats, key = { it.id }) { c -> UChip(c.name(l), c.id == current) { onPick(c.id) } }
+        itemsIndexed(cats, key = { _, c -> c.id }) { i, c -> Box(Modifier.testTag("cat_$i")) { UChip(c.name(l), c.id == current) { onPick(c.id) } } }
     }
 }
 
@@ -200,7 +201,7 @@ private fun DishCard(d: Dish, st: MenuState, playing: Boolean, player: androidx.
             if (d.kcal > 0) Text("🔥 ≈ ${d.kcal} ${t("kcal")}", color = C.text, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, C.line, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 9.dp))
             Spacer(Modifier.weight(1f))
-            AddButton(d, st)
+            Box(Modifier.testTag("add_card")) { AddButton(d, st) }
         }
     }
 }
@@ -229,7 +230,7 @@ fun Stepper(q: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
 private fun BottomRow(dishes: List<Dish>, pager: PagerState, lang: LangState, canCall: Boolean, st: MenuState, table: String, settings: Settings, onAi: () -> Unit) {
     val l = LocalLang.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(C.gold2, C.gold))).clickable(onClick = onAi), contentAlignment = Alignment.Center) {
+        Box(Modifier.testTag("ai").size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(C.gold2, C.gold))).clickable(onClick = onAi), contentAlignment = Alignment.Center) {
             Text("AI", color = C.ink, fontWeight = FontWeight.Black, fontSize = 15.sp)
         }
         Spacer(Modifier.width(10.dp))
@@ -291,7 +292,7 @@ private fun DishDetail(d: Dish, settings: Settings, st: MenuState, onClose: () -
             Icon(Icons.Default.Close, null, tint = C.text)
         }
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, C.bg))).navigationBarsPadding().padding(16.dp),
-            horizontalArrangement = Arrangement.End) { AddButton(d, st, big = true) }
+            horizontalArrangement = Arrangement.End) { Box(Modifier.testTag("add_detail")) { AddButton(d, st, big = true) } }
     }
 }
 

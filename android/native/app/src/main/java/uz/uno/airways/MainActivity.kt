@@ -14,7 +14,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +34,7 @@ import uz.uno.airways.device.Kiosk
 import uz.uno.airways.ui.*
 
 /** The native app: Menu · Bron · UNO · Profil (guests), or the menu alone on the restaurant's kiosk tablets. */
+@OptIn(ExperimentalComposeUiApi::class)
 class MainActivity : ComponentActivity() {
     private val h = Handler(Looper.getMainLooper())
     private val pinLater = Runnable { Kiosk.pin(this, force = true) }
@@ -48,7 +53,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val lang = remember { LangState() }
             CompositionLocalProvider(LocalLang provides lang.lang) {
-                UnoTheme { Root(lang, kioskState.value, tableState.value, startTab) }
+                UnoTheme { Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) { Root(lang, kioskState.value, tableState.value, startTab) } }
             }
         }
         /* menu data: now, and every 5 minutes while open (the admin may change prices or dishes) */
@@ -106,7 +111,7 @@ private fun Root(lang: LangState, kiosk: Boolean, table: String, startTab: Mutab
                     Triple("tab.about", Icons.Default.Flight, 2),
                     Triple("tab.profile", Icons.Default.Person, 3),
                 )
-                items.forEach { (k, icon, i) -> NavItem(t(k), icon, tab == i) { tab = i } }
+                items.forEach { (k, icon, i) -> NavItem(t(k), icon, tab == i, "tab_" + k.removePrefix("tab.")) { tab = i } }
             }
         },
     ) { pad ->
@@ -122,9 +127,9 @@ private fun Root(lang: LangState, kiosk: Boolean, table: String, startTab: Mutab
 }
 
 @Composable
-private fun RowScope.NavItem(label: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
+private fun RowScope.NavItem(label: String, icon: ImageVector, selected: Boolean, tag: String, onClick: () -> Unit) {
     NavigationBarItem(
-        selected = selected, onClick = onClick,
+        selected = selected, onClick = onClick, modifier = Modifier.testTag(tag),
         icon = { Icon(icon, null) },
         label = { Text(label, fontSize = 12.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium) },
         colors = NavigationBarItemDefaults.colors(selectedIconColor = C.ink, indicatorColor = C.gold, selectedTextColor = C.gold,
