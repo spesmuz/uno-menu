@@ -82,6 +82,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(i)
         if (i.getStringExtra("tab") == "profile") AppNav.tab = 3
         i.getStringExtra("uno_theme")?.let { Th.force = it; Th.set(it) }   // test hook (emulator screenshots)
+        if (i.hasExtra("uno_kiosk")) { Kiosk.set(this, i.getBooleanExtra("uno_kiosk", false)); kioskState.value = Prefs.kiosk }   // test hook
     }
 
     /** waiter phone / attendance terminal set in the admin panel: those screens open instead of the menu */
