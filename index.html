@@ -983,6 +983,11 @@ html.iosapp .gai-fab::before,html.iosapp #agFab::before{animation:none;opacity:.
 html.iosapp.th-boarding .slide.center .media::after{animation:none;display:none}
 html.iosapp.th-aurora #sky *{animation-play-state:paused!important}
 html.app-off *{animation-play-state:paused!important}
+/* weak tablets/phones: no drop-shadow filter on big dish photos, no glow, slides only move (no opacity/blur fades) */
+html.lite .media .thumb,html.lite .d-media img.big,html.lite .logo img,html.lite .holo .dish img{filter:none}
+html.lite .slide .glow{display:none}
+html.lite .slide{transition:transform var(--spd) cubic-bezier(.25,1.12,.4,1)}
+html.lite .card{transition:none}
 html.and #wtabs{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(180deg,rgba(24,30,52,.97),rgba(9,12,26,.98))}
 /* Android phones: the same look without the effects their GPUs choke on while cards slide
    (live glass blur, the boarding-pass notch mask, stacked card shadows) */
@@ -1195,6 +1200,9 @@ try{ fetch("media/opt.json",{cache:"no-cache"}).then(function(r){ return r.ok?r.
 var LIGHT_MEDIA=(function(){ try{ var dm=navigator.deviceMemory||0, hc=navigator.hardwareConcurrency||0, kiosk=false;
   try{ kiosk=!!(window.UnoKiosk && UnoKiosk.kioskOn && UnoKiosk.kioskOn()); }catch(_){}
   return kiosk || (dm && dm<=3) || (hc && hc<=4) || /[?&]light=1/.test(location.search); }catch(_){ return false; } })();
+/* every Android device gets the light design (before: only phone-sized screens, so tablets ran the full heavy one);
+   weak devices also drop the soft shadows and fades that make swiping stutter */
+try{ if(/Android/i.test(navigator.userAgent||"")) document.documentElement.classList.add("and"); if(LIGHT_MEDIA) document.documentElement.classList.add("lite"); }catch(_){}
 function vblob(id){ return id && LIGHT_MEDIA && VOPT[id+"@s"] ? VOPT[id+"@s"] : blob(id); }
 function blob(id){ if(!id) return ""; if(VOPT[id]) return VOPT[id]; if(/^(https?:|data:|blob:)/.test(id)||id.indexOf("/")>=0) return id; return SB_URL+"/storage/v1/object/public/"+SB_BUCKET+"/"+encodeURIComponent(id); }
 function cats(){ return (S.settings.cats||[]).slice(); }
