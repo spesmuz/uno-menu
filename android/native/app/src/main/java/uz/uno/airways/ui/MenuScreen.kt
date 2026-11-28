@@ -4,6 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -327,26 +330,16 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
             if (AppNav.tab != 0) { player.pause(); return@LaunchedEffect }
             if (settled && cd.videoId.isNotBlank()) { delay(350); player.playUrl(Repo.media(cd.videoId, video = true)) } else if (!settled) player.pause()
         }
-        Box(Modifier.fillMaxSize().pointerInput(n, slotPx) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                val vt = VelocityTracker(); vt.addPosition(down.uptimeMillis, down.position)
-                val start = pos.value
-                var moved = 0f
-                var claimed = false
-                horizontalDrag(down.id) { c ->
-                    moved += c.positionChange().x
-                    if (!claimed && abs(moved) > 12f) { claimed = true; dragging = true }
-                    if (claimed) { c.consume(); vt.addPosition(c.uptimeMillis, c.position); scope.launch { pos.snapTo(start - moved / slotPx) } }
-                }
-                if (claimed) {
-                    dragging = false
-                    val v = vt.calculateVelocity().x
-                    val target = (pos.value - v / slotPx * .18f).roundToInt().coerceIn(start.roundToInt() - 3, start.roundToInt() + 3)
-                    onSettle(target)
-                }
-            }
-        }) {
+        var dragStart by remember { mutableFloatStateOf(0f) }
+        var dragMoved by remember { mutableFloatStateOf(0f) }
+        val dragState = rememberDraggableState { dx -> dragMoved += dx; scope.launch { pos.snapTo(dragStart - dragMoved / slotPx) } }
+        Box(Modifier.fillMaxSize().draggable(dragState, Orientation.Horizontal,
+            onDragStarted = { dragging = true; pos.stop(); dragStart = pos.value; dragMoved = 0f },
+            onDragStopped = { v ->
+                dragging = false
+                val target = (pos.value - v / slotPx * .18f).roundToInt().coerceIn(dragStart.roundToInt() - 3, dragStart.roundToInt() + 3)
+                onSettle(target)
+            })) {
             val ks = (-3..3).map { ci + it }.sortedByDescending { abs(it - pos.value) }
             for (i in ks) {
                 val p = i - pos.value
@@ -465,7 +458,7 @@ fun Step(d: Dish, st: MenuState, big: Boolean = false) {
         Row(Modifier.height(h.u()).clip(RoundedCornerShape(50)).background(C.gold).clickable { st.change(d, 1) }
             .padding(horizontal = (if (big) 26 else if (g.phone) 16 else 20).u()), verticalAlignment = Alignment.CenterVertically) {
             Icon(Ic.plus, null, tint = C.dark, modifier = Modifier.size(14.u())); Spacer(Modifier.width(8.u()))
-            Text(t("add"), color = C.dark, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (big) 16 else if (g.phone) 13 else 14).fu(), maxLines = 1)
+            Text(t("add"), color = C.dark, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (big) 16 else if (g.phone) 13 else 14).fu(), maxLines = 2, textAlign = TextAlign.Center, lineHeight = (if (g.phone) 15 else 16).fu())
         }
     } else Stepper(q, 38, onMinus = { st.change(d, -1) }, onPlus = { st.change(d, 1) })
 }
