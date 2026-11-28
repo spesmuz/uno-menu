@@ -7,7 +7,7 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.*
 
-/** halls and events (afisha) the admin keeps as docs "halls/*" and "events/*" (loadExtra in the web) */
+/** halls and events (afisha) the admin keeps as docs halls/... and events/... (loadExtra in the web) */
 object Extra {
     data class Hall(val id: String, val raw: JSONObject) { val cap get() = raw.optDouble("cap", 0.0).toInt(); fun name(l: String) = raw.loc("name", l); fun desc(l: String) = raw.loc("desc", l); val img get() = raw.optString("imgId") }
     data class Ev(val id: String, val raw: JSONObject) { val date get() = raw.optString("date"); val time get() = raw.optString("time"); fun title(l: String) = raw.loc("title", l); fun text(l: String) = raw.loc("text", l); val img get() = raw.optString("imgId") }

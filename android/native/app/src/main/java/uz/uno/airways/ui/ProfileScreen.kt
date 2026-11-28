@@ -248,8 +248,8 @@ fun ProfileScreen() {
                             Text(t("rf.code"), Modifier.weight(1f), color = Color.White.copy(alpha = .65f), fontSize = 13.wp(), fontFamily = Manr)
                             Text(ph9(Prefs.phone), color = C.miles, fontWeight = FontWeight.ExtraBold, fontSize = 20.wp(), fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp)
                         }
+                        val tx = t("rf.text")
                         WBtn(t("rf.share"), Modifier.padding(top = 12.dp), small = true, icon = Ic.share) {
-                            val tx = t("rf.text")
                             try { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, tx.replace("%@", ph9(Prefs.phone)) + " " + uz.uno.airways.BuildConfig.SITE_URL), "UNO Airways")) } catch (_: Exception) {}
                         }
                         if (!refSet) Column(Modifier.padding(top = 14.dp)) {
