@@ -6,7 +6,7 @@ adb install -r "$APK"
 adb shell settings put secure immersive_mode_confirmations confirmed
 sleep 30
 adb shell am start -n $PKG/.MainActivity; sleep 25
-adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; adb shell wm user-rotation lock 1 2>/dev/null; sleep 10
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; adb shell wm user-rotation lock 1 2>/dev/null; adb emu rotate; sleep 10   # the app follows the sensor (fullSensor): turn the emulator itself
 adb exec-out screencap -p > /tmp/r.png
 read W H < <(python3 -c "import struct;d=open('/tmp/r.png','rb').read(24);print(*struct.unpack('>II',d[16:24]))")
 echo "screen $W x $H" > "$OUT/${P}_size.txt"
@@ -18,5 +18,5 @@ sleep 1; adb shell input swipe $((W*7/10)) $((H/2)) $((W*3/10)) $((H/2)) 120; sl
 wait $REC; adb pull /sdcard/d.mp4 "$OUT/${P}_double.mp4" >/dev/null 2>&1; shot land_double
 adb shell input tap $((W*42/100)) $((H/2)); sleep 4; shot land_detail
 adb shell input keyevent 4; sleep 3
-adb shell wm user-rotation lock 0 2>/dev/null; adb shell settings put system user_rotation 0; sleep 6; shot port_menu
+adb emu rotate; adb emu rotate; adb emu rotate; adb shell wm user-rotation lock 0 2>/dev/null; adb shell settings put system user_rotation 0; sleep 6; shot port_menu
 adb logcat -d -s AndroidRuntime:E > "$OUT/${P}_crash.txt"
