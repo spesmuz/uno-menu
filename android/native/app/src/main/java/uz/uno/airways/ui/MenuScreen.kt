@@ -97,10 +97,10 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     DisposableEffect(Unit) { onDispose { st.center(null); st.flush() } }
 
     fun goTo(i: Int, animate: Boolean = true) { scope.launch { if (animate) pos.animateTo(i.toFloat(), spring(.78f, 260f)) else pos.snapTo(i.toFloat()) } }
-    fun step(dir: Int) = goTo(pos.value.roundToInt() + dir)
+    fun step(dir: Int) { Sfx.play("swipe"); goTo(pos.value.roundToInt() + dir) }
     fun pickCat(id: String) {
         val i = dishes.indexOfFirst { it.cat == id }; if (i < 0) return
-        val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + i, animate = false)
+        Sfx.play("tick"); val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + i, animate = false)
     }
     fun openDetail(i: Int) { detail = i; dishes.getOrNull(i.mod(n))?.let { st.opened(it.id) } }
 
@@ -113,15 +113,15 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
         Column(Modifier.fillMaxSize().padding(pad).padding(bottom = bottomPad), verticalArrangement = Arrangement.spacedBy((if (g.phone) 10 else 14).u())) {
             Header(settings, seq, center?.cat, searchOpen, query, { query = it }, st.count(dishes), st.subtotal(dishes), canCall, st.calls["waiter"] != null,
                 onCat = ::pickCat, onSearch = { searchOpen = true; query = "" }, onSearchClose = { searchOpen = false; query = "" },
-                onWaiter = { st.send("waiter", table, dishes, settings.service, l) }, onCart = { cartOpen = true }, onAdmin = onAdmin)
+                onWaiter = { st.send("waiter", table, dishes, settings.service, l) }, onCart = { Sfx.play("tick"); cartOpen = true }, onAdmin = onAdmin)
             if (searchOpen && query.isNotBlank()) {
-                Results(dishes, query, st) { d -> searchOpen = false; query = ""; val i = dishes.indexOf(d); if (i >= 0) { goTo(i, false); openDetail(i) } }
+                Results(dishes, query, st) { d -> Sfx.play("dish"); searchOpen = false; query = ""; val i = dishes.indexOf(d); if (i >= 0) { goTo(i, false); openDetail(i) } }
             } else if (n == 0) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Text(t(if (!loaded) "loading" else "empty"), color = C.text, fontSize = 18.fu(), fontWeight = FontWeight.Bold, fontFamily = Manr)
                 }
             } else {
-                Coverflow(dishes, pos, st, Modifier.weight(1f).fillMaxWidth(), onCenterTap = { openDetail(pos.value.roundToInt()) }, onStep = ::step, onSettle = { goTo(it) })
+                Coverflow(dishes, pos, st, Modifier.weight(1f).fillMaxWidth(), onCenterTap = { Sfx.play("dish"); openDetail(pos.value.roundToInt()) }, onStep = ::step, onSettle = { goTo(it) })
             }
         }
         if (n > 0 && !(searchOpen && query.isNotBlank())) {
@@ -135,7 +135,7 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
         Langs(lang, Modifier.align(Alignment.BottomEnd).padding(end = (if (g.phone) 12 else 32).u(), bottom = (if (g.phone) 10 else 17).u() + insB))
         detail?.let { di ->
             DishDetail(dishes, di, settings, st, kiosk || table.isNotBlank(), onClose = { detail = null }, onStep = { dir ->
-                val ni = di + dir; detail = ni; goTo(ni, false); dishes.getOrNull(ni.mod(n))?.let { st.opened(it.id) }
+                Sfx.play("select"); val ni = di + dir; detail = ni; goTo(ni, false); dishes.getOrNull(ni.mod(n))?.let { st.opened(it.id) }
             })
         }
         if (cartOpen) CartDrawer(dishes, settings, st, table, canCall, kiosk, insB, onClose = { cartOpen = false })
@@ -152,7 +152,7 @@ private fun Header(settings: Settings, seq: List<Cat>, curCat: String?, searchOp
                    canCall: Boolean, waiterPending: Boolean, onCat: (String) -> Unit, onSearch: () -> Unit, onSearchClose: () -> Unit,
                    onWaiter: () -> Unit, onCart: () -> Unit, onAdmin: () -> Unit) {
     val g = LocalGeo.current
-    val iconB = if (g.phone) 40 else 44
+    val iconB = if (g.phone) 48 else 44
     val gap = (if (g.phone) 8 else 14).u()
     val middle: @Composable (Modifier) -> Unit = { m -> if (searchOpen) SearchBox(query, onQuery, onSearchClose, m) else CatTabs(seq, curCat, onCat, m) }
     val buttons: @Composable () -> Unit = {
@@ -194,15 +194,17 @@ private fun Logo(settings: Settings, modifier: Modifier, onAdmin: () -> Unit) {
             if (taps >= 7) { taps = 0; onAdmin() }
         })
     }, verticalAlignment = Alignment.CenterVertically) {
-        val m = Modifier.size((if (g.phone) 40 else 58).u())
+        val m = Modifier.size((if (g.phone) 60 else 58).u())
         if (logoId.isNotBlank()) AsyncImage(Repo.media(logoId), null, m, contentScale = ContentScale.Fit)
         else Image(painterResource(R.drawable.uno_logo), null, m)
         Spacer(Modifier.width((if (g.phone) 7 else 10).u()))
         Column(verticalArrangement = Arrangement.spacedBy(3.u())) {
-            Text(name, color = C.text, fontFamily = Mont, fontWeight = FontWeight.SemiBold, fontSize = (if (g.phone) 17 else 24).fu(),
-                letterSpacing = (if (g.phone) .12 else .16).em, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = (if (g.phone) 18 else 25).fu())
-            Text(sub.uppercase(), color = C.gold, fontFamily = Manr, fontWeight = FontWeight.Bold, fontSize = (if (g.phone) 7 else 9).fu(),
-                letterSpacing = (if (g.phone) .22 else .32).em, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, color = C.text, fontFamily = Mont, fontWeight = FontWeight.SemiBold, fontSize = (if (g.phone) 22 else 24).fu(),
+                letterSpacing = (if (g.phone) .12 else .16).em, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = (if (g.phone) 23 else 25).fu())
+            // phones: "AIRWAYS" with "RESTAURANTE" under it (the web's island layout); tablets: one line
+            Text(if (g.phone) sub.uppercase().replace(" ", "\n") else sub.uppercase(), color = C.gold, fontFamily = Manr, fontWeight = FontWeight.Bold,
+                fontSize = (if (g.phone) 8.6 else 9.0).fu(), lineHeight = (if (g.phone) 11.2 else 12.0).fu(),
+                letterSpacing = (if (g.phone) .22 else .32).em, maxLines = if (g.phone) 2 else 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -213,7 +215,7 @@ fun IconBtn(icon: ImageVector, size: Int, modifier: Modifier = Modifier, gold: B
     val pulse by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "p")
     Box(modifier.size(size.u()).drawBehind { if (gold) drawCircle(C.gold.copy(alpha = .25f * pulse), radius = this.size.minDimension / 2 + 6.dp.toPx() * pulse) }
         .clip(CircleShape).background(C.chip).border(1.dp, if (gold) C.gold else C.line, CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = if (gold) C.gold else C.text, modifier = Modifier.size((if (size <= 40) 17 else 19).u()))
+        Icon(icon, null, tint = if (gold) C.gold else C.text, modifier = Modifier.size((if (size >= 48) 20 else 19).u()))
     }
 }
 
@@ -221,13 +223,13 @@ fun IconBtn(icon: ImageVector, size: Int, modifier: Modifier = Modifier, gold: B
 private fun CartBtn(count: Int, sum: Long, onClick: () -> Unit) {
     val g = LocalGeo.current
     val l = LocalLang.current
-    Row(Modifier.testTag("cart").height((if (g.phone) 40 else 48).u()).clip(RoundedCornerShape(50)).background(C.chip).border(1.dp, C.line, RoundedCornerShape(50))
-        .clickable(onClick = onClick).padding(start = (if (g.phone) 10 else 12).u(), end = (if (g.phone) 12 else 16).u()), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Ic.cart, null, tint = C.text, modifier = Modifier.size(20.u()))
-        Spacer(Modifier.width((if (g.phone) 7 else 10).u()))
+    Row(Modifier.testTag("cart").height(48.u()).clip(RoundedCornerShape(50)).background(C.chip).border(1.dp, C.line, RoundedCornerShape(50))
+        .clickable(onClick = onClick).padding(start = 12.u(), end = (if (g.phone) 15 else 16).u()), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Ic.cart, null, tint = C.text, modifier = Modifier.size(22.u()))
+        Spacer(Modifier.width((if (g.phone) 9 else 10).u()))
         Column {
-            Text(fmtShort(sum, l), color = C.text, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (g.phone) 13 else 15).fu(), lineHeight = (if (g.phone) 14 else 16.5).fu(), maxLines = 1)
-            Text("$count " + tr(l, "items"), color = C.muted, fontFamily = Manr, fontSize = (if (g.phone) 10 else 11).fu(), lineHeight = (if (g.phone) 11 else 12).fu(), maxLines = 1)
+            Text(fmtShort(sum, l), color = C.text, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (g.phone) 15.5 else 15.0).fu(), lineHeight = 17.fu(), maxLines = 1)
+            Text("$count " + tr(l, "items"), color = C.muted, fontFamily = Manr, fontSize = (if (g.phone) 11.5 else 11.0).fu(), lineHeight = 13.fu(), maxLines = 1)
         }
     }
 }
@@ -326,9 +328,15 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
         val ci = pos.value.roundToInt()
         val settled = !pos.isRunning && !dragging && abs(pos.value - ci) < .01f
         val cd = dishes[ci.mod(n)]
+        var vidFor by remember { mutableStateOf<String?>(null) }
+        // a new card in the middle: drop the old video at once, so it never shows on another dish
+        LaunchedEffect(ci) { if (vidFor != cd.id) { player.stop(); player.clearMediaItems(); vidFor = null } }
         LaunchedEffect(ci, settled, cd.id, AppNav.tab) {
             if (AppNav.tab != 0) { player.pause(); return@LaunchedEffect }
-            if (settled && cd.videoId.isNotBlank()) { delay(350); player.playUrl(Repo.media(cd.videoId, video = true)) } else if (!settled) player.pause()
+            if (settled && cd.videoId.isNotBlank()) {
+                if (vidFor == cd.id) { player.play(); return@LaunchedEffect }
+                delay(350); player.playUrl(Repo.media(cd.videoId, video = true)); vidFor = cd.id
+            } else if (!settled) player.pause()
         }
         var dragStart by remember { mutableFloatStateOf(0f) }
         var dragMoved by remember { mutableFloatStateOf(0f) }
@@ -338,7 +346,7 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
             onDragStopped = { v ->
                 dragging = false
                 val target = (pos.value - v / slotPx * .18f).roundToInt().coerceIn(dragStart.roundToInt() - 3, dragStart.roundToInt() + 3)
-                onSettle(target)
+                Sfx.play("swipe"); onSettle(target)
             })) {
             val ks = (-3..3).map { ci + it }.sortedByDescending { abs(it - pos.value) }
             for (i in ks) {
@@ -356,10 +364,10 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
                 key(i) {
                     Box(Modifier.zIndex(100f - a * 10f).offset(x = ((tw - cw) / 2f + x).u(), y = top.u()).size(cw.u(), ch.u())
                         .graphicsLayer { scaleX = sc; scaleY = sc; rotationY = ry; alpha = op; cameraDistance = camera * density }) {
-                        DishCard(d, isCenter && a < .5f, isCenter && settled && d.videoId.isNotBlank(), player, st, cw,
-                            onMedia = { if (i == ci) onCenterTap() else onSettle(i) })
+                        DishCard(d, isCenter && a < .5f, isCenter && settled && d.videoId.isNotBlank() && vidFor == d.id, player, st, cw,
+                            onMedia = { if (i == ci) onCenterTap() else { Sfx.play("select"); onSettle(i) } })
                         if (br < .995f) Box(Modifier.matchParentSize().clip(RoundedCornerShape((if (g.phone) 24 else 28).u())).background(Color.Black.copy(alpha = 1f - br))
-                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSettle(i) })
+                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { Sfx.play("select"); onSettle(i) })
                     }
                 }
             }
@@ -397,7 +405,8 @@ private fun DishCard(d: Dish, center: Boolean, playing: Boolean, player: android
             .background(Brush.radialGradient(listOf(Color(0xFF34363E), Color(0xFF1F2126))))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onMedia)) {
             if (d.imgId.isNotBlank()) AsyncImage(Repo.media(d.imgId), d.name(l), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            if (playing) VideoSurface(player, Modifier.fillMaxSize().graphicsLayer { alpha = if (shown) 1f else 0f }) { shown = true }
+            val va by animateFloatAsState(if (shown) 1f else 0f, tween(600), label = "va")
+            if (playing) VideoSurface(player, Modifier.fillMaxSize().graphicsLayer { alpha = va }) { shown = true }
             cats.find { it.id == d.cat }?.let { Badge(it.name(l).uppercase(), Modifier.align(Alignment.TopStart).padding(14.u()), gold = true) }
             if (center && d.videoId.isNotBlank()) Badge("VIDEO", Modifier.align(Alignment.TopEnd).padding(14.u()), dot = true)
             Reviews.sums[d.id]?.takeIf { it.cnt > 0 }?.let { s -> RatingBadge(s, Modifier.align(Alignment.BottomStart).padding(14.u())) }
@@ -410,7 +419,7 @@ private fun DishCard(d: Dish, center: Boolean, playing: Boolean, player: android
         Text(d.desc(l), Modifier.fillMaxWidth().height((if (g.phone) 60 else 42).u()).padding(horizontal = 6.u()), color = C.desc, fontFamily = Manr,
             fontSize = (if (g.phone) 13.5 else 14).fu(), lineHeight = (if (g.phone) 20 else 21).fu(), maxLines = if (g.phone) 3 else 2, overflow = TextOverflow.Ellipsis)
         Row(Modifier.fillMaxWidth().height((if (g.phone) 42 else 44).u()).padding(horizontal = 4.u()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            MoreBtn(d, onMedia)
+            MoreBtn(d) { if (center) { Sfx.play("dish"); onMedia() } else onMedia() }
             Box(if (center) Modifier.testTag("add_card") else Modifier) { Step(d, st) }
         }
     }

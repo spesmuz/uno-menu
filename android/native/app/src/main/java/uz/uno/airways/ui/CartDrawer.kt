@@ -255,7 +255,7 @@ private fun ColumnScope.DeliveryForm(lines: List<CartLine>, settings: Settings, 
             val r = Net.rpc("uno_order_create", JSONObject().put("p_name", name.trim()).put("p_phone", phone.trim()).put("p_address", addr.trim()).put("p_items", items)
                 .put("p_lat", lat ?: JSONObject.NULL).put("p_lng", lng ?: JSONObject.NULL).put("p_note", note).put("p_pay", pay).put("p_lang", l).put("p_source", "android"))
             busy = false
-            if (r.ok) onDone(r.obj() ?: JSONObject())
+            if (r.ok) { Sfx.play("select"); onDone(r.obj() ?: JSONObject()) }
             else {
                 val m = r.message
                 err = when {

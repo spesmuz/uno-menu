@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
         if (!Prefs.kiosk) NewsJob.schedule(this)
         kioskState.value = Prefs.kiosk; tableState.value = Prefs.table
         Reviews.init()
+        Sfx.init(this)
         /* lowest priority: screens register their own Back first. On the menu itself Back hides the app (keeps its state); a kiosk tablet ignores it */
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { if (!Kiosk.on()) moveTaskToBack(true) }

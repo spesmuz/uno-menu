@@ -193,7 +193,7 @@ fun TabBar(tab: Int, dot: Boolean, modifier: Modifier, onTab: (Int) -> Unit) {
         items.forEach { (k, icon, i) ->
             val on = tab == i
             Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(19.dp)).background(if (on) Color(0x17FFFFFF) else Color.Transparent)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onTab(i) }.testTag("tab_" + k.removePrefix("tab.")),
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (tab != i) Sfx.play("select"); onTab(i) }.testTag("tab_" + k.removePrefix("tab.")),
                 contentAlignment = Alignment.Center) {
                 val color = if (on) C.gold else Color.White.copy(alpha = .6f)
                 if (land) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {

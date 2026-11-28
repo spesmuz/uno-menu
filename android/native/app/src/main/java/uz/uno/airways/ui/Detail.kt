@@ -48,7 +48,7 @@ fun DishDetail(dishes: List<Dish>, index: Int, settings: Settings, st: MenuState
     val player = rememberPlayer()
     var shown by remember(d.id) { mutableStateOf(false) }
     var sound by remember(d.id) { mutableStateOf(false) }
-    LaunchedEffect(d.id) { if (d.videoId.isNotBlank()) { delay(250); player.playUrl(Repo.media(d.videoId, video = true)) } else player.stop() }
+    LaunchedEffect(d.id) { player.stop(); player.clearMediaItems(); if (d.videoId.isNotBlank()) { delay(250); player.playUrl(Repo.media(d.videoId, video = true)) } }
     LaunchedEffect(sound) { player.volume = if (sound) 1f else 0f }
     val pad = when { g.phone -> 16; g.portrait -> 26; else -> 30 }
     val media: @Composable (Modifier) -> Unit = { m ->
@@ -56,7 +56,8 @@ fun DishDetail(dishes: List<Dish>, index: Int, settings: Settings, st: MenuState
             .background(Brush.radialGradient(0f to Color(0xFF4A311A), .55f to Color(0xFF1B130D), .85f to Color(0xFF0B0908)))
             .border(1.dp, C.gold.copy(alpha = .4f), RoundedCornerShape(30.u()))) {
             if (d.imgId.isNotBlank()) AsyncImage(Repo.media(d.imgId), d.name(LocalLang.current), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            if (d.videoId.isNotBlank()) VideoSurface(player, Modifier.fillMaxSize().graphicsLayer { alpha = if (shown) 1f else 0f }) { shown = true }
+            val va by androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, androidx.compose.animation.core.tween(600), label = "va")
+            if (d.videoId.isNotBlank()) VideoSurface(player, Modifier.fillMaxSize().graphicsLayer { alpha = va }) { shown = true }
             if (n > 1) {
                 val ab = if (g.phone) 38 else 48
                 Arrow(Ic.chevL, ab, Modifier.align(Alignment.CenterStart).padding(start = 16.u())) { onStep(-1) }
@@ -189,7 +190,7 @@ private fun ReviewsSection(d: Dish, shared: Boolean) {
                     for (i in 1..5) {
                         val on = i <= stars
                         Box(Modifier.size(42.u()).clip(RoundedCornerShape(13.u())).background(if (on) C.gold.copy(alpha = .12f) else Color(0x0AFFFFFF))
-                            .border(1.dp, if (on) C.gold.copy(alpha = .55f) else C.line, RoundedCornerShape(13.u())).clickable { pick = i }, contentAlignment = Alignment.Center) {
+                            .border(1.dp, if (on) C.gold.copy(alpha = .55f) else C.line, RoundedCornerShape(13.u())).clickable { Sfx.play("select"); pick = i }, contentAlignment = Alignment.Center) {
                             Icon(Ic.star, null, tint = if (on) C.gold else Color(0x38FFFFFF), modifier = Modifier.size(22.u()))
                         }
                     }

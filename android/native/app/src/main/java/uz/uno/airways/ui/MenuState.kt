@@ -31,6 +31,7 @@ class MenuState(private val scope: CoroutineScope) {
 
     fun qty(id: String) = cart[id] ?: 0
     fun change(d: Dish, n: Int) {
+        Sfx.play(if (n > 0) "add" else "remove")
         val q = qty(d.id) + n
         if (q <= 0) cart.remove(d.id) else cart[d.id] = q
         Prefs.cart = cart.toMap()
@@ -62,7 +63,7 @@ class MenuState(private val scope: CoroutineScope) {
             val id = r.arr()?.optJSONObject(0)?.optLong("id") ?: 0L
             if (!r.ok || id == 0L) { calls.remove(kind); toast(tr(lang, if (r.message.contains("too_soon")) "waitPlease" else "sendFail")); return@launch }
             calls[kind] = Call(id)
-            toast(tr(lang, if (kind == "bill") "billSent" else "waiterSent"))
+            Sfx.play("waiter"); toast(tr(lang, if (kind == "bill") "billSent" else "waiterSent"))
             watch(kind, id, lang)
         }
     }
@@ -77,7 +78,7 @@ class MenuState(private val scope: CoroutineScope) {
                 val o = r.arr()?.optJSONObject(0)
                 if (r.ok && o == null) { calls.remove(kind); toast(tr(lang, "waiterComing")); return@launch }
                 if (o?.optString("status") == "accepted") {
-                    calls.remove(kind)
+                    calls.remove(kind); Sfx.play("select")
                     val by = o.optString("accepted_by").takeIf { it.isNotBlank() && it != "null" }
                     toast(tr(lang, "waiterComing") + (by?.let { " — $it" } ?: "")); return@launch
                 }

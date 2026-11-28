@@ -6,7 +6,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import uz.uno.airways.R
 import uz.uno.airways.data.Prefs
@@ -42,11 +41,15 @@ object C {
     val miles = Color(0xFFFFD27A)
 }
 
-/* the web menu's fonts: Montserrat for names/headings, Manrope for everything else (both OFL, bundled) */
-@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-private fun vf(res: Int, w: Int) = Font(res, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
-val Mont = FontFamily(listOf(500, 600, 700, 800, 900).map { vf(R.font.montserrat, it) })
-val Manr = FontFamily(listOf(400, 500, 600, 700, 800).map { vf(R.font.manrope, it) })
+/* the web menu's fonts: Montserrat for names/headings, Manrope for everything else (OFL; static weights cut from the variable fonts) */
+val Mont = FontFamily(
+    Font(R.font.montserrat_500, FontWeight.Medium), Font(R.font.montserrat_600, FontWeight.SemiBold), Font(R.font.montserrat_700, FontWeight.Bold),
+    Font(R.font.montserrat_800, FontWeight.ExtraBold), Font(R.font.montserrat_900, FontWeight.Black),
+)
+val Manr = FontFamily(
+    Font(R.font.manrope_400, FontWeight.Normal), Font(R.font.manrope_500, FontWeight.Medium), Font(R.font.manrope_600, FontWeight.SemiBold),
+    Font(R.font.manrope_700, FontWeight.Bold), Font(R.font.manrope_800, FontWeight.ExtraBold),
+)
 
 val LocalLang = staticCompositionLocalOf { "uz" }
 
