@@ -1,0 +1,81 @@
+package uz.uno.airways.data
+
+import android.app.ActivityManager
+import android.content.Context
+import android.net.Uri
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+import uz.uno.airways.BuildConfig
+
+/** Menu data: settings + dishes from Supabase (uno_docs), optimised media copies from the site (media/opt.json). */
+object Repo {
+    private val _settings = MutableStateFlow(Settings(JSONObject()))
+    private val _dishes = MutableStateFlow<List<Dish>>(emptyList())
+    private val _loaded = MutableStateFlow(false)
+    private val _offline = MutableStateFlow(false)
+    val settings: StateFlow<Settings> = _settings
+    val dishes: StateFlow<List<Dish>> = _dishes
+    val loaded: StateFlow<Boolean> = _loaded
+    val offline: StateFlow<Boolean> = _offline
+
+    @Volatile private var vopt: JSONObject = JSONObject()
+    /** weak device: plays the light 540×540 video copy */
+    var light = false; private set
+
+    fun init(c: Context) {
+        val am = c.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val mi = ActivityManager.MemoryInfo(); am.getMemoryInfo(mi)
+        val gb = mi.totalMem / (1024.0 * 1024 * 1024)
+        light = gb <= 3.2 || Runtime.getRuntime().availableProcessors() <= 4 || am.isLowRamDevice || Prefs.kiosk
+        try { vopt = JSONObject(Prefs.voptCache.ifBlank { "{}" }) } catch (_: Exception) {}
+        if (Prefs.menuCache.isNotBlank()) apply(Prefs.menuCache)
+    }
+
+    suspend fun refresh() {
+        val r = Net.get(Net.docsUrl("or=(path.eq.settings/main,path.like.dishes/*)"))
+        if (r.ok && r.body.startsWith("[")) { apply(r.body); Prefs.menuCache = r.body; _offline.value = false }
+        else _offline.value = _dishes.value.isEmpty()
+        _loaded.value = true
+        val v = Net.get(BuildConfig.SITE_URL + "media/opt.json", supabase = false)
+        if (v.ok) v.obj()?.let { vopt = it; Prefs.voptCache = v.body }
+    }
+
+    private fun apply(body: String) {
+        val rows = try { JSONArray(body) } catch (_: Exception) { return }
+        var st: JSONObject? = null
+        val list = ArrayList<Dish>()
+        for (i in 0 until rows.length()) {
+            val row = rows.optJSONObject(i) ?: continue
+            val path = row.optString("path"); val data = row.optJSONObject("data") ?: continue
+            if (path == "settings/main") st = data
+            else if (path.startsWith("dishes/")) list += Dish.from(path.removePrefix("dishes/"), data)
+        }
+        if (st != null) _settings.value = Settings(st)
+        _dishes.value = list
+    }
+
+    /** dishes in menu order: category order from the admin panel, then each dish's own order */
+    fun ordered(dishes: List<Dish>, cats: List<Cat>): List<Dish> {
+        val idx = cats.mapIndexed { i, c -> c.id to i }.toMap()
+        return dishes.sortedWith(compareBy<Dish>({ idx[it.cat] ?: 999 }, { it.order }, { it.name("uz") }))
+    }
+
+    /** media id → URL: the site's optimised copy if there is one, otherwise the original in Supabase storage */
+    fun media(id: String, video: Boolean = false): String {
+        if (id.isBlank()) return ""
+        if (video && light) vopt.optString("$id@s").takeIf { it.isNotBlank() }?.let { return BuildConfig.SITE_URL + it }
+        vopt.optString(id).takeIf { it.isNotBlank() }?.let { return BuildConfig.SITE_URL + it }
+        if (id.startsWith("http") || id.startsWith("data:")) return id
+        if (id.contains("/")) return BuildConfig.SITE_URL + id
+        return BuildConfig.SB_URL + "/storage/v1/object/public/uno-media/" + Uri.encode(id)
+    }
+    /** an optimised video copy has no sound */
+    fun videoSilent(id: String) = vopt.has(id)
+
+    fun money(n: Long, cur: String): String {
+        val s = n.toString().reversed().chunked(3).joinToString(" ").reversed()
+        return "$s $cur"
+    }
+}

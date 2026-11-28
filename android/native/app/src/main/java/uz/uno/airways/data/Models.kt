@@ -1,0 +1,68 @@
+package uz.uno.airways.data
+
+import org.json.JSONObject
+
+/** Text in the chosen language with Uzbek as the fallback (same rule as the web menu: field, field_ru, field_en). */
+fun JSONObject.loc(field: String, lang: String): String {
+    val base = optString(field, "")
+    if (lang == "uz") return base
+    return optString(field + "_" + lang, "").ifBlank { base }
+}
+
+data class Cat(val id: String, val label: String, val labelRu: String, val labelEn: String) {
+    fun name(lang: String) = when (lang) { "ru" -> labelRu.ifBlank { label }; "en" -> labelEn.ifBlank { label }; else -> label }
+}
+
+data class Dish(
+    val id: String, val raw: JSONObject,
+    val price: Long, val cat: String, val order: Int,
+    val imgId: String, val videoId: String,
+    val weight: String, val time: Int, val kcal: Int, val prot: Int, val fat: Int, val carb: Int, val kcalEst: Boolean,
+) {
+    fun name(lang: String) = raw.loc("name", lang)
+    fun desc(lang: String) = raw.loc("desc", lang)
+    fun ingr(lang: String) = raw.loc("ingr", lang)
+
+    companion object {
+        fun from(id: String, d: JSONObject) = Dish(
+            id = id, raw = d,
+            price = d.optDouble("price", 0.0).toLong(), cat = d.optString("cat", ""), order = d.optDouble("order", 0.0).toInt(),
+            imgId = d.optString("imgId", ""), videoId = d.optString("videoId", ""),
+            weight = d.optString("weight", ""), time = d.optDouble("time", 0.0).toInt(), kcal = d.optDouble("kcal", 0.0).toInt(),
+            prot = d.optDouble("prot", 0.0).toInt(), fat = d.optDouble("fat", 0.0).toInt(), carb = d.optDouble("carb", 0.0).toInt(),
+            kcalEst = d.optBoolean("kcalEst", false),
+        )
+    }
+}
+
+data class Settings(val raw: JSONObject) {
+    val name get() = raw.optString("name", "")
+    val cats: List<Cat> get() {
+        val a = raw.optJSONArray("cats") ?: return emptyList()
+        return (0 until a.length()).mapNotNull { i ->
+            val c = a.optJSONObject(i) ?: return@mapNotNull null
+            val id = c.optString("id"); val l = c.optString("label")
+            if (id.isBlank() || l.isBlank()) null else Cat(id, l, c.optString("label_ru"), c.optString("label_en"))
+        }
+    }
+    /** service charge %, 15 when not set (as on the web) */
+    val service: Int get() {
+        val v = raw.opt("service")
+        if (v == null || v == JSONObject.NULL || v.toString().isBlank()) return 15
+        return (v.toString().toDoubleOrNull() ?: 15.0).toInt().coerceIn(0, 50)
+    }
+    val callsOn get() = raw.optBoolean("callsOn", false)
+    val grow: JSONObject get() = raw.optJSONObject("grow") ?: JSONObject()
+    val bdayOn get() = grow.optBoolean("bdayOn", false)
+    val bonusOn get() = grow.optBoolean("bonusOn", false)
+    val delivery: JSONObject get() = raw.optJSONObject("delivery") ?: JSONObject()
+    val deliveryOn get() = delivery.optBoolean("on", false)
+    val deliveryFee get() = delivery.optDouble("fee", 0.0).toLong().coerceAtLeast(0)
+    val deliveryMin get() = delivery.optDouble("min", 0.0).toLong().coerceAtLeast(0)
+}
+
+data class News(val id: String, val title: String, val text: String, val img: String, val at: Long)
+data class Event(val id: String, val title: String, val text: String, val img: String, val date: String, val time: String)
+data class Hall(val id: String, val name: String, val text: String, val img: String, val cap: Int)
+
+data class CartLine(val dish: Dish, val qty: Int)

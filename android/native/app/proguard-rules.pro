@@ -1,0 +1,6 @@
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
+-keep class uz.uno.airways.AdminReceiver { *; }
+-keep class uz.uno.airways.RemindReceiver { *; }
+-keep class uz.uno.airways.NewsJob { *; }
+-dontwarn okhttp3.**
+-dontwarn org.conscrypt.**
