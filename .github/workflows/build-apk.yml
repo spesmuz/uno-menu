@@ -9,6 +9,7 @@ on:
     paths:
       - '.github/workflows/build-apk.yml'
       - 'android/**'
+      - '!android/native/**'
 
 permissions:
   contents: write
