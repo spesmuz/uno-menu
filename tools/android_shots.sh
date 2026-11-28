@@ -4,6 +4,7 @@ APK=$1; OUT=$2; P=$3; PKG=uz.uno.airways
 mkdir -p "$OUT"
 adb install -r "$APK"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
 sleep 40
 adb shell input keyevent 3; sleep 5
