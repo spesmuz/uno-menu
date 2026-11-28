@@ -3186,9 +3186,9 @@ function liquidSky(sky, adm){
   function frame(now){
     if(sky.dataset.t!=="liquid"||sky._lqId!==my||!cv.isConnected||gl.isContextLost()){ stop(); return; }
     if(!document.hidden && S.view===VIEW && !document.documentElement.classList.contains("app-off")){
-      /* too slow for this GPU (under ~22 frames a second over the first 40 drawn frames): switch to the still CSS chrome
+      /* too slow for this GPU (under ~22 frames a second over the first 12 drawn frames): switch to the still CSS chrome
          instead of freezing the menu, and remember it for this device */
-      if(lastF && now-lastF<500){ slowN++; slowSum+=now-lastF; if(slowN===40){ if(slowSum/slowN>45){ try{ localStorage.setItem("uno_lq_slow","1"); }catch(_){} 
+      if(lastF && now-lastF<3000){ slowN++; slowSum+=now-lastF; if(slowN===12){ if(slowSum/slowN>45){ try{ localStorage.setItem("uno_lq_slow","1"); }catch(_){} 
           stop(); sky.classList.remove("gl"); document.documentElement.classList.add("lq-slow"); if(sky._lqId===my) sky._lqId++; return; } } }
       lastF=now;
       size();
@@ -3200,7 +3200,7 @@ function liquidSky(sky, adm){
       gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,cv.width,cv.height); gl.useProgram(P2); gl.bindBuffer(gl.ARRAY_BUFFER,buf); bindQuad(P2);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,tex); gl.uniform1i(u2.B,0);
       var n=rects(now); gl.uniform2f(u2.R,cv.width,cv.height); gl.uniform1f(u2.S,K); gl.uniform1i(u2.N,n); gl.uniform4fv(u2.Q,Qa); gl.uniform2fv(u2.Z,Za);
-      gl.drawArrays(gl.TRIANGLES,0,3); }
+      gl.drawArrays(gl.TRIANGLES,0,3); } else lastF=0;
     if(!still) requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
