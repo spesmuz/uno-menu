@@ -324,11 +324,20 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
     BoxWithConstraints(modifier) {
         val th = maxHeight.value / g.u
         val tw = maxWidth.value / g.u
-        val cw = (th - g.extra - 6f).coerceIn(260f, g.maxW).coerceAtMost(tw - 20f)
-        val ch = cw + g.extra
+        val wide = g.kind == Geo.Kind.PHONE_L
+        val cw: Float; val ch: Float; val xsArr: FloatArray; val scArr: FloatArray; val slotW: Float
+        if (wide) {
+            // landscape phone: square photo on the left, text on the right (sizeCards() wide branch)
+            ch = maxOf(200f, th - 4f); cw = (ch - 28f) + 28f + 10f + 300f
+            val xr = floatArrayOf(0f, .72f, 1f, 1.18f, 1.3f)
+            xsArr = FloatArray(5) { xr[it] * cw }; scArr = floatArrayOf(1f, .62f, .51f, .43f, .38f); slotW = .72f * cw
+        } else {
+            cw = (th - g.extra - 6f).coerceIn(260f, g.maxW).coerceAtMost(tw - 20f); ch = cw + g.extra
+            val k0 = cw / g.baseW
+            xsArr = FloatArray(g.xs.size) { g.xs[it] * k0 }; scArr = g.sc; slotW = g.slot * k0
+        }
         val top = ((th - ch) / 2f).coerceAtLeast(0f)
-        val k = cw / g.baseW
-        val slotPx = with(dens) { (g.slot * k * g.u).dp.toPx() }
+        val slotPx = with(dens) { (slotW * g.u).dp.toPx() }
         val camera = with(dens) { (1400f * g.u).dp.toPx() } / dens.density
         val ci by remember(pos) { derivedStateOf { pos.value.roundToInt() } }
         val settled by remember(pos) { derivedStateOf { !pos.isRunning && !dragging && abs(pos.value - pos.value.roundToInt()) < .01f } }
@@ -348,14 +357,18 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
             } else if (!settled) player.pause()
         }
         var dragStart by remember { mutableFloatStateOf(0f) }
+        var dragBase by remember { mutableIntStateOf(0) }
         var dragMoved by remember { mutableFloatStateOf(0f) }
-        val dragState = rememberDraggableState { dx -> dragMoved += dx; scope.launch { pos.snapTo((dragStart - dragMoved / slotPx).coerceIn(dragStart - 1f, dragStart + 1f)) } }
+        val dragState = rememberDraggableState { dx -> dragMoved += dx; scope.launch { pos.snapTo((dragStart - dragMoved / slotPx).coerceIn(dragBase - 1f, dragBase + 1f)) } }
         Box(Modifier.fillMaxSize().draggable(dragState, Orientation.Horizontal,
-            onDragStarted = { dragging = true; AppLife.swiping = true; pos.stop(); dragStart = pos.value; dragMoved = 0f },
+            onDragStarted = {
+                // still sliding to the next dish? this swipe counts from that dish, so quick swipes go on instead of coming back
+                val goingTo = if (pos.isRunning) pos.targetValue.roundToInt() else pos.value.roundToInt()
+                dragging = true; AppLife.swiping = true; pos.stop(); dragStart = pos.value; dragBase = goingTo; dragMoved = 0f },
             onDragStopped = { v ->
                 dragging = false
                 // one card per swipe, like flipping pages: a short flick or a quarter-card drag moves exactly one
-                val base = dragStart.roundToInt()
+                val base = dragBase
                 val moved = pos.value - dragStart
                 val step = when {
                     moved > .22f || (v < -650f && moved > .02f) -> 1
@@ -375,11 +388,11 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
                         .graphicsLayer {
                             val p = i - pos.value; val a = abs(p); val sign = if (p < 0) -1f else 1f
                             if (a >= 3f) { alpha = 0f; return@graphicsLayer }
-                            val sc = Geo.lerpA(g.sc, a)
-                            translationX = sign * Geo.lerpA(g.xs, a) * k * uPx
+                            val sc = Geo.lerpA(scArr, a)
+                            translationX = sign * Geo.lerpA(xsArr, a) * uPx
                             scaleX = sc; scaleY = sc; rotationY = -sign * Geo.lerpA(Geo.RY, a); alpha = Geo.lerpA(Geo.OP, a); cameraDistance = camera * density
                         }) {
-                        DishCard(d, isCenter, isCenter && settled && d.videoId.isNotBlank() && vidFor == d.id, player, st, cw,
+                        DishCard(d, isCenter, isCenter && settled && d.videoId.isNotBlank() && vidFor == d.id, player, st, cw, wide, ch,
                             onMedia = { if (i == ci) onCenterTap() else { Sfx.play("select"); onSettle(i) } })
                         Box(Modifier.matchParentSize().drawBehind {
                             val br = Geo.lerpA(Geo.BR, abs(i - pos.value))
@@ -392,8 +405,8 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
                taking a surface away from the player (as the old per-card surface did on every swipe) makes the app wait for the
                decoder to let go of it, and on MediaTek tablets that froze the screen for up to half a second at the start of each swipe */
             run {
-                val pad = if (g.phone) 11 else 14
-                val ms = cw - 2 * pad
+                val pad = if (wide) 14 else if (g.phone) 11 else 14
+                val ms = if (wide) ch - 28f else cw - 2 * pad
                 val showVid = settled && cd.videoId.isNotBlank() && vidFor == cd.id && frameFor == cd.id && !AppLife.detailOpen
                 val va by animateFloatAsState(if (showVid) 1f else 0f, if (showVid) tween(500) else snap(), label = "va")
                 val catsNow = Repo.settings.collectAsState().value.cats
@@ -426,17 +439,44 @@ fun Arrow(icon: ImageVector, size: Int, modifier: Modifier, onClick: () -> Unit)
 }
 
 @Composable
-private fun DishCard(d: Dish, center: Boolean, playing: Boolean, player: androidx.media3.exoplayer.ExoPlayer, st: MenuState, cw: Float, onMedia: () -> Unit) {
+private fun DishCard(d: Dish, center: Boolean, playing: Boolean, player: androidx.media3.exoplayer.ExoPlayer, st: MenuState, cw: Float, wide: Boolean, ch: Float, onMedia: () -> Unit) {
     val g = LocalGeo.current
     val l = LocalLang.current
-    val padPx = if (g.phone) 11 else 14
+    val padPx = if (wide) 14 else if (g.phone) 11 else 14
     val r = (if (g.phone) 24 else 28).u()
     val cats = Repo.settings.collectAsState().value.cats
-    Column(Modifier.fillMaxSize()
+    val cardMod = Modifier.fillMaxSize()
         .then(if (center && !Repo.tabletMode) Modifier.shadow(40.u(), RoundedCornerShape(r), ambientColor = Th.p.glow.copy(alpha = .22f), spotColor = Th.p.glow.copy(alpha = .22f)) else Modifier)
         .clip(RoundedCornerShape(r)).background(Brush.verticalGradient(listOf(C.cardTop, C.cardBot)))
         .border(if (Th.p.id == "classic") 1.dp else 1.5.dp, if (center) Th.p.cardLineOn else Th.p.cardLine, RoundedCornerShape(r))
-        .padding(padPx.u()), verticalArrangement = Arrangement.spacedBy((if (g.phone) 8 else 10).u())) {
+        .padding(padPx.u())
+    @Composable fun media(m: Modifier) = Box(m.clip(RoundedCornerShape((if (g.phone) 17 else 20).u()))
+        .background(Brush.radialGradient(listOf(Th.p.media1, Th.p.media2)))
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onMedia)) {
+        if (d.imgId.isNotBlank()) AsyncImage(Repo.media(d.imgId), d.name(l), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        cats.find { it.id == d.cat }?.let { Badge((if (Th.p.mono) "✈ " else "") + it.name(l).uppercase(), Modifier.align(Alignment.TopStart).padding(14.u()), gold = true) }
+        if (center && d.videoId.isNotBlank()) Badge("VIDEO", Modifier.align(Alignment.TopEnd).padding(14.u()), dot = true)
+        Reviews.sums[d.id]?.takeIf { it.cnt > 0 }?.let { s -> RatingBadge(s, Modifier.align(Alignment.BottomStart).padding(14.u())) }
+    }
+    if (wide) {
+        // landscape phone (#stage.phoneL .card): photo on the left, name / price / description / buttons on the right
+        Row(cardMod, horizontalArrangement = Arrangement.spacedBy(10.u())) {
+            media(Modifier.size((ch - 28f).u()))
+            Column(Modifier.weight(1f).fillMaxHeight().padding(top = 6.u()), verticalArrangement = Arrangement.spacedBy(4.u())) {
+                Text(d.name(l).uppercase(), color = C.text, fontFamily = NameFont, fontWeight = FontWeight.ExtraBold, fontSize = 19.fu(), lineHeight = 23.fu(),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(fmtL(d.price, l), color = C.price, fontFamily = if (Th.p.mono) FontFamily.Monospace else Manr, fontWeight = FontWeight.ExtraBold, fontSize = 18.fu(), maxLines = 1)
+                Text(d.desc(l), Modifier.weight(1f).padding(top = 2.u()), color = C.desc, fontFamily = Manr, fontSize = 13.5.fu(), lineHeight = 19.fu(),
+                    maxLines = 4, overflow = TextOverflow.Ellipsis)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    MoreBtn(d) { if (center) { Sfx.play("dish"); onMedia() } else onMedia() }
+                    Box(if (center) Modifier.testTag("add_card") else Modifier) { Step(d, st) }
+                }
+            }
+        }
+        return
+    }
+    Column(cardMod, verticalArrangement = Arrangement.spacedBy((if (g.phone) 8 else 10).u())) {
         Box(Modifier.fillMaxWidth().height((cw - 2 * padPx).u()).clip(RoundedCornerShape((if (g.phone) 17 else 20).u()))
             .background(Brush.radialGradient(listOf(Th.p.media1, Th.p.media2)))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onMedia)) {
