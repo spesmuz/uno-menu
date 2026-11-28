@@ -685,6 +685,7 @@ html.th-liquid #sky .lq-fb{position:absolute;inset:-20%;background:
    conic-gradient(from 210deg at 30% 40%,#0b0b0b,#f2f2f2 8%,#1a1a1a 15%,#888 22%,#050505 30%,#d9d9d9 37%,#111 46%,#bdbdbd 55%,#080808 64%,#eee 72%,#151515 82%,#9a9a9a 90%,#0b0b0b);
    filter:blur(28px) contrast(1.4);animation:lqSpin 40s linear infinite;opacity:.9}
 html.th-liquid #sky.gl .lq-fb{display:none}
+html.th-liquid.lq-slow #sky .lq-fb,html.and.th-liquid #sky .lq-fb,html.iosapp.th-liquid #sky .lq-fb{animation:none}
 html.th-liquid #sky::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 45%,rgba(0,0,0,0) 40%,rgba(0,0,0,.55) 100%),linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 78%,rgba(0,0,0,.45))}
 @keyframes lqSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){html.th-liquid #sky .lq-fb{animation:none}}
@@ -3094,6 +3095,8 @@ SKY_HTML.liquid='<div class="lq-fb"></div><canvas></canvas>';
 /* flowing black-and-white chrome, drawn by the GPU at low resolution (falls back to a slow CSS swirl) */
 function liquidSky(sky, adm){
   var cv=sky.querySelector("canvas"); if(!cv) return;
+  /* a device that could not keep up before gets the still CSS chrome straight away */
+  try{ if(localStorage.getItem("uno_lq_slow")==="1"){ document.documentElement.classList.add("lq-slow"); return; } }catch(_){}
   /* one drawing loop per canvas: switching themes back and forth used to leave the old loops running on top of each other
      (each one measured every card every frame), which is what froze the menu after a few theme changes */
   var my=(sky._lqId=(sky._lqId||0)+1);
@@ -3135,6 +3138,7 @@ function liquidSky(sky, adm){
   var u1={R:gl.getUniformLocation(P1,"R"),T:gl.getUniformLocation(P1,"T")};
   var u2={B:gl.getUniformLocation(P2,"B"),R:gl.getUniformLocation(P2,"R"),S:gl.getUniformLocation(P2,"S"),N:gl.getUniformLocation(P2,"NQ"),Q:gl.getUniformLocation(P2,"Q"),Z:gl.getUniformLocation(P2,"Z")};
   var tex=gl.createTexture(), fbo=gl.createFramebuffer(), tw=0, th=0;
+  var lastF=0, slowN=0, slowSum=0;
   var K=Math.min(window.devicePixelRatio||1,(document.documentElement.classList.contains("and")||document.documentElement.classList.contains("iosapp"))?1.5:2), t0=performance.now(), last=0, still=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
   var GLASS=adm?"#adminView .a-sec,#adminView .adm-tabs button,#adminView .a-top .btn,#adminView .adm-lang,#agFab,#adminView .a-sec .btn,#adminView .drow":
                  ".tabs,.search-box,.icon-btn,.cart-btn,.langs,.gai-fab,.slide .card,.slide.center .add-btn,.slide.center .more-btn,.slide.center .badge,.arrow,.stepper";
@@ -3181,7 +3185,13 @@ function liquidSky(sky, adm){
   function stop(){ if(sky._lqId===my) document.documentElement.classList.remove(ON); try{ var lc=gl.getExtension("WEBGL_lose_context"); if(lc) lc.loseContext(); }catch(_){} }
   function frame(now){
     if(sky.dataset.t!=="liquid"||sky._lqId!==my||!cv.isConnected||gl.isContextLost()){ stop(); return; }
-    if(!document.hidden && S.view===VIEW && !document.documentElement.classList.contains("app-off")){ size();
+    if(!document.hidden && S.view===VIEW && !document.documentElement.classList.contains("app-off")){
+      /* too slow for this GPU (under ~22 frames a second over the first 40 drawn frames): switch to the still CSS chrome
+         instead of freezing the menu, and remember it for this device */
+      if(lastF && now-lastF<500){ slowN++; slowSum+=now-lastF; if(slowN===40){ if(slowSum/slowN>45){ try{ localStorage.setItem("uno_lq_slow","1"); }catch(_){} 
+          stop(); sky.classList.remove("gl"); document.documentElement.classList.add("lq-slow"); if(sky._lqId===my) sky._lqId++; return; } } }
+      lastF=now;
+      size();
       /* background: ~30 fps is plenty for a slow flow */
       if(now-last>33){ last=now;
         gl.bindFramebuffer(gl.FRAMEBUFFER,fbo); gl.viewport(0,0,tw,th); gl.useProgram(P1); gl.bindBuffer(gl.ARRAY_BUFFER,buf); bindQuad(P1);
