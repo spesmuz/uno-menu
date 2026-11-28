@@ -45,10 +45,13 @@ object AppLife { var resumed by mutableStateOf(true); var swiping by mutableStat
 fun ThemeBackdrop(moving0: Boolean, modifier: Modifier = Modifier) {
     // the background holds still while a card is dragged or sliding, so the swipe gets the whole frame
     val moving = moving0 && !AppLife.swiping && AppLife.slides == 0 && !Repo.tabletMode   // restaurant tablets: drawn once, stands still
+    // drawn into its own GPU layer: while nothing in it changes the screen just reuses that picture instead of
+    // re-running the shader / re-drawing the images under every moving card (the liquid flow cost a full frame on tablets)
+    val m = modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
     when (Th.p.id) {
-        "aurora" -> Aurora(moving && AppLife.resumed, modifier)
-        "boarding" -> Boarding(moving && AppLife.resumed, modifier)
-        "liquid" -> Liquid(moving && AppLife.resumed, modifier)
+        "aurora" -> Aurora(moving && AppLife.resumed, m)
+        "boarding" -> Boarding(moving && AppLife.resumed, m)
+        "liquid" -> Liquid(moving && AppLife.resumed, m)
         else -> Box(modifier.fillMaxSize().background(C.ink).drawBehind {
             // radial-gradient(ellipse 110% 46% at 50% 26%, rgba(232,176,75,.09), transparent 70%)
             drawRect(Brush.radialGradient(listOf(Color(0xFFE8B04B).copy(alpha = .09f), Color.Transparent), center = Offset(size.width / 2, size.height * .26f), radius = size.width * .77f), size = size)

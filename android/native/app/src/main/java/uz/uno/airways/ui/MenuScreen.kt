@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontFamily
@@ -86,7 +87,10 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     val st = remember { MenuState(scope) }
     val pos = remember { Animatable(0f) }
     val n = dishes.size
-    val center = if (n == 0) null else dishes[pos.value.roundToInt().mod(n)]
+    // only the card index is watched here (not every animation frame): the header, tabs and the rest of the screen
+    // were recomposed 60–90 times a second while a card slid, which is what made tablets stutter
+    val centerIdx by remember(pos) { derivedStateOf { pos.value.roundToInt() } }
+    val center = if (n == 0) null else dishes[centerIdx.mod(n)]
     val canCall = table.isNotBlank() && settings.callsOn
     var searchOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -326,8 +330,10 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
         val k = cw / g.baseW
         val slotPx = with(dens) { (g.slot * k * g.u).dp.toPx() }
         val camera = with(dens) { (1400f * g.u).dp.toPx() } / dens.density
-        val ci = pos.value.roundToInt()
-        val settled = !pos.isRunning && !dragging && abs(pos.value - ci) < .01f
+        val ci by remember(pos) { derivedStateOf { pos.value.roundToInt() } }
+        val settled by remember(pos) { derivedStateOf { !pos.isRunning && !dragging && abs(pos.value - pos.value.roundToInt()) < .01f } }
+        val uPx = with(dens) { 1.u().toPx() }
+        val rPx = with(dens) { (if (g.phone) 24 else 28).u().toPx() }
         val cd = dishes[ci.mod(n)]
         var vidFor by remember { mutableStateOf<String?>(null) }
         // a new card in the middle: drop the old video at once, so it never shows on another dish
@@ -357,26 +363,27 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
                 }
                 if (step != 0) Sfx.play("swipe"); onSettle(base + step)
             })) {
-            val ks = (-3..3).map { ci + it }.sortedByDescending { abs(it - pos.value) }
-            for (i in ks) {
-                val p = i - pos.value
-                val a = abs(p)
-                if (a >= 3f) continue
-                val sign = if (p < 0) -1f else 1f
-                val x = sign * Geo.lerpA(g.xs, a) * k
-                val sc = Geo.lerpA(g.sc, a)
-                val op = Geo.lerpA(Geo.OP, a)
-                val br = Geo.lerpA(Geo.BR, a)
-                val ry = -sign * Geo.lerpA(Geo.RY, a)
+            // the cards are composed once per centre change; their position, size, tilt, fade and shade follow the finger
+            // in the layer/draw phase only (no recomposition per frame)
+            for (i in (ci - 3)..(ci + 3)) {
                 val d = dishes[i.mod(n)]
                 val isCenter = i == ci
+                val di = abs(i - ci)
                 key(i) {
-                    Box(Modifier.zIndex(100f - a * 10f).offset(x = ((tw - cw) / 2f + x).u(), y = top.u()).size(cw.u(), ch.u())
-                        .graphicsLayer { scaleX = sc; scaleY = sc; rotationY = ry; alpha = op; cameraDistance = camera * density }) {
-                        DishCard(d, isCenter && a < .5f, isCenter && settled && d.videoId.isNotBlank() && vidFor == d.id, player, st, cw,
+                    Box(Modifier.zIndex(100f - di * 10f + (if (i < ci) .5f else 0f)).offset(x = ((tw - cw) / 2f).u(), y = top.u()).size(cw.u(), ch.u())
+                        .graphicsLayer {
+                            val p = i - pos.value; val a = abs(p); val sign = if (p < 0) -1f else 1f
+                            if (a >= 3f) { alpha = 0f; return@graphicsLayer }
+                            val sc = Geo.lerpA(g.sc, a)
+                            translationX = sign * Geo.lerpA(g.xs, a) * k * uPx
+                            scaleX = sc; scaleY = sc; rotationY = -sign * Geo.lerpA(Geo.RY, a); alpha = Geo.lerpA(Geo.OP, a); cameraDistance = camera * density
+                        }) {
+                        DishCard(d, isCenter, isCenter && settled && d.videoId.isNotBlank() && vidFor == d.id, player, st, cw,
                             onMedia = { if (i == ci) onCenterTap() else { Sfx.play("select"); onSettle(i) } })
-                        if (br < .995f) Box(Modifier.matchParentSize().clip(RoundedCornerShape((if (g.phone) 24 else 28).u())).background(Color.Black.copy(alpha = 1f - br))
-                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { Sfx.play("select"); onSettle(i) })
+                        Box(Modifier.matchParentSize().drawBehind {
+                            val br = Geo.lerpA(Geo.BR, abs(i - pos.value))
+                            if (br < .995f) drawRoundRect(Color.Black.copy(alpha = 1f - br), cornerRadius = CornerRadius(rPx))
+                        }.then(if (!isCenter) Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { Sfx.play("select"); onSettle(i) } else Modifier))
                     }
                 }
             }
