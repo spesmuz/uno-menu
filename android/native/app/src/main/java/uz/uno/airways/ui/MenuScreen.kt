@@ -102,7 +102,7 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     LaunchedEffect(detail) { AppLife.detailOpen = detail != null }
     DisposableEffect(Unit) { onDispose { st.center(null); st.flush() } }
 
-    fun goTo(i: Int, animate: Boolean = true) { android.util.Log.d("UNOSWIPE", "goTo $i animate=$animate from=${pos.value} running=${pos.isRunning} target=${pos.targetValue}"); scope.launch { AppLife.slides++
+    fun goTo(i: Int, animate: Boolean = true) { scope.launch { AppLife.slides++
         try { if (animate) pos.animateTo(i.toFloat(), spring(.78f, 260f)) else pos.snapTo(i.toFloat()) } finally { AppLife.slides--; AppLife.swiping = false } } }
     fun step(dir: Int) { Sfx.play("swipe"); goTo(pos.value.roundToInt() + dir) }
     fun pickCat(id: String) {
@@ -364,7 +364,6 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
             onDragStarted = {
                 // still sliding to the next dish? this swipe counts from that dish, so quick swipes go on instead of coming back
                 val goingTo = if (pos.isRunning) pos.targetValue.roundToInt() else pos.value.roundToInt()
-                android.util.Log.d("UNOSWIPE", "dragStart pos=${pos.value} running=${pos.isRunning} target=${pos.targetValue} base=$goingTo")
                 dragging = true; AppLife.swiping = true; pos.stop(); dragStart = pos.value; dragBase = goingTo; dragMoved = 0f },
             onDragStopped = { v ->
                 dragging = false
@@ -376,7 +375,6 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
                     moved < -.22f || (v > 650f && moved < -.02f) -> -1
                     else -> 0
                 }
-                android.util.Log.d("UNOSWIPE", "dragStop pos=${pos.value} v=$v base=$base moved=$moved step=$step")
                 if (step != 0) Sfx.play("swipe"); onSettle(base + step)
             })) {
             // the cards are composed once per centre change; their position, size, tilt, fade and shade follow the finger
@@ -389,17 +387,20 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
                     Box(Modifier.zIndex(100f - di * 10f + (if (i < ci) .5f else 0f)).offset(x = ((tw - cw) / 2f).u(), y = top.u()).size(cw.u(), ch.u())
                         .graphicsLayer {
                             val p = i - pos.value; val a = abs(p); val sign = if (p < 0) -1f else 1f
-                            if (a >= 3f) { alpha = 0f; return@graphicsLayer }
+                            if (a >= 3f) { alpha = 0f; translationX = sign * Geo.lerpA(xsArr, a) * uPx; return@graphicsLayer }
                             val sc = Geo.lerpA(scArr, a)
                             translationX = sign * Geo.lerpA(xsArr, a) * uPx
                             scaleX = sc; scaleY = sc; rotationY = -sign * Geo.lerpA(Geo.RY, a); alpha = Geo.lerpA(Geo.OP, a); cameraDistance = camera * density
-                        }) {
+                        }
+                        // taps (inside the moved layer, so each card answers where it is drawn): only the top-most card under the finger
+                        // gets them, the far invisible cards none — they used to catch taps through the middle card and jump 3 dishes away
+                        .then(if (di <= 2) Modifier.pointerInput(i, ci) { detectTapGestures { if (i == ci) onCenterTap() else { Sfx.play("select"); onSettle(i) } } } else Modifier)) {
                         DishCard(d, isCenter, isCenter && settled && d.videoId.isNotBlank() && vidFor == d.id, player, st, cw, wide, ch,
                             onMedia = { if (i == ci) onCenterTap() else { Sfx.play("select"); onSettle(i) } })
                         Box(Modifier.matchParentSize().drawBehind {
                             val br = Geo.lerpA(Geo.BR, abs(i - pos.value))
                             if (br < .995f) drawRoundRect(Color.Black.copy(alpha = 1f - br), cornerRadius = CornerRadius(rPx))
-                        }.then(if (!isCenter) Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { Sfx.play("select"); onSettle(i) } else Modifier))
+                        })
                     }
                 }
             }
