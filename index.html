@@ -439,6 +439,8 @@ html.and .slide.center .media .vidwrap.show,html.and .slide.center .media.has-vi
 /* rotation splash */
 .rot{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(8,9,11,.5);backdrop-filter:blur(16px) saturate(120%);-webkit-backdrop-filter:blur(16px) saturate(120%);pointer-events:none}
 .rot.play{animation:rotFade 1.7s ease both}
+/* Android tablets: a full-screen live blur while the whole page re-lays itself out was a second of stutter; a solid veil looks the same */
+html.and .rot{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(8,9,11,.94)}
 .rot img{width:min(44vmin,340px);height:auto;filter:drop-shadow(0 0 34px rgba(232,176,75,.35))}
 .rot .rn{font-family:Montserrat;font-weight:600;letter-spacing:.2em;font-size:min(6vmin,40px);color:var(--text)}
 .rot.play img,.rot.play .rn{animation:rotLogo 1.7s cubic-bezier(.2,.9,.25,1) both}
@@ -2550,6 +2552,10 @@ function updateMedia(){
     if(m.dataset.k===want) return;
     m.dataset.k=want;
     m._vtok=(m._vtok||0)+1;                                   /* cancel timers of the previous content */
+    /* the photo element already on screen is kept (moved into the new markup): a fresh <img> has to be decoded again,
+       and on tablets that showed an empty black card for a moment every time a dish came to the middle */
+    var oldImg=m.querySelector("img.thumb"); if(oldImg && oldImg.getAttribute("src")!==blob(d.imgId)) oldImg=null;
+    if(oldImg) oldImg.remove();
     m.querySelectorAll("video").forEach(releaseVideo);
     m.querySelectorAll("canvas.frost").forEach(function(c){ c.remove(); });
     m.classList.remove("has-vid");   /* new content: show the photo again until its video starts */
@@ -2567,6 +2573,7 @@ function updateMedia(){
     } else {
       m.innerHTML='<button class="sel" data-sel="'+i+'" aria-label="'+esc(dn(d))+' — '+esc(t("toCenter"))+'">'+mediaThumb(d)+'</button>'+cl+rvBadge(d);
     }
+    if(oldImg){ var ni=m.querySelector("img.thumb"); if(ni){ oldImg.alt=ni.alt; oldImg.style.opacity=""; ni.parentNode.replaceChild(oldImg, ni); } }
     m.querySelectorAll("img[data-fit]").forEach(fitImg);
   });
 }
