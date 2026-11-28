@@ -95,6 +95,7 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
 
     LaunchedEffect(center?.id, detail) { if (detail == null) st.center(center?.id) }
     LaunchedEffect(Unit) { Reviews.loadSums() }
+    LaunchedEffect(detail) { AppLife.detailOpen = detail != null }
     DisposableEffect(Unit) { onDispose { st.center(null); st.flush() } }
 
     fun goTo(i: Int, animate: Boolean = true) { scope.launch { AppLife.slides++
@@ -331,11 +332,12 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
         var vidFor by remember { mutableStateOf<String?>(null) }
         // a new card in the middle: drop the old video at once, so it never shows on another dish
         LaunchedEffect(ci) { if (vidFor != cd.id) { player.stop(); player.clearMediaItems(); vidFor = null } }
-        LaunchedEffect(ci, settled, cd.id, AppNav.tab) {
-            if (AppNav.tab != 0) { player.pause(); return@LaunchedEffect }
+        LaunchedEffect(ci, settled, cd.id, AppNav.tab, AppLife.detailOpen) {
+            // a page or the dish detail (it has its own player) covers the menu: this one stops, so only one video decodes at a time
+            if (AppNav.tab != 0 || AppLife.detailOpen) { player.pause(); return@LaunchedEffect }
             if (settled && cd.videoId.isNotBlank()) {
                 if (vidFor == cd.id) { player.play(); return@LaunchedEffect }
-                delay(350); player.playUrl(Repo.media(cd.videoId, video = true)); vidFor = cd.id
+                delay(350); player.playUrl(Repo.media(cd.videoId, video = true, card = true)); vidFor = cd.id
             } else if (!settled) player.pause()
         }
         var dragStart by remember { mutableFloatStateOf(0f) }

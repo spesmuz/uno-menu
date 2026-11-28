@@ -33,6 +33,29 @@ object VideoCache {
     }
 }
 
+/**
+ * Every dish video is fetched once in the background (on Wi-Fi, one at a time) into the same cache the player reads,
+ * so a video never stutters while it is still downloading — it plays from the tablet's memory from the first time.
+ */
+object VideoPreload {
+    @Volatile private var running = false
+    fun start(c: Context, urls: List<String>) {
+        if (running || urls.isEmpty()) return
+        val cm = c.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        if (cm.isActiveNetworkMetered) return          // mobile data: no
+        running = true
+        Thread({
+            try {
+                val ds = CacheDataSource.Factory().setCache(VideoCache.get(c)).setUpstreamDataSourceFactory(DefaultDataSource.Factory(c)).createDataSource()
+                for (u in urls.distinct()) {
+                    try { androidx.media3.datasource.cache.CacheWriter(ds, androidx.media3.datasource.DataSpec(android.net.Uri.parse(u)), null, null).cache() }
+                    catch (_: Exception) {}
+                }
+            } finally { running = false }
+        }, "video-preload").apply { priority = Thread.MIN_PRIORITY; isDaemon = true }.start()
+    }
+}
+
 /** one player for the whole menu: only the dish in the middle plays (cheap tablets cannot decode several videos) */
 @Composable
 fun rememberPlayer(): ExoPlayer {

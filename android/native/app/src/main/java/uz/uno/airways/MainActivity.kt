@@ -61,7 +61,12 @@ class MainActivity : ComponentActivity() {
             }
         }
         /* menu data: now, and every 5 minutes while open (the admin may change prices or dishes) */
-        lifecycleScope.launch { while (isActive) { Repo.refresh(); delay(5 * 60_000) } }
+        lifecycleScope.launch { while (isActive) {
+            Repo.refresh()
+            // card copies first (what the menu plays), then the detail copies
+            val vids = Repo.dishes.value.map { it.videoId }.filter { it.isNotBlank() }
+            VideoPreload.start(applicationContext, vids.map { Repo.media(it, video = true, card = true) } + vids.map { Repo.media(it, video = true) })
+            delay(5 * 60_000) } }
     }
 
     /** full screen like the old app (status and navigation bars come back with a swipe) */

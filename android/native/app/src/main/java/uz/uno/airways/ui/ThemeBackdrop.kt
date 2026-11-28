@@ -38,7 +38,7 @@ import kotlin.math.sin
  * [moving] = false (a page covers the menu, the app is in the background) stops every animation, so nothing is drawn needlessly.
  */
 /** true while the app is on screen (MainActivity onResume / onPause) */
-object AppLife { var resumed by mutableStateOf(true); var swiping by mutableStateOf(false); var slides by mutableIntStateOf(0) }
+object AppLife { var resumed by mutableStateOf(true); var swiping by mutableStateOf(false); var slides by mutableIntStateOf(0); var detailOpen by mutableStateOf(false) }
 
 @Composable
 fun ThemeBackdrop(moving0: Boolean, modifier: Modifier = Modifier) {

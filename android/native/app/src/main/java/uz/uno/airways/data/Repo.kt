@@ -71,9 +71,13 @@ object Repo {
     }
 
     /** media id → URL: the site's optimised copy if there is one, otherwise the original in Supabase storage */
-    fun media(id: String, video: Boolean = false): String {
+    /** video sizes made by tools/opt_videos.py: 1080 (detail view), "@m" 720 (menu card), "@s" 540 (weak devices) */
+    fun media(id: String, video: Boolean = false, card: Boolean = false): String {
         if (id.isBlank()) return ""
-        if (video && light) vopt.optString("$id@s").takeIf { it.isNotBlank() }?.let { return BuildConfig.SITE_URL + it }
+        if (video) {
+            val order = if (light) listOf("$id@s", "$id@m") else if (card) listOf("$id@m") else emptyList()
+            for (k in order) vopt.optString(k).takeIf { it.isNotBlank() }?.let { return BuildConfig.SITE_URL + it }
+        }
         vopt.optString(id).takeIf { it.isNotBlank() }?.let { return BuildConfig.SITE_URL + it }
         if (id.startsWith("http") || id.startsWith("data:")) return id
         if (id.contains("/")) return BuildConfig.SITE_URL + id

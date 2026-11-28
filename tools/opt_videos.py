@@ -6,7 +6,8 @@ the same map is written into index.html (var VOPT) so the menu uses the copies a
 import json, os, re, subprocess, urllib.request
 U="https://eaxavnixuqgwashplnhz.supabase.co"; K="sb_publishable_gILXDU_L8vepyEbsF87Tcg_hYyMpril"
 H={"apikey":K,"Authorization":"Bearer "+K}
-TAG="-c6"   # bump to rebuild every copy with new settings
+TAG="-c6"   # photos: bump to rebuild every photo copy with new settings
+VTAG="-v7"  # videos: three sizes (1080 detail / 720 card / 540 light), 1-second keyframes, capped bitrate
 VCOL="unsharp=5:5:0.35"
 PCOL="unsharp=5:5:0.3"
 rows=json.load(urllib.request.urlopen(urllib.request.Request(U+"/rest/v1/uno_docs?select=path,data",headers=H),timeout=60))
@@ -40,22 +41,27 @@ for r in rows:
     data=r.get("data") or {}
     for key in ("videoId","imgId"):
         mid=data.get(key)
-        if not mid or "/" in mid or TAG in opt.get(mid,""): continue
+        tg=VTAG if key=="videoId" else TAG
+        if not mid or "/" in mid or tg in opt.get(mid,""): continue
         src="/tmp/"+mid; base=mid.rsplit(".",1)[0]
         urllib.request.urlretrieve(U+"/storage/v1/object/public/uno-media/"+urllib.request.quote(mid), src)
         if key=="videoId":
-            out="media/v/"+base+TAG+".mp4"
+            out="media/v/"+base+VTAG+".mp4"
             ex=expose(src,True)
-            ff("-i",src,"-vf","crop='min(iw,ih)':'min(iw,ih)',scale='min(1080,min(iw,ih))':'min(1080,min(iw,ih))':flags=lanczos,fps=30,"+ex+VCOL,
-               "-c:v","libx264","-preset","slow","-crf","22","-profile:v","high","-pix_fmt","yuv420p","-movflags","+faststart","-an",out)
-            # light copy: 540x540, Main profile, 25 fps — decodes easily on cheap tablets
-            small="media/v/"+base+TAG+"s.mp4"
-            ff("-i",src,"-vf","crop='min(iw,ih)':'min(iw,ih)',scale=540:540:flags=lanczos,fps=25,"+ex+VCOL,
-               "-c:v","libx264","-preset","slow","-crf","25","-profile:v","main","-level","3.1","-pix_fmt","yuv420p","-movflags","+faststart","-an",small)
-            olds=opt.get(mid+"@s")
-            if olds and olds!=small and os.path.exists(olds): os.remove(olds)
-            opt[mid+"@s"]=small
-            print("   light copy", round(os.path.getsize(small)/1e6,2),"MB")
+            crop="crop='min(iw,ih)':'min(iw,ih)',"
+            # every copy: a keyframe each second (starts at once, seeks/loops cleanly), bitrate capped so it streams without stalls
+            def venc(dst, size, fps, crf, cap, prof, lvl):
+                ff("-i",src,"-vf",crop+f"scale='min({size},min(iw,ih))':'min({size},min(iw,ih))':flags=lanczos,fps={fps},"+ex+VCOL,
+                   "-c:v","libx264","-preset","slow","-crf",str(crf),"-maxrate",cap,"-bufsize",str(int(cap[:-1])*2)+"k",
+                   "-g",str(fps),"-keyint_min",str(fps),"-sc_threshold","0","-profile:v",prof,"-level",lvl,"-pix_fmt","yuv420p","-movflags","+faststart","-an",dst)
+            venc(out, 1080, 30, 23, "3500k", "high", "4.0")                  # detail view
+            for suf, size, fps, crf, cap, lvl in (("@m", 720, 30, 24, "1800k", "3.1"), ("@s", 540, 25, 26, "900k", "3.0")):
+                dst="media/v/"+base+VTAG+("m" if suf=="@m" else "s")+".mp4"
+                venc(dst, size, fps, crf, cap, "main", lvl)                 # @m: menu card, @s: weak devices
+                old2=opt.get(mid+suf)
+                if old2 and old2!=dst and os.path.exists(old2): os.remove(old2)
+                opt[mid+suf]=dst
+                print("  ", suf, "copy", round(os.path.getsize(dst)/1e6,2),"MB")
             ff("-ss","1.5","-i",src,"-vf","crop='min(iw,ih)':'min(iw,ih)',scale=540:540","-frames:v","1","/tmp/a.png")
             ff("-ss","1.5","-i",out,"-vf","scale=540:540","-frames:v","1","/tmp/b.png")
         else:
