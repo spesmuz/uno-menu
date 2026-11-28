@@ -18,7 +18,7 @@ size=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${size%x*}; H=$
 swipe(){ adb shell input swipe $((W*8/10)) $((H/2)) $((W*2/10)) $((H/2)) 250; sleep 5; }
 shot menu; sleep 8; shot menu_video
 swipe; shot swipe1; swipe; shot swipe2
-adb shell input tap $((W/2)) $((H/2)); sleep 5; shot detail
+adb shell input tap $((W/2)) $((H*38/100)); sleep 5; shot detail
 adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; shot detail_scroll
 tap "add_detail" 3; shot detail_added
 adb shell input keyevent 4; sleep 3; shot after_back
@@ -26,7 +26,7 @@ swipe; tap "add_card" 3; shot card_added
 tap "cart" 4; shot cart
 adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*3/10)) 300; sleep 2; shot cart_scroll
 adb shell input keyevent 4; sleep 3
-tap "search" 3; adb shell input text "salat"; sleep 3; shot search
+tap "search" 3; adb shell input text "sal"; sleep 3; shot search
 adb shell input keyevent 4; sleep 2; shot search_closed
 tap "cat_2" 4; shot category
 tap "lang_ru" 4; shot menu_ru
@@ -38,8 +38,10 @@ adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; sh
 adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; shot book_scroll2
 tap "tab_about" 4; shot about
 adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; shot about_scroll
+adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; shot about_scroll2
 tap "tab_profile" 6; shot profile
 adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; shot profile_scroll
+adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; shot profile_scroll2
 tap "tab_menu" 3
 tap "ai" 20; shot ai
 adb shell input keyevent 4; sleep 4; shot after_ai

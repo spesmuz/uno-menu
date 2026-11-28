@@ -24,12 +24,6 @@ jobs:
           - name: tablet
             profile: pixel_tablet
             ram: 2048
-          - name: webphone
-            profile: pixel_6
-            ram: 4096
-          - name: webtablet
-            profile: pixel_tablet
-            ram: 2048
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
