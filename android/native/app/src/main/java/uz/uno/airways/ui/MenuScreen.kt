@@ -340,13 +340,20 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
         }
         var dragStart by remember { mutableFloatStateOf(0f) }
         var dragMoved by remember { mutableFloatStateOf(0f) }
-        val dragState = rememberDraggableState { dx -> dragMoved += dx; scope.launch { pos.snapTo(dragStart - dragMoved / slotPx) } }
+        val dragState = rememberDraggableState { dx -> dragMoved += dx; scope.launch { pos.snapTo((dragStart - dragMoved / slotPx).coerceIn(dragStart - 1f, dragStart + 1f)) } }
         Box(Modifier.fillMaxSize().draggable(dragState, Orientation.Horizontal,
             onDragStarted = { dragging = true; pos.stop(); dragStart = pos.value; dragMoved = 0f },
             onDragStopped = { v ->
                 dragging = false
-                val target = (pos.value - v / slotPx * .18f).roundToInt().coerceIn(dragStart.roundToInt() - 3, dragStart.roundToInt() + 3)
-                Sfx.play("swipe"); onSettle(target)
+                // one card per swipe, like flipping pages: a short flick or a quarter-card drag moves exactly one
+                val base = dragStart.roundToInt()
+                val moved = pos.value - dragStart
+                val step = when {
+                    moved > .22f || (v < -650f && moved > .02f) -> 1
+                    moved < -.22f || (v > 650f && moved < -.02f) -> -1
+                    else -> 0
+                }
+                if (step != 0) Sfx.play("swipe"); onSettle(base + step)
             })) {
             val ks = (-3..3).map { ci + it }.sortedByDescending { abs(it - pos.value) }
             for (i in ks) {
