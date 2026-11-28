@@ -125,7 +125,7 @@ private fun DeliveryForm(lines: List<CartLine>, settings: Settings, sub: Long, o
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GhostButton(t("back"), Modifier.weight(1f)) { onBack() }
-            GoldButton(if (busy) t("dlvSending") else t("dlvSend"), Modifier.weight(1.4f), enabled = !busy) {
+            GoldButton(if (busy) t("dlvSending") else t("dlvSend"), Modifier.weight(1.4f), enabled = !busy && sub >= settings.deliveryMin) {
                 val digits = phone.filter { it.isDigit() }
                 err = when { name.trim().length < 2 -> I18n.t(l, "dlvErrName"); digits.length < 9 -> I18n.t(l, "dlvErrPhone"); addr.trim().length < 5 -> I18n.t(l, "dlvErrAddr"); else -> "" }
                 if (err.isNotBlank()) return@GoldButton
