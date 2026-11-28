@@ -38,10 +38,12 @@ import kotlin.math.sin
  * [moving] = false (a page covers the menu, the app is in the background) stops every animation, so nothing is drawn needlessly.
  */
 /** true while the app is on screen (MainActivity onResume / onPause) */
-object AppLife { var resumed by mutableStateOf(true) }
+object AppLife { var resumed by mutableStateOf(true); var swiping by mutableStateOf(false); var slides by mutableIntStateOf(0) }
 
 @Composable
-fun ThemeBackdrop(moving: Boolean, modifier: Modifier = Modifier) {
+fun ThemeBackdrop(moving0: Boolean, modifier: Modifier = Modifier) {
+    // the background holds still while a card is dragged or sliding, so the swipe gets the whole frame
+    val moving = moving0 && !AppLife.swiping && AppLife.slides == 0
     when (Th.p.id) {
         "aurora" -> Aurora(moving && AppLife.resumed, modifier)
         "boarding" -> Boarding(moving && AppLife.resumed, modifier)
@@ -242,7 +244,7 @@ private fun Liquid(moving: Boolean, modifier: Modifier) {
     }
 }
 
-/** the web's WebGL flow as an Android 13+ runtime shader; drawn at a third of the screen size (it is soft anyway) about 24 times a second */
+/** the web's WebGL flow as an Android 13+ runtime shader; drawn at a quarter of the screen size (it is soft anyway) about 15 times a second */
 @RequiresApi(33)
 @Composable
 private fun LiquidShader(moving: Boolean) {
@@ -252,10 +254,10 @@ private fun LiquidShader(moving: Boolean) {
     LaunchedEffect(moving) {
         if (!moving) return@LaunchedEffect
         var last = withFrameMillis { it }
-        while (isActive) { delay(41); val now = withFrameMillis { it }; time += (now - last) / 1000f; last = now }
+        while (isActive) { delay(66); val now = withFrameMillis { it }; time += (now - last) / 1000f; last = now }
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val k = 3f
+        val k = 4f
         Canvas(Modifier.size(maxWidth / k, maxHeight / k).graphicsLayerScale(k)) {
             shader.setFloatUniform("R", size.width, size.height)
             shader.setFloatUniform("T", time)

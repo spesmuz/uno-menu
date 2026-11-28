@@ -97,7 +97,8 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     LaunchedEffect(Unit) { Reviews.loadSums() }
     DisposableEffect(Unit) { onDispose { st.center(null); st.flush() } }
 
-    fun goTo(i: Int, animate: Boolean = true) { scope.launch { if (animate) pos.animateTo(i.toFloat(), spring(.78f, 260f)) else pos.snapTo(i.toFloat()) } }
+    fun goTo(i: Int, animate: Boolean = true) { scope.launch { AppLife.slides++
+        try { if (animate) pos.animateTo(i.toFloat(), spring(.78f, 260f)) else pos.snapTo(i.toFloat()) } finally { AppLife.slides--; AppLife.swiping = false } } }
     fun step(dir: Int) { Sfx.play("swipe"); goTo(pos.value.roundToInt() + dir) }
     fun pickCat(id: String) {
         val i = dishes.indexOfFirst { it.cat == id }; if (i < 0) return
@@ -108,7 +109,7 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     val pad = if (g.phone) PaddingValues(start = 14.u(), end = 14.u(), top = 12.u()) else PaddingValues(start = 32.u(), end = 32.u(), top = 22.u())
     val bottomPad = (if (g.phone) 54 else 66).u() + insB
     Box(Modifier.fillMaxSize()) {
-        ThemeBackdrop(moving = AppNav.tab == 0 && detail == null && !cartOpen)
+        ThemeBackdrop(moving0 = AppNav.tab == 0 && detail == null && !cartOpen)
         Column(Modifier.fillMaxSize().padding(pad).padding(bottom = bottomPad), verticalArrangement = Arrangement.spacedBy((if (g.phone) 10 else 14).u())) {
             Header(settings, seq, center?.cat, searchOpen, query, { query = it }, st.count(dishes), st.subtotal(dishes), canCall, st.calls["waiter"] != null,
                 onCat = ::pickCat, onSearch = { searchOpen = true; query = "" }, onSearchClose = { searchOpen = false; query = "" },
@@ -341,7 +342,7 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
         var dragMoved by remember { mutableFloatStateOf(0f) }
         val dragState = rememberDraggableState { dx -> dragMoved += dx; scope.launch { pos.snapTo((dragStart - dragMoved / slotPx).coerceIn(dragStart - 1f, dragStart + 1f)) } }
         Box(Modifier.fillMaxSize().draggable(dragState, Orientation.Horizontal,
-            onDragStarted = { dragging = true; pos.stop(); dragStart = pos.value; dragMoved = 0f },
+            onDragStarted = { dragging = true; AppLife.swiping = true; pos.stop(); dragStart = pos.value; dragMoved = 0f },
             onDragStopped = { v ->
                 dragging = false
                 // one card per swipe, like flipping pages: a short flick or a quarter-card drag moves exactly one

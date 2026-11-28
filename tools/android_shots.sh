@@ -65,8 +65,12 @@ for t in aurora boarding liquid classic liquid aurora boarding liquid aurora; do
 done
 wait $REC; adb pull /sdcard/threc.mp4 "$OUT/${P}_themes.mp4" >/dev/null 2>&1
 adb shell dumpsys gfxinfo $PKG > "$OUT/${P}_gfx_themes.txt"
-for t in aurora boarding liquid classic; do
-  adb shell am start -n $PKG/.MainActivity --es uno_theme $t >/dev/null; sleep 5; shot theme_$t
-  [ "$t" = classic ] || { adb shell input tap $((W/2)) $((H*38/100)); sleep 4; shot theme_${t}_detail; adb shell input keyevent 4; sleep 2; tap "cart" 3; shot theme_${t}_cart; adb shell input keyevent 4; sleep 2; }
+for t in classic aurora boarding liquid; do
+  adb shell am start -n $PKG/.MainActivity --es uno_theme $t >/dev/null; sleep 4
+  adb shell dumpsys gfxinfo $PKG reset >/dev/null
+  for k in 1 2 3 4; do adb shell input swipe $((W*8/10)) $((H/2)) $((W*2/10)) $((H/2)) 250; sleep 1.5; done
+  echo "== $t" >> "$OUT/${P}_gfx_per_theme.txt"; adb shell dumpsys gfxinfo $PKG | grep -E "Total frames|Janky frames:|50th percentile|90th percentile|Slow UI" >> "$OUT/${P}_gfx_per_theme.txt"
+  shot theme_$t
+  [ "$t" = classic ] || [ "$t" = aurora ] || { adb shell input tap $((W/2)) $((H*38/100)); sleep 4; shot theme_${t}_detail; adb shell input keyevent 4; sleep 2; tap "cart" 3; shot theme_${t}_cart; adb shell input keyevent 4; sleep 2; }
 done
 adb logcat -d -s AndroidRuntime:E > "$OUT/${P}_crash.txt"
