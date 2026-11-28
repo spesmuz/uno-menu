@@ -337,13 +337,14 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
         val cd = dishes[ci.mod(n)]
         var vidFor by remember { mutableStateOf<String?>(null) }
         // a new card in the middle: drop the old video at once, so it never shows on another dish
-        LaunchedEffect(ci) { if (vidFor != cd.id) { player.stop(); player.clearMediaItems(); vidFor = null } }
+        var frameFor by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(ci) { if (vidFor != cd.id) { player.stop(); player.clearMediaItems(); vidFor = null; frameFor = null } }
         LaunchedEffect(ci, settled, cd.id, AppNav.tab, AppLife.detailOpen) {
             // a page or the dish detail (it has its own player) covers the menu: this one stops, so only one video decodes at a time
             if (AppNav.tab != 0 || AppLife.detailOpen) { player.pause(); return@LaunchedEffect }
             if (settled && cd.videoId.isNotBlank()) {
                 if (vidFor == cd.id) { player.play(); return@LaunchedEffect }
-                delay(350); player.playUrl(Repo.media(cd.videoId, video = true, card = true)); vidFor = cd.id
+                delay(350); frameFor = null; player.playUrl(Repo.media(cd.videoId, video = true, card = true)); vidFor = cd.id
             } else if (!settled) player.pause()
         }
         var dragStart by remember { mutableFloatStateOf(0f) }
@@ -387,6 +388,26 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
                     }
                 }
             }
+            /* ONE video surface for the whole menu, lying over the middle card's photo. It stays attached to the player all the time:
+               taking a surface away from the player (as the old per-card surface did on every swipe) makes the app wait for the
+               decoder to let go of it, and on MediaTek tablets that froze the screen for up to half a second at the start of each swipe */
+            run {
+                val pad = if (g.phone) 11 else 14
+                val ms = cw - 2 * pad
+                val showVid = settled && cd.videoId.isNotBlank() && vidFor == cd.id && frameFor == cd.id && !AppLife.detailOpen
+                val va by animateFloatAsState(if (showVid) 1f else 0f, if (showVid) tween(500) else snap(), label = "va")
+                val catsNow = Repo.settings.collectAsState().value.cats
+                val l = LocalLang.current
+                Box(Modifier.zIndex(120f).offset(x = ((tw - cw) / 2f + pad).u(), y = (top + pad).u()).size(ms.u())
+                    .graphicsLayer { alpha = va }.clip(RoundedCornerShape((if (g.phone) 17 else 20).u()))
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onCenterTap() }) {
+                    VideoSurface(player, Modifier.fillMaxSize()) { frameFor = vidFor }
+                    // the card's own badges, drawn again above the video
+                    catsNow.find { it.id == cd.cat }?.let { Badge((if (Th.p.mono) "✈ " else "") + it.name(l).uppercase(), Modifier.align(Alignment.TopStart).padding(14.u()), gold = true) }
+                    Badge("VIDEO", Modifier.align(Alignment.TopEnd).padding(14.u()), dot = true)
+                    Reviews.sums[cd.id]?.takeIf { it.cnt > 0 }?.let { s -> RatingBadge(s, Modifier.align(Alignment.BottomStart).padding(14.u())) }
+                }
+            }
             if (!dragging) Box(Modifier.zIndex(150f).offset(x = ((tw - 150f) / 2f).u(), y = (top + ch - 1.5f).u()).size(150.u(), 3.u())
                 .shadow(9.u(), RoundedCornerShape(2.u()), ambientColor = C.gold, spotColor = C.gold).clip(RoundedCornerShape(2.u())).background(C.gold))
             val ab = if (g.phone) 38 else 48
@@ -411,7 +432,6 @@ private fun DishCard(d: Dish, center: Boolean, playing: Boolean, player: android
     val padPx = if (g.phone) 11 else 14
     val r = (if (g.phone) 24 else 28).u()
     val cats = Repo.settings.collectAsState().value.cats
-    var shown by remember(d.id, playing) { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()
         .then(if (center && !Repo.tabletMode) Modifier.shadow(40.u(), RoundedCornerShape(r), ambientColor = Th.p.glow.copy(alpha = .22f), spotColor = Th.p.glow.copy(alpha = .22f)) else Modifier)
         .clip(RoundedCornerShape(r)).background(Brush.verticalGradient(listOf(C.cardTop, C.cardBot)))
@@ -421,8 +441,6 @@ private fun DishCard(d: Dish, center: Boolean, playing: Boolean, player: android
             .background(Brush.radialGradient(listOf(Th.p.media1, Th.p.media2)))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onMedia)) {
             if (d.imgId.isNotBlank()) AsyncImage(Repo.media(d.imgId), d.name(l), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            val va by animateFloatAsState(if (shown) 1f else 0f, tween(600), label = "va")
-            if (playing) VideoSurface(player, Modifier.fillMaxSize().graphicsLayer { alpha = va }) { shown = true }
             cats.find { it.id == d.cat }?.let { Badge((if (Th.p.mono) "✈ " else "") + it.name(l).uppercase(), Modifier.align(Alignment.TopStart).padding(14.u()), gold = true) }
             if (center && d.videoId.isNotBlank()) Badge("VIDEO", Modifier.align(Alignment.TopEnd).padding(14.u()), dot = true)
             Reviews.sums[d.id]?.takeIf { it.cnt > 0 }?.let { s -> RatingBadge(s, Modifier.align(Alignment.BottomStart).padding(14.u())) }

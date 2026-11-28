@@ -56,6 +56,21 @@ object VideoPreload {
     }
 }
 
+/** the dish detail's player lives as long as the app: releasing a player blocks the screen until its decoder is freed */
+object DetailPlayer {
+    @Volatile private var p: ExoPlayer? = null
+    fun get(c: Context): ExoPlayer = p ?: synchronized(this) { p ?: buildPlayer(c.applicationContext).also { p = it } }
+}
+
+fun buildPlayer(ctx: Context): ExoPlayer {
+    val ds = CacheDataSource.Factory().setCache(VideoCache.get(ctx)).setUpstreamDataSourceFactory(DefaultDataSource.Factory(ctx))
+        .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+    val lc = DefaultLoadControl.Builder().setBufferDurationsMs(2500, 15000, 400, 1000).build()
+    return ExoPlayer.Builder(ctx).setMediaSourceFactory(DefaultMediaSourceFactory(ds)).setLoadControl(lc).build().apply {
+        repeatMode = Player.REPEAT_MODE_ONE; volume = 0f; playWhenReady = true
+    }
+}
+
 /** one player for the whole menu: only the dish in the middle plays (cheap tablets cannot decode several videos) */
 @Composable
 fun rememberPlayer(): ExoPlayer {

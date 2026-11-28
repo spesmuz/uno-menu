@@ -45,7 +45,11 @@ fun DishDetail(dishes: List<Dish>, index: Int, settings: Settings, st: MenuState
     val n = dishes.size
     if (n == 0) return
     val d = dishes[index.mod(n)]
-    val player = rememberPlayer()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val player = remember { DetailPlayer.get(ctx) }
+    // stopped before its surface goes away (a stopped player lets go of the surface at once — no freeze on closing)
+    DisposableEffect(Unit) { onDispose { player.stop(); player.clearMediaItems(); player.volume = 0f } }
+    val closeNow: () -> Unit = { player.stop(); player.clearMediaItems(); onClose() }
     var shown by remember(d.id) { mutableStateOf(false) }
     var sound by remember(d.id) { mutableStateOf(false) }
     LaunchedEffect(d.id) { player.stop(); player.clearMediaItems(); if (d.videoId.isNotBlank()) { delay(250); player.playUrl(Repo.media(d.videoId, video = true)) } }
@@ -106,7 +110,7 @@ fun DishDetail(dishes: List<Dish>, index: Int, settings: Settings, st: MenuState
             }
         }
         Box(Modifier.align(Alignment.TopEnd).padding(top = (if (g.phone) 8 else if (g.portrait) 12 else 0).u(), end = (if (g.phone) 8 else if (g.portrait) 14 else 0).u())
-            .size(48.u()).clip(CircleShape).background(C.chip).border(1.dp, C.line, CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+            .size(48.u()).clip(CircleShape).background(C.chip).border(1.dp, C.line, CircleShape).clickable(onClick = closeNow), contentAlignment = Alignment.Center) {
             Icon(Ic.x, null, tint = C.text, modifier = Modifier.size(16.u()))
         }
     }
