@@ -18,6 +18,9 @@ tap(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcar
 size=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${size%x*}; H=${size#*x}
 swipe(){ adb shell input swipe $((W*8/10)) $((H/2)) $((W*2/10)) $((H/2)) 250; sleep 5; }
 shot menu; sleep 8; shot menu_video
+( adb shell screenrecord --time-limit 16 --size 540x1200 /sdcard/rec.mp4 ) & REC=$!
+sleep 1; for k in 1 2 3 4; do adb shell input swipe $((W*8/10)) $((H/2)) $((W*2/10)) $((H/2)) 250; sleep 3.2; done
+wait $REC; adb pull /sdcard/rec.mp4 "$OUT/${P}_rec.mp4" >/dev/null 2>&1
 swipe; shot swipe1; swipe; shot swipe2
 adb shell input tap $((W/2)) $((H*38/100)); sleep 5; shot detail
 adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; shot detail_scroll
