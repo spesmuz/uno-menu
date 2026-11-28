@@ -56,6 +56,7 @@ adb shell settings put system accelerometer_rotation 0; adb shell settings put s
 adb shell settings put system user_rotation 0; sleep 3
 # themes: switch live many times (the admin's choice arrives the same way) and check the app keeps drawing smoothly
 adb shell am start -n $PKG/.MainActivity; sleep 3
+tap "tab_menu" 3
 adb shell dumpsys gfxinfo $PKG reset >/dev/null
 ( adb shell screenrecord --time-limit 30 --size 540x1200 /sdcard/threc.mp4 ) & REC=$!
 sleep 1
