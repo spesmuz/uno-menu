@@ -3138,7 +3138,7 @@ function liquidSky(sky, adm){
   var u1={R:gl.getUniformLocation(P1,"R"),T:gl.getUniformLocation(P1,"T")};
   var u2={B:gl.getUniformLocation(P2,"B"),R:gl.getUniformLocation(P2,"R"),S:gl.getUniformLocation(P2,"S"),N:gl.getUniformLocation(P2,"NQ"),Q:gl.getUniformLocation(P2,"Q"),Z:gl.getUniformLocation(P2,"Z")};
   var tex=gl.createTexture(), fbo=gl.createFramebuffer(), tw=0, th=0;
-  var lastF=0, slowN=0, slowSum=0;
+  var lastF=0, firstF=0, slowN=0, checked=false;
   var K=Math.min(window.devicePixelRatio||1,(document.documentElement.classList.contains("and")||document.documentElement.classList.contains("iosapp"))?1.5:2), t0=performance.now(), last=0, still=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
   var GLASS=adm?"#adminView .a-sec,#adminView .adm-tabs button,#adminView .a-top .btn,#adminView .adm-lang,#agFab,#adminView .a-sec .btn,#adminView .drow":
                  ".tabs,.search-box,.icon-btn,.cart-btn,.langs,.gai-fab,.slide .card,.slide.center .add-btn,.slide.center .more-btn,.slide.center .badge,.arrow,.stepper";
@@ -3186,10 +3186,11 @@ function liquidSky(sky, adm){
   function frame(now){
     if(sky.dataset.t!=="liquid"||sky._lqId!==my||!cv.isConnected||gl.isContextLost()){ stop(); return; }
     if(!document.hidden && S.view===VIEW && !document.documentElement.classList.contains("app-off")){
-      /* too slow for this GPU (under ~22 frames a second over the first 12 drawn frames): switch to the still CSS chrome
+      /* too slow for this GPU (under ~22 frames a second during its first 1.5 s on screen): switch to the still CSS chrome
          instead of freezing the menu, and remember it for this device */
-      if(lastF && now-lastF<3000){ slowN++; slowSum+=now-lastF; if(slowN===12){ if(slowSum/slowN>45){ try{ localStorage.setItem("uno_lq_slow","1"); }catch(_){} 
-          stop(); sky.classList.remove("gl"); document.documentElement.classList.add("lq-slow"); if(sky._lqId===my) sky._lqId++; return; } } }
+      if(!checked){ if(!lastF){ firstF=now; slowN=0; } else { slowN++; var el=now-firstF;
+          if(el>1500){ checked=true; if(slowN*1000/el<22){ try{ localStorage.setItem("uno_lq_slow","1"); }catch(_){}
+            stop(); sky.classList.remove("gl"); document.documentElement.classList.add("lq-slow"); if(sky._lqId===my) sky._lqId++; return; } } } }
       lastF=now;
       size();
       /* background: ~30 fps is plenty for a slow flow */
