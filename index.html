@@ -315,7 +315,9 @@ input,select,textarea{font-family:inherit}
 .d-media video{transition:none}
 canvas.frost{position:absolute;inset:0;image-rendering:auto;width:100%;height:100%;z-index:2;pointer-events:none;will-change:opacity;transform:translateZ(0);opacity:0;transition:opacity .45s ease;border-radius:inherit}
 .d-layer canvas.frost{z-index:3}
-html.and .slide.center .media .vidwrap.show,html.and .slide.center .media.has-vid .thumb,html.and .d-media video.show,html.and .d-layer.has-vid img.big{transition:opacity .6s ease}
+html.and .slide.center .media .vidwrap.show,html.and .d-media video.show{transition:opacity .6s ease}
+/* the photo stays under the video until the video has fully faded in (no dark card in between) */
+html.and .slide.center .media.has-vid .thumb,html.and .d-layer.has-vid img.big{transition:opacity 0s linear .7s}
 /* swiping the menu must never start a text selection (its copy / translate bar covered the buttons at the bottom) */
 #menuView,#menuView *:not(input):not(textarea),.detail,.detail *:not(input):not(textarea){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
@@ -2495,7 +2497,7 @@ function blurReveal(box, img, reveal, t0, alive){
   var plain=document.documentElement.classList.contains("and");
   setTimeout(function(){
     if(!alive()) return;
-    if(plain){ reveal(); return; }
+    if(plain){ setTimeout(function(){ if(alive()) reveal(); }, 300); return; }   /* give the WebView a moment to put the first frame on screen */
     var a = img && img.naturalWidth ? frostShot(box, drawPhoto(img)) : null;
     if(!a){ reveal(); return; }
     a.style.zIndex="4"; a.style.transition="opacity "+(BLUR_MS/2)+"ms ease-in";

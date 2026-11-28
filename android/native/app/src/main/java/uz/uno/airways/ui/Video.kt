@@ -94,7 +94,9 @@ fun ExoPlayer.playUrl(url: String) {
 fun VideoSurface(player: ExoPlayer, modifier: Modifier = Modifier, crop: Boolean = true, onFirstFrame: () -> Unit = {}) {
     val cb = rememberUpdatedState(onFirstFrame)
     DisposableEffect(player) {
-        val l = object : Player.Listener { override fun onRenderedFirstFrame() { cb.value() } }
+        // some MediaTek tablets report the first frame a moment before it is really on the TextureView: wait 150 ms
+        val h = android.os.Handler(android.os.Looper.getMainLooper())
+        val l = object : Player.Listener { override fun onRenderedFirstFrame() { h.postDelayed({ cb.value() }, 150) } }
         player.addListener(l)
         onDispose { player.removeListener(l) }
     }
