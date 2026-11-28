@@ -9,7 +9,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
@@ -261,10 +264,7 @@ private fun LiquidShader(moving: Boolean) {
     }
 }
 
-private fun Modifier.graphicsLayerScale(k: Float) = this.then(Modifier.graphicsLayerCompat(k))
-private fun Modifier.graphicsLayerCompat(k: Float): Modifier = androidx.compose.ui.graphics.graphicsLayer {
-    scaleX = k; scaleY = k; transformOrigin = TransformOrigin(0f, 0f)
-}
+private fun Modifier.graphicsLayerScale(k: Float): Modifier = this.graphicsLayer { scaleX = k; scaleY = k; transformOrigin = TransformOrigin(0f, 0f) }
 
 /** older phones: the web's CSS fallback, a slowly turning blurred chrome sweep */
 @Composable
@@ -284,4 +284,4 @@ private fun LiquidFallback(moving: Boolean) {
     }
 }
 
-private fun Modifier.blurCompat(): Modifier = androidx.compose.ui.draw.blur(androidx.compose.ui.unit.Dp(24f))
+private fun Modifier.blurCompat(): Modifier = this.blur(24.dp)
