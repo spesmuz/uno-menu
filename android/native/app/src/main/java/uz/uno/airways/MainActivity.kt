@@ -1,73 +1,79 @@
 package uz.uno.airways
 
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import uz.uno.airways.data.Prefs
 import uz.uno.airways.data.Repo
+import uz.uno.airways.data.Reviews
 import uz.uno.airways.device.Kiosk
 import uz.uno.airways.ui.*
 
-/** The native app: Menu · Bron · UNO · Profil (guests), or the menu alone on the restaurant's kiosk tablets. */
+/** The native app. Phones: Menyu · Bron · UNO · Profil with the floating bar; tablets and kiosk: the menu alone (same rules as the web). */
 @OptIn(ExperimentalComposeUiApi::class)
 class MainActivity : ComponentActivity() {
     private val h = Handler(Looper.getMainLooper())
     private val pinLater = Runnable { Kiosk.pin(this, force = true) }
-    private var startTab = mutableIntStateOf(0)
     private var kioskState = mutableStateOf(false)
     private var tableState = mutableStateOf("")
     private val lang by lazy { LangState() }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        enableEdgeToEdge()
+        immersive()
         Kiosk.exiting = false
         Kiosk.screenOn(this); Kiosk.setupOwner(this)
-        if (intent?.getStringExtra("tab") == "profile") startTab.intValue = 3
+        if (intent?.getStringExtra("tab") == "profile") AppNav.tab = 3
         if (!Prefs.kiosk) NewsJob.schedule(this)
         kioskState.value = Prefs.kiosk; tableState.value = Prefs.table
-        /* lowest priority: screens inside register their own Back first. On the menu itself Back hides the app (keeps its state); a kiosk tablet ignores it */
+        Reviews.init()
+        /* lowest priority: screens register their own Back first. On the menu itself Back hides the app (keeps its state); a kiosk tablet ignores it */
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { if (!Kiosk.on()) moveTaskToBack(true) }
         })
         setContent {
             CompositionLocalProvider(LocalLang provides lang.lang) {
-                UnoTheme { Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) { Root(lang, kioskState.value, tableState.value, startTab) } }
+                UnoTheme { Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) { Root(lang, kioskState.value, tableState.value) } }
             }
         }
         /* menu data: now, and every 5 minutes while open (the admin may change prices or dishes) */
         lifecycleScope.launch { while (isActive) { Repo.refresh(); delay(5 * 60_000) } }
     }
 
+    /** full screen like the old app (status and navigation bars come back with a swipe) */
+    private fun immersive() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+    }
+
     override fun onNewIntent(i: Intent) {
         super.onNewIntent(i)
-        if (i.getStringExtra("tab") == "profile") startTab.intValue = 3
+        if (i.getStringExtra("tab") == "profile") AppNav.tab = 3
     }
 
     /** waiter phone / attendance terminal set in the admin panel: those screens open instead of the menu */
@@ -82,6 +88,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         kioskState.value = Prefs.kiosk; tableState.value = Prefs.table
         if (lang.lang != Prefs.lang) lang.lang = Prefs.lang
+        immersive()
         Kiosk.screenOn(this); Kiosk.pin(this)
         if (Kiosk.on()) { h.removeCallbacks(pinLater); h.postDelayed(pinLater, 700); if (Kiosk.repin) { h.postDelayed(pinLater, 1800); Kiosk.repin = false } }
         route()
@@ -89,56 +96,37 @@ class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(f: Boolean) {
         super.onWindowFocusChanged(f)
-        if (f && Kiosk.on()) Kiosk.pin(this, force = true)
+        if (f) { immersive(); if (Kiosk.on()) Kiosk.pin(this, force = true) }
     }
 
     fun openWeb(page: String) = WebActivity.open(this, page)
 }
 
 @Composable
-private fun Root(lang: LangState, kiosk: Boolean, table: String, startTab: MutableIntState) {
-    val act = androidx.compose.ui.platform.LocalContext.current as MainActivity
-    var tab by startTab
-    /* kiosk tablet or a table set in the admin: only the menu, no tabs (guests at the table do not need booking or profile) */
-    val menuOnly = kiosk || table.isNotBlank()
-    if (menuOnly) {
-        Box(Modifier.fillMaxSize().background(C.bg)) {
-            MenuScreen(lang, table, kiosk = kiosk, onAdmin = { act.openWeb("admin") }, onAi = { act.openWeb("ai") })
-        }
-        return
-    }
-    androidx.activity.compose.BackHandler(tab != 0) { tab = 0 }
-    Scaffold(
-        containerColor = C.bg,
-        bottomBar = {
-            NavigationBar(containerColor = Color(0xF20E0F12), tonalElevation = 0.dp) {
-                val items = listOf(
-                    Triple("tab.menu", Icons.Default.RestaurantMenu, 0),
-                    Triple("tab.book", Icons.Default.EventSeat, 1),
-                    Triple("tab.about", Icons.Default.Flight, 2),
-                    Triple("tab.profile", Icons.Default.Person, 3),
-                )
-                items.forEach { (k, icon, i) -> NavItem(t(k), icon, tab == i, "tab_" + k.removePrefix("tab.")) { tab = i } }
+private fun Root(lang: LangState, kiosk: Boolean, table: String) {
+    val act = LocalContext.current as MainActivity
+    val conf = LocalConfiguration.current
+    val all by Repo.dishes.collectAsState()
+    /* webTabsOn(): the bar only on phones (smaller side < 600), never on a kiosk */
+    val tabs = minOf(conf.screenWidthDp, conf.screenHeightDp) < 600 && !kiosk
+    var rate by remember { mutableStateOf(rateCandidate()) }
+    LaunchedEffect(Unit) { delay(2500); if (rate == null) rate = rateCandidate() }
+    LaunchedEffect(Unit) { NewsStore.load(lang.lang) }
+    Box(Modifier.fillMaxSize().background(C.ink)) {
+        if (!tabs) {
+            MenuScreen(lang, table, kiosk = kiosk, insB = 0.dp, onAdmin = { act.openWeb("admin") }, onAi = { act.openWeb("ai") })
+        } else {
+            val tab = AppNav.tab
+            BackHandler(tab != 0) { AppNav.tab = 0 }
+            // the menu stays alive under the pages (its carousel position and video are kept)
+            Box(Modifier.fillMaxSize()) { MenuScreen(lang, table, kiosk = false, insB = TABBAR_H.dp, onAdmin = { act.openWeb("admin") }, onAi = { act.openWeb("ai") }) }
+            when (tab) {
+                1 -> BookingScreen(all)
+                2 -> AboutScreen()
+                3 -> ProfileScreen()
             }
-        },
-    ) { pad ->
-        Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
-            if (tab == 0) MenuScreen(lang, table, kiosk = false, onAdmin = { act.openWeb("admin") }, onAi = { act.openWeb("ai") })
-            /* forms and text stay a readable width on tablets */
-            else Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.TopCenter) {
-                Box(Modifier.widthIn(max = 760.dp).fillMaxSize()) { when (tab) { 1 -> BookingScreen(); 2 -> AboutScreen(); else -> ProfileScreen() } }
-            }
+            TabBar(tab, NewsStore.unseen, Modifier.align(Alignment.BottomCenter)) { AppNav.tab = it }
         }
+        rate?.let { b -> if (AppNav.tab == 0) RateVisit(b) { rate = null } }
     }
-}
-
-@Composable
-private fun RowScope.NavItem(label: String, icon: ImageVector, selected: Boolean, tag: String, onClick: () -> Unit) {
-    NavigationBarItem(
-        selected = selected, onClick = onClick, modifier = Modifier.testTag(tag),
-        icon = { Icon(icon, null) },
-        label = { Text(label, fontSize = 12.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium) },
-        colors = NavigationBarItemDefaults.colors(selectedIconColor = C.ink, indicatorColor = C.gold, selectedTextColor = C.gold,
-            unselectedIconColor = C.muted, unselectedTextColor = C.muted),
-    )
 }

@@ -1,132 +1,84 @@
 package uz.uno.airways.ui
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import uz.uno.airways.R
 import uz.uno.airways.data.Prefs
 
+/** colours of the web menu's "classic" theme (index.html :root) */
 object C {
-    val bg = Color(0xFF0A0908)
-    val bg2 = Color(0xFF121318)
-    val card = Color(0xFF1B1D22)
-    val card2 = Color(0xFF24262C)
-    val line = Color(0x24FFFFFF)
+    val ink = Color(0xFF0E0F12)          // --ink: page background
+    val panel = Color(0xFF17181C)        // --panel: cart drawer
+    val card = Color(0xFF1E2026)
+    val chip = Color(0xFF1A1C21)         // tabs, icon buttons, cart button, facts
+    val cardTop = Color(0xFF2A2C33)      // dish card gradient
+    val cardBot = Color(0xFF1B1D22)
+    val line = Color(0x1AFFFFFF)         // --line rgba(255,255,255,.10)
     val gold = Color(0xFFE8B04B)
-    val gold2 = Color(0xFFF5D08A)
-    val text = Color(0xFFF3E7CF)
-    val muted = Color(0xFF9A927F)
+    val gold2 = Color(0xFFF3C873)
+    val text = Color(0xFFF3EFE7)
+    val muted = Color(0xFFA39E94)
+    val tabText = Color(0xFFC9C3B8)
+    val desc = Color(0xFFBDB7AC)
+    val dark = Color(0xFF17130A)         // text on gold
+    val detailBg = Color(0xFF0A0908)
+    val red = Color(0xFFFF9C9C)
     val green = Color(0xFF7CE0A6)
-    val red = Color(0xFFFF8A80)
-    val ink = Color(0xFF1A1306)
+    // pages (Bron / UNO / Profil)
+    val pageTop = Color(0xFF02040C)
+    val pageMid = Color(0xFF06102A)
+    val pageBot = Color(0xFF081634)
+    val wGold = Color(0xFFFFC94D)
+    val wGold1 = Color(0xFFFFE08A)
+    val wDark = Color(0xFF1A1306)
+    val wField = Color(0x8C020814)       // rgba(2,8,20,.55)
+    val wLine = Color(0x29FFFFFF)        // rgba(255,255,255,.16)
+    val miles = Color(0xFFFFD27A)
 }
 
-/** current language for the whole UI (UZ / RU / EN) */
+/* the web menu's fonts: Montserrat for names/headings, Manrope for everything else (both OFL, bundled) */
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun vf(res: Int, w: Int) = Font(res, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+val Mont = FontFamily(listOf(500, 600, 700, 800, 900).map { vf(R.font.montserrat, it) })
+val Manr = FontFamily(listOf(400, 500, 600, 700, 800).map { vf(R.font.manrope, it) })
+
 val LocalLang = staticCompositionLocalOf { "uz" }
 
 class LangState { var lang by mutableStateOf(Prefs.lang); fun set(l: String) { lang = l; Prefs.lang = l } }
 
 @Composable
 fun t(k: String): String = I18n.t(LocalLang.current, k)
+fun tr(lang: String, k: String): String = I18n.t(lang, k)
 
 @Composable
 fun UnoTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = C.gold, onPrimary = C.ink, background = C.bg, onBackground = C.text,
-            surface = C.card, onSurface = C.text, surfaceVariant = C.card2, onSurfaceVariant = C.muted, outline = C.line,
-        ),
+        colorScheme = darkColorScheme(primary = C.gold, onPrimary = C.dark, background = C.ink, onBackground = C.text, surface = C.panel, onSurface = C.text),
+        typography = androidx.compose.material3.Typography().let { ty ->
+            androidx.compose.material3.Typography(
+                bodyLarge = ty.bodyLarge.copy(fontFamily = Manr), bodyMedium = ty.bodyMedium.copy(fontFamily = Manr), bodySmall = ty.bodySmall.copy(fontFamily = Manr),
+                labelLarge = ty.labelLarge.copy(fontFamily = Manr), labelMedium = ty.labelMedium.copy(fontFamily = Manr), titleMedium = ty.titleMedium.copy(fontFamily = Manr),
+            )
+        },
         content = content,
     )
 }
 
-@Composable
-fun GoldButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(
-        onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 50.dp), shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = C.gold, contentColor = C.ink, disabledContainerColor = C.gold.copy(alpha = .35f), disabledContentColor = C.ink.copy(alpha = .6f)),
-    ) { Text(text, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) }
+/** 1 234 567 (thin groups, like the web's num()) */
+fun num(n: Long): String = n.toString().reversed().chunked(3).joinToString(" ").reversed().replace("- ", "-")
+fun fmtL(n: Long, lang: String) = num(n) + " " + tr(lang, "cur")
+/** header cart: 1 800 000 -> "1,8 mln so'm" */
+fun fmtShort(n: Long, lang: String): String {
+    if (n < 1_000_000) return fmtL(n, lang)
+    val v = Math.round(n / 1e5) / 10.0
+    var s = if (v % 1.0 != 0.0) String.format(java.util.Locale.US, "%.1f", v) else v.toLong().toString()
+    if (lang != "en") s = s.replace(".", ",")
+    return s + " " + (mapOf("uz" to "mln", "ru" to "млн", "en" to "M")[lang] ?: "mln") + " " + tr(lang, "cur")
 }
-
-@Composable
-fun GhostButton(text: String, modifier: Modifier = Modifier, color: Color = C.text, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 46.dp), shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, C.line), colors = ButtonDefaults.outlinedButtonColors(contentColor = color)) {
-        Text(text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-    }
-}
-
-@Composable
-fun GlassCard(modifier: Modifier = Modifier, pad: Int = 16, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(Brush.verticalGradient(listOf(C.card2, C.card)))
-            .border(1.dp, C.line, RoundedCornerShape(22.dp))
-            .padding(pad.dp),
-        content = content,
-    )
-}
-
-@Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), modifier = modifier.padding(start = 6.dp, top = 18.dp, bottom = 8.dp), color = C.gold, fontSize = 13.sp,
-        fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
-}
-
-@Composable
-fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, phone: Boolean = false,
-          lines: Int = 1, enabled: Boolean = true) {
-    OutlinedTextField(
-        value = value, onValueChange = onChange, label = { Text(label) }, enabled = enabled,
-        modifier = modifier.fillMaxWidth(), singleLine = lines == 1, minLines = lines, shape = RoundedCornerShape(14.dp),
-        keyboardOptions = if (phone) KeyboardOptions(keyboardType = KeyboardType.Phone) else KeyboardOptions.Default,
-        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.gold, unfocusedBorderColor = C.line, focusedLabelColor = C.gold,
-            cursorColor = C.gold, focusedContainerColor = Color(0x22000000), unfocusedContainerColor = Color(0x22000000)),
-        textStyle = TextStyle(fontSize = 16.sp, color = C.text),
-    )
-}
-
-@Composable
-fun UChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) C.gold else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) { Text(text.uppercase(), color = if (selected) C.ink else C.text.copy(alpha = .8f), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp) }
-}
-
-/** UZ / RU / EN switch */
-@Composable
-fun LangSwitch(lang: LangState, modifier: Modifier = Modifier) {
-    Row(modifier.clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).border(1.dp, C.line, RoundedCornerShape(50)).padding(4.dp)) {
-        listOf("uz", "ru", "en").forEach { l ->
-            Box(Modifier.testTag("lang_$l").clip(RoundedCornerShape(50)).background(if (lang.lang == l) C.gold else Color.Transparent)
-                .clickable { lang.set(l) }.padding(horizontal = 12.dp, vertical = 7.dp)) {
-                Text(l.uppercase(), color = if (lang.lang == l) C.ink else C.text, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
-            }
-        }
-    }
-}
-
 fun dmy(iso: String): String { val p = iso.take(10).split("-"); return if (p.size == 3) "${p[2]}.${p[1]}.${p[0]}" else iso }

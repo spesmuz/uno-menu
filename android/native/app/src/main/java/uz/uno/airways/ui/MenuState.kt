@@ -10,29 +10,43 @@ import org.json.JSONObject
 import uz.uno.airways.BuildConfig
 import uz.uno.airways.data.*
 
-/** cart, waiter calls and dish statistics of the menu screen */
+/** cart, waiter / bill calls, toasts and dish statistics — the same behaviour as the web menu */
+/** the cart is shared by the menu and the booking page (pre-order), like the web's S.cart */
+object Cart { val items = mutableStateMapOf<String, Int>().apply { putAll(Prefs.cart) }
+    fun clear() { items.clear(); Prefs.cart = emptyMap() } }
+
+/** app-wide navigation: bottom tab and the booking page's preset (from an event, a banquet button or the birthday card) */
+object AppNav {
+    var tab by mutableIntStateOf(0)
+    var bookMode by mutableIntStateOf(0)          // 0 table, 1 banquet
+    var bookPreAt by mutableStateOf<Long?>(null)
+    var bookPreOcc by mutableStateOf<Int?>(null)
+}
+
 class MenuState(private val scope: CoroutineScope) {
-    val cart = mutableStateMapOf<String, Int>().apply { putAll(Prefs.cart) }
+    val cart = Cart.items
     var toast by mutableStateOf<String?>(null)
+    private var toastJob: Job? = null
+    fun toast(text: String) { toast = text; toastJob?.cancel(); toastJob = scope.launch { delay(3200); toast = null } }
 
     fun qty(id: String) = cart[id] ?: 0
-    fun add(d: Dish, n: Int = 1) {
-        val q = (qty(d.id) + n).coerceIn(0, 99)
-        if (q == 0) cart.remove(d.id) else cart[d.id] = q
+    fun change(d: Dish, n: Int) {
+        val q = qty(d.id) + n
+        if (q <= 0) cart.remove(d.id) else cart[d.id] = q
         Prefs.cart = cart.toMap()
     }
-    fun clear() { cart.clear(); Prefs.cart = emptyMap() }
+    fun clear() = Cart.clear()
     fun lines(all: List<Dish>): List<CartLine> = all.filter { qty(it.id) > 0 }.map { CartLine(it, qty(it.id)) }
-    fun count() = cart.values.sum()
+    fun count(all: List<Dish>) = lines(all).sumOf { it.qty }
     fun subtotal(all: List<Dish>) = lines(all).sumOf { it.dish.price * it.qty }
 
-    /* ---- waiter / bill calls (the table comes from the admin panel on the restaurant's tablets) ---- */
-    class Call(val id: Long, val accepted: String? = null)
+    /* ---- waiter / bill (table set by the admin on the restaurant's tablets) ---- */
+    class Call(val id: Long)
     val calls = mutableStateMapOf<String, Call>()
     private val watchers = HashMap<String, Job>()
 
-    fun send(kind: String, table: String, all: List<Dish>, service: Int, done: (String) -> Unit) {
-        if (calls[kind] != null && calls[kind]!!.accepted == null) { done("waitPlease"); return }
+    fun send(kind: String, table: String, all: List<Dish>, service: Int, lang: String) {
+        if (calls[kind] != null) { toast(tr(lang, if (kind == "bill") "billSent" else "waitPlease")); return }
         calls[kind] = Call(0)
         scope.launch {
             val row = JSONObject().put("table_no", table).put("kind", kind)
@@ -46,14 +60,14 @@ class MenuState(private val scope: CoroutineScope) {
             }
             val r = Net.insert("uno_calls", row)
             val id = r.arr()?.optJSONObject(0)?.optLong("id") ?: 0L
-            if (!r.ok || id == 0L) { calls.remove(kind); done(if (r.message.contains("too_soon")) "waitPlease" else "sendFail"); return@launch }
+            if (!r.ok || id == 0L) { calls.remove(kind); toast(tr(lang, if (r.message.contains("too_soon")) "waitPlease" else "sendFail")); return@launch }
             calls[kind] = Call(id)
-            done(if (kind == "bill") "billSent" else "waiterSent")
-            watch(kind, id)
+            toast(tr(lang, if (kind == "bill") "billSent" else "waiterSent"))
+            watch(kind, id, lang)
         }
     }
 
-    private fun watch(kind: String, id: Long) {
+    private fun watch(kind: String, id: Long, lang: String) {
         watchers[kind]?.cancel()
         watchers[kind] = scope.launch {
             val until = System.currentTimeMillis() + 15 * 60_000
@@ -61,8 +75,12 @@ class MenuState(private val scope: CoroutineScope) {
                 delay(6000)
                 val r = Net.get(BuildConfig.SB_URL + "/rest/v1/uno_calls?select=status,accepted_by&id=eq.$id")
                 val o = r.arr()?.optJSONObject(0)
-                if (r.ok && o == null) break
-                if (o?.optString("status") == "accepted") { calls[kind] = Call(id, o.optString("accepted_by")); delay(60_000); break }
+                if (r.ok && o == null) { calls.remove(kind); toast(tr(lang, "waiterComing")); return@launch }
+                if (o?.optString("status") == "accepted") {
+                    calls.remove(kind)
+                    val by = o.optString("accepted_by").takeIf { it.isNotBlank() && it != "null" }
+                    toast(tr(lang, "waiterComing") + (by?.let { " — $it" } ?: "")); return@launch
+                }
             }
             calls.remove(kind)
         }
@@ -74,6 +92,7 @@ class MenuState(private val scope: CoroutineScope) {
     private var centerId: String? = null
     private var centerAt = 0L
     fun center(id: String?) {
+        if (id == centerId) return
         val now = System.currentTimeMillis()
         centerId?.let { if (now - centerAt >= 2000) bump(it, 0) }
         centerId = id; centerAt = now

@@ -52,4 +52,19 @@ object Prefs {
     /* cached menu (works offline and opens instantly) */
     var menuCache: String get() = s("menuCache"); set(v) = put("menuCache", v)
     var voptCache: String get() = s("voptCache"); set(v) = put("voptCache", v)
+
+    /* reviews: anonymous device key (hex, like the web's uno_dev), my name, cached rating sums, blocked authors, reported reviews */
+    val rvDevice: String get() {
+        var d = s("rvDev"); if (d.isBlank()) { val r = java.security.SecureRandom(); d = (0 until 12).joinToString("") { "%02x".format(r.nextInt(256)) }; put("rvDev", d) }; return d
+    }
+    fun rvDeviceReset() = put("rvDev", null)
+    var rvName: String get() = s("rvName"); set(v) = put("rvName", v)
+    var rvSum: String get() = s("rvSum"); set(v) = put("rvSum", v)
+    var rvBlocked: Set<String> get() = p.getStringSet("rvBlocked", emptySet()) ?: emptySet(); set(v) = p.edit().putStringSet("rvBlocked", v).apply()
+    var rvReported: Set<String> get() = p.getStringSet("rvReported", emptySet()) ?: emptySet(); set(v) = p.edit().putStringSet("rvReported", v).apply()
+
+    /* profile extras (same meaning as the web's uno_photo, uno_refSet, uno_bgift, uno_custSynced) */
+    var photo: String get() = s("photo"); set(v) = put("photo", v.ifBlank { null })
+    var refSet: Boolean get() = p.getBoolean("refSet", false); set(v) = p.edit().putBoolean("refSet", v).apply()
+    var dlvAddr: String get() = s("dlvAddr"); set(v) = put("dlvAddr", v)
 }

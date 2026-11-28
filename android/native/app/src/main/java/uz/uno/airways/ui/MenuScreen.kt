@@ -1,353 +1,541 @@
 package uz.uno.airways.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.util.lerp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import uz.uno.airways.R
 import uz.uno.airways.data.*
-import kotlin.math.absoluteValue
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
-private const val LOOP = 2000
-fun List<Dish>.at(page: Int): Dish? = if (isEmpty()) null else this[page.mod(size)]
-/** the page nearest to [cur] that shows dish number [i] */
-private fun pageOf(cur: Int, i: Int, n: Int): Int { if (n <= 1) return i; val base = cur - cur.mod(n); return listOf(base + i - n, base + i, base + i + n).minBy { kotlin.math.abs(it - cur) } }
-
-@OptIn(ExperimentalMaterial3Api::class)
+/** the menu screen, drawn like the web menu's stage (header · coverflow carousel · dots · AI · languages) */
 @Composable
-fun MenuScreen(lang: LangState, table: String, kiosk: Boolean, onAdmin: () -> Unit, onAi: () -> Unit) {
+fun MenuScreen(lang: LangState, table: String, kiosk: Boolean, insB: Dp, onAdmin: () -> Unit, onAi: () -> Unit) {
+    val dens = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val geo = remember(maxWidth, maxHeight, dens.fontScale) { Geo.of(maxWidth.value, maxHeight.value, dens.fontScale) }
+        CompositionLocalProvider(LocalGeo provides geo) { MenuStage(lang, table, kiosk, insB, onAdmin, onAi) }
+    }
+}
+
+@Composable
+private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, onAdmin: () -> Unit, onAi: () -> Unit) {
+    val g = LocalGeo.current
     val l = LocalLang.current
     val settings by Repo.settings.collectAsState()
-    val allDishes by Repo.dishes.collectAsState()
+    val all by Repo.dishes.collectAsState()
     val loaded by Repo.loaded.collectAsState()
-    val offline by Repo.offline.collectAsState()
     val cats = settings.cats
-    val dishes = remember(allDishes, cats) { Repo.ordered(allDishes, cats) }
+    val dishes = remember(all, cats) { Repo.ordered(all, cats).filter { d -> cats.any { it.id == d.cat } } }
+    val seq = remember(dishes, cats) { cats.filter { c -> dishes.any { it.cat == c.id } } }
     val scope = rememberCoroutineScope()
     val st = remember { MenuState(scope) }
-    val player = rememberPlayer()
-    /* endless carousel (like the web menu): cards on both sides from the first swipe */
-    val pager = rememberPagerState(initialPage = if (dishes.size > 1) dishes.size * LOOP / 2 else 0) { if (dishes.size > 1) dishes.size * LOOP else dishes.size.coerceAtLeast(1) }
-    LaunchedEffect(dishes.size) { if (dishes.size > 1 && (pager.currentPage < dishes.size || pager.currentPage >= dishes.size * (LOOP - 1))) pager.scrollToPage(dishes.size * LOOP / 2) }
-    var detail by remember { mutableStateOf<Dish?>(null) }
-    var searchOpen by remember { mutableStateOf(false) }
-    var cartOpen by remember { mutableStateOf(false) }
+    val pos = remember { Animatable(0f) }
+    val n = dishes.size
+    val center = if (n == 0) null else dishes[pos.value.roundToInt().mod(n)]
     val canCall = table.isNotBlank() && settings.callsOn
+    var searchOpen by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var detail by remember { mutableStateOf<Int?>(null) }        // index of the dish shown in the detail view
+    var cartOpen by remember { mutableStateOf(false) }
 
+    LaunchedEffect(center?.id, detail) { if (detail == null) st.center(center?.id) }
+    LaunchedEffect(Unit) { Reviews.loadSums() }
     DisposableEffect(Unit) { onDispose { st.center(null); st.flush() } }
-    LaunchedEffect(st.toast) { if (st.toast != null) { delay(2600); st.toast = null } }
 
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF15130F), C.bg, C.bg)))) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Header(st.count(), st.subtotal(dishes), onAdmin = onAdmin, onSearch = { searchOpen = true }, onCart = { cartOpen = true })
-            if (dishes.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    if (!loaded) CircularProgressIndicator(color = C.gold)
-                    else Text(if (offline) t("offline.text") else t("empty"), color = C.muted, fontSize = 17.sp, modifier = Modifier.padding(32.dp))
+    fun goTo(i: Int, animate: Boolean = true) { scope.launch { if (animate) pos.animateTo(i.toFloat(), spring(.78f, 260f)) else pos.snapTo(i.toFloat()) } }
+    fun step(dir: Int) = goTo(pos.value.roundToInt() + dir)
+    fun pickCat(id: String) {
+        val i = dishes.indexOfFirst { it.cat == id }; if (i < 0) return
+        val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + i, animate = false)
+    }
+    fun openDetail(i: Int) { detail = i; dishes.getOrNull(i.mod(n))?.let { st.opened(it.id) } }
+
+    val pad = if (g.phone) PaddingValues(start = 14.u(), end = 14.u(), top = 12.u()) else PaddingValues(start = 32.u(), end = 32.u(), top = 22.u())
+    val bottomPad = (if (g.phone) 54 else 66).u() + insB
+    Box(Modifier.fillMaxSize().background(C.ink).drawBehind {
+        // radial-gradient(ellipse 110% 46% at 50% 26%, rgba(232,176,75,.09), transparent 70%)
+        drawRect(Brush.radialGradient(listOf(C.gold.copy(alpha = .09f), Color.Transparent), center = Offset(size.width / 2, size.height * .26f), radius = size.width * .77f), size = size)
+    }) {
+        Column(Modifier.fillMaxSize().padding(pad).padding(bottom = bottomPad), verticalArrangement = Arrangement.spacedBy((if (g.phone) 10 else 14).u())) {
+            Header(settings, seq, center?.cat, searchOpen, query, { query = it }, st.count(dishes), st.subtotal(dishes), canCall, st.calls["waiter"] != null,
+                onCat = ::pickCat, onSearch = { searchOpen = true; query = "" }, onSearchClose = { searchOpen = false; query = "" },
+                onWaiter = { st.send("waiter", table, dishes, settings.service, l) }, onCart = { cartOpen = true }, onAdmin = onAdmin)
+            if (searchOpen && query.isNotBlank()) {
+                Results(dishes, query, st) { d -> searchOpen = false; query = ""; val i = dishes.indexOf(d); if (i >= 0) { goTo(i, false); openDetail(i) } }
+            } else if (n == 0) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text(t(if (!loaded) "loading" else "empty"), color = C.text, fontSize = 18.fu(), fontWeight = FontWeight.Bold, fontFamily = Manr)
                 }
-                return@Column
-            }
-            val curCat = dishes.at(pager.currentPage)?.cat ?: ""
-            CatRow(cats.filter { c -> dishes.any { it.cat == c.id } }, curCat) { id ->
-                val i = dishes.indexOfFirst { it.cat == id }
-                if (i >= 0) scope.launch { pager.animateScrollToPage(pageOf(pager.currentPage, i, dishes.size)) }
-            }
-            Carousel(dishes, pager, player, st, Modifier.weight(1f)) { detail = it; st.opened(it.id) }
-            BottomRow(dishes, pager, lang, canCall, st, table, settings, onAi)
-        }
-
-        // waiter call answer / toasts
-        st.toast?.let { msg ->
-            Box(Modifier.fillMaxSize().padding(bottom = 120.dp), contentAlignment = Alignment.BottomCenter) {
-                Text(msg, color = C.ink, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(C.gold).padding(horizontal = 18.dp, vertical = 12.dp))
+            } else {
+                Coverflow(dishes, pos, st, Modifier.weight(1f).fillMaxWidth(), onCenterTap = { openDetail(pos.value.roundToInt()) }, onStep = ::step, onSettle = { goTo(it) })
             }
         }
-
-        AnimatedVisibility(detail != null, enter = fadeIn() + slideInVertically { it / 6 }, exit = fadeOut()) {
-            detail?.let { d -> DishDetail(d, settings, st, onClose = { detail = null }) }
+        if (n > 0 && !(searchOpen && query.isNotBlank())) {
+            val inCat = dishes.filter { it.cat == center?.cat }
+            val idx = inCat.indexOfFirst { it.id == center?.id }
+            if (inCat.size > 1) Dots(inCat.size, idx, Modifier.align(Alignment.BottomCenter).padding(bottom = (if (g.phone) 10 else 18).u() + insB)) { k ->
+                val gi = dishes.indexOf(inCat[k]); val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + gi)
+            }
         }
-        if (searchOpen) SearchOverlay(dishes, onClose = { searchOpen = false }) { d ->
-            searchOpen = false
-            val i = dishes.indexOf(d); if (i >= 0) scope.launch { pager.scrollToPage(pageOf(pager.currentPage, i, dishes.size)) }
-            detail = d; st.opened(d.id)
+        AiFab(Modifier.align(Alignment.BottomStart).padding(start = (if (g.phone) 12 else 32).u(), bottom = (if (g.phone) 6 else 17).u() + insB), onAi)
+        Langs(lang, Modifier.align(Alignment.BottomEnd).padding(end = (if (g.phone) 12 else 32).u(), bottom = (if (g.phone) 10 else 17).u() + insB))
+        detail?.let { di ->
+            DishDetail(dishes, di, settings, st, kiosk || table.isNotBlank(), onClose = { detail = null }, onStep = { dir ->
+                val ni = di + dir; detail = ni; goTo(ni, false); dishes.getOrNull(ni.mod(n))?.let { st.opened(it.id) }
+            })
         }
-        if (cartOpen) CartSheet(dishes, settings, st, canCall, table, onClose = { cartOpen = false })
+        if (cartOpen) CartDrawer(dishes, settings, st, table, canCall, kiosk, onClose = { cartOpen = false })
+        st.toast?.let { Toast(it, Modifier.align(Alignment.TopCenter).padding(top = 100.u())) }
     }
-    BackHandler(detail != null || searchOpen) { if (detail != null) detail = null else searchOpen = false }
+    BackHandler(detail != null || cartOpen || searchOpen) {
+        when { detail != null -> detail = null; cartOpen -> cartOpen = false; else -> { searchOpen = false; query = "" } }
+    }
+}
+
+/* ---------------- header ---------------- */
+@Composable
+private fun Header(settings: Settings, seq: List<Cat>, curCat: String?, searchOpen: Boolean, query: String, onQuery: (String) -> Unit, count: Int, sum: Long,
+                   canCall: Boolean, waiterPending: Boolean, onCat: (String) -> Unit, onSearch: () -> Unit, onSearchClose: () -> Unit,
+                   onWaiter: () -> Unit, onCart: () -> Unit, onAdmin: () -> Unit) {
+    val g = LocalGeo.current
+    val iconB = if (g.phone) 40 else 44
+    val gap = (if (g.phone) 8 else 14).u()
+    val middle: @Composable (Modifier) -> Unit = { m -> if (searchOpen) SearchBox(query, onQuery, onSearchClose, m) else CatTabs(seq, curCat, onCat, m) }
+    val buttons: @Composable () -> Unit = {
+        IconBtn(Ic.search, iconB, Modifier.testTag("search"), onClick = onSearch)
+        if (canCall) { Spacer(Modifier.width(gap)); IconBtn(Ic.bell, iconB, gold = waiterPending, onClick = onWaiter) }
+        Spacer(Modifier.width(gap))
+        CartBtn(count, sum, onCart)
+    }
+    if (g.portrait) {
+        Column(verticalArrangement = Arrangement.spacedBy((if (g.phone) 10 else 12).u())) {
+            Row(verticalAlignment = Alignment.CenterVertically) { Logo(settings, Modifier.weight(1f), onAdmin); Spacer(Modifier.width(gap)); buttons() }
+            middle(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(Modifier.height(60.u()), verticalAlignment = Alignment.CenterVertically) {
+            Logo(settings, Modifier.widthIn(min = 150.u(), max = 250.u()), onAdmin)
+            Spacer(Modifier.width(14.u()))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { middle(if (searchOpen) Modifier.widthIn(max = 480.u()).fillMaxWidth() else Modifier) }
+            Spacer(Modifier.width(14.u()))
+            buttons()
+        }
+    }
 }
 
 @Composable
-private fun Header(count: Int, sum: Long, onAdmin: () -> Unit, onSearch: () -> Unit, onCart: () -> Unit) {
+private fun Logo(settings: Settings, modifier: Modifier, onAdmin: () -> Unit) {
+    val g = LocalGeo.current
+    val l = LocalLang.current
+    val words = settings.name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+    val name = (words.firstOrNull() ?: "UNO").uppercase()
+    val sub = if (words.size > 1) words.drop(1).joinToString(" ") else tr(l, "restaurant")
     var taps by remember { mutableIntStateOf(0) }
-    var lastTap by remember { mutableLongStateOf(0L) }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        // hidden admin entry: hold the logo 3 s or tap it 7 times
-        Image(painterResource(R.drawable.uno_logo), null, Modifier.size(52.dp).pointerInput(Unit) {
-            detectTapGestures(
-                onLongPress = { onAdmin() },
-                onTap = {
-                    val now = System.currentTimeMillis()
-                    taps = if (now - lastTap < 1500) taps + 1 else 1; lastTap = now
-                    if (taps >= 7) { taps = 0; onAdmin() }
-                },
-            )
+    var last by remember { mutableLongStateOf(0L) }
+    val logoId = settings.raw.optString("logoId")
+    Row(modifier.pointerInput(Unit) {
+        // hidden admin entry, as on the web: hold the logo or tap it 7 times
+        detectTapGestures(onLongPress = { onAdmin() }, onTap = {
+            val now = System.currentTimeMillis(); taps = if (now - last < 1500) taps + 1 else 1; last = now
+            if (taps >= 7) { taps = 0; onAdmin() }
         })
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text("UNO", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 6.sp)
-            Text("AIRWAYS RESTAURANTE", color = C.gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
-        }
-        IconButton(onClick = onSearch, modifier = Modifier.testTag("search").clip(CircleShape).background(Color(0x14FFFFFF))) { Icon(Icons.Default.Search, null, tint = C.text) }
-        Spacer(Modifier.width(8.dp))
-        Row(Modifier.testTag("cart").clip(RoundedCornerShape(50)).background(Color(0x14FFFFFF)).border(1.dp, C.line, RoundedCornerShape(50)).clickable(onClick = onCart)
-            .padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            BadgedBox(badge = { if (count > 0) Badge(containerColor = C.gold, contentColor = C.ink) { Text("$count") } }) { Icon(Icons.Default.ShoppingCart, null, tint = C.text) }
-            Spacer(Modifier.width(10.dp))
-            Text(Repo.money(sum, t("cur")), color = C.text, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+    }, verticalAlignment = Alignment.CenterVertically) {
+        val m = Modifier.size((if (g.phone) 40 else 58).u())
+        if (logoId.isNotBlank()) AsyncImage(Repo.media(logoId), null, m, contentScale = ContentScale.Fit)
+        else Image(painterResource(R.drawable.uno_logo), null, m)
+        Spacer(Modifier.width((if (g.phone) 7 else 10).u()))
+        Column(verticalArrangement = Arrangement.spacedBy(3.u())) {
+            Text(name, color = C.text, fontFamily = Mont, fontWeight = FontWeight.SemiBold, fontSize = (if (g.phone) 17 else 24).fu(),
+                letterSpacing = (if (g.phone) .12 else .16).em, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = (if (g.phone) 18 else 25).fu())
+            Text(sub.uppercase(), color = C.gold, fontFamily = Manr, fontWeight = FontWeight.Bold, fontSize = (if (g.phone) 7 else 9).fu(),
+                letterSpacing = (if (g.phone) .22 else .32).em, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
-private fun CatRow(cats: List<Cat>, current: String, onPick: (String) -> Unit) {
+fun IconBtn(icon: ImageVector, size: Int, modifier: Modifier = Modifier, gold: Boolean = false, onClick: () -> Unit) {
+    val inf = rememberInfiniteTransition(label = "pulse")
+    val pulse by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "p")
+    Box(modifier.size(size.u()).drawBehind { if (gold) drawCircle(C.gold.copy(alpha = .25f * pulse), radius = this.size.minDimension / 2 + 6.dp.toPx() * pulse) }
+        .clip(CircleShape).background(C.chip).border(1.dp, if (gold) C.gold else C.line, CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = if (gold) C.gold else C.text, modifier = Modifier.size((if (size <= 40) 17 else 19).u()))
+    }
+}
+
+@Composable
+private fun CartBtn(count: Int, sum: Long, onClick: () -> Unit) {
+    val g = LocalGeo.current
+    val l = LocalLang.current
+    Row(Modifier.testTag("cart").height((if (g.phone) 40 else 48).u()).clip(RoundedCornerShape(50)).background(C.chip).border(1.dp, C.line, RoundedCornerShape(50))
+        .clickable(onClick = onClick).padding(start = (if (g.phone) 10 else 12).u(), end = (if (g.phone) 12 else 16).u()), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Ic.cart, null, tint = C.text, modifier = Modifier.size(20.u()))
+        Spacer(Modifier.width((if (g.phone) 7 else 10).u()))
+        Column {
+            Text(fmtShort(sum, l), color = C.text, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (g.phone) 13 else 15).fu(), lineHeight = (if (g.phone) 14 else 16.5).fu(), maxLines = 1)
+            Text("$count " + tr(l, "items"), color = C.muted, fontFamily = Manr, fontSize = (if (g.phone) 10 else 11).fu(), lineHeight = (if (g.phone) 11 else 12).fu(), maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun CatTabs(seq: List<Cat>, cur: String?, onPick: (String) -> Unit, modifier: Modifier) {
+    val g = LocalGeo.current
     val l = LocalLang.current
     val state = rememberLazyListState()
-    val idx = cats.indexOfFirst { it.id == current }
-    LaunchedEffect(idx) { if (idx >= 0) state.animateScrollToItem((idx - 1).coerceAtLeast(0)) }
-    LazyRow(state = state, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(50)).background(Color(0x0FFFFFFF))
-        .border(1.dp, C.line, RoundedCornerShape(50)), contentPadding = PaddingValues(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        itemsIndexed(cats, key = { _, c -> c.id }) { i, c -> Box(Modifier.testTag("cat_$i")) { UChip(c.name(l), c.id == current) { onPick(c.id) } } }
+    val idx = seq.indexOfFirst { it.id == cur }
+    LaunchedEffect(idx, seq.size) {
+        if (idx < 0) return@LaunchedEffect
+        // the active tab sits in the middle (tabTarget)
+        val info = state.layoutInfo
+        val vw = info.viewportEndOffset - info.viewportStartOffset
+        val item = info.visibleItemsInfo.firstOrNull { it.index == idx }
+        if (item != null) state.animateScrollBy((item.offset + item.size / 2 - vw / 2).toFloat()) else state.scrollToItem(idx, -vw / 3)
     }
-}
-
-@Composable
-private fun Carousel(dishes: List<Dish>, pager: PagerState, player: androidx.media3.exoplayer.ExoPlayer, st: MenuState, modifier: Modifier, onOpen: (Dish) -> Unit) {
-    val conf = LocalConfiguration.current
-    val w = conf.screenWidthDp.dp
-    val cardW = minOf(w * 0.84f, 600.dp)
-    val side = (w - cardW) / 2
-    val settled = pager.settledPage
-    LaunchedEffect(settled, dishes) {
-        val d = dishes.at(settled) ?: return@LaunchedEffect
-        st.center(d.id)
-        if (d.videoId.isNotBlank()) { delay(250); player.playUrl(Repo.media(d.videoId, video = true)) } else player.stop()
-    }
-    HorizontalPager(state = pager, modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = side), pageSpacing = 14.dp,
-        beyondViewportPageCount = 1) { page ->
-        val d = dishes.at(page) ?: return@HorizontalPager
-        val off = ((pager.currentPage - page) + pager.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
-        DishCard(d, st, playing = page == settled && d.videoId.isNotBlank(), player = player, onOpen = { onOpen(d) },
-            modifier = Modifier.graphicsLayer {
-                val s = lerp(1f, 0.9f, off); scaleX = s; scaleY = s; alpha = lerp(1f, 0.55f, off)
-            })
-    }
-}
-
-@Composable
-private fun DishCard(d: Dish, st: MenuState, playing: Boolean, player: androidx.media3.exoplayer.ExoPlayer, onOpen: () -> Unit, modifier: Modifier) {
-    val l = LocalLang.current
-    val cats = Repo.settings.collectAsState().value.cats
-    var shown by remember(d.id, playing) { mutableStateOf(false) }
-    Column(modifier.fillMaxHeight().padding(vertical = 12.dp).clip(RoundedCornerShape(28.dp))
-        .background(Brush.verticalGradient(listOf(C.card2, C.card))).border(1.dp, C.gold.copy(alpha = .35f), RoundedCornerShape(28.dp))
-        .clickable(onClick = onOpen).padding(14.dp)) {
-        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(22.dp)).background(Color(0xFF0D0E12)), contentAlignment = Alignment.Center) {
-            AsyncImage(model = Repo.media(d.imgId), contentDescription = d.name(l), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            if (playing) {
-                VideoSurface(player, Modifier.fillMaxSize().graphicsLayer { alpha = if (shown) 1f else 0f }) { shown = true }
-            }
-            cats.find { it.id == d.cat }?.let { c ->
-                Text(c.name(l).uppercase(), color = C.gold, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp,
-                    modifier = Modifier.align(Alignment.TopStart).padding(12.dp).clip(RoundedCornerShape(50)).background(Color(0xCC0A0A0E)).padding(horizontal = 12.dp, vertical = 6.dp))
+    LazyRow(state = state, modifier = modifier.clip(RoundedCornerShape(26.u())).background(C.chip).border(1.dp, C.line, RoundedCornerShape(26.u())),
+        contentPadding = PaddingValues(4.u()), horizontalArrangement = Arrangement.spacedBy(4.u())) {
+        itemsIndexed(seq, key = { _, c -> c.id }) { i, c ->
+            val on = c.id == cur
+            Box(Modifier.testTag("cat_$i").height((if (g.phone) 36 else 40).u())
+                .then(if (on) Modifier.shadow(9.u(), RoundedCornerShape(50), ambientColor = C.gold.copy(alpha = .35f), spotColor = C.gold.copy(alpha = .35f)) else Modifier)
+                .clip(RoundedCornerShape(50)).background(if (on) C.gold else Color.Transparent).clickable { onPick(c.id) }
+                .padding(horizontal = (if (g.phone) 12 else 13).u()), contentAlignment = Alignment.Center) {
+                Text(c.name(l).uppercase(), color = if (on) C.dark else C.tabText, fontFamily = Mont, fontWeight = FontWeight.Bold,
+                    fontSize = (if (g.phone) 11 else 12).fu(), letterSpacing = .06.em, maxLines = 1)
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.Top) {
-            Text(d.name(l).uppercase(), color = C.text, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(10.dp))
-            Text(Repo.money(d.price, t("cur")), color = C.gold, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+@Composable
+private fun SearchBox(q: String, onQ: (String) -> Unit, onClose: () -> Unit, modifier: Modifier) {
+    val fr = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(120); try { fr.requestFocus() } catch (_: Exception) {} }
+    Row(modifier.height(48.u()).clip(RoundedCornerShape(24.u())).background(C.chip).border(1.dp, C.gold, RoundedCornerShape(24.u())).padding(start = 18.u(), end = 6.u()),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) {
+            if (q.isEmpty()) Text(t("searchPh"), color = C.muted, fontSize = 15.fu(), fontFamily = Manr, maxLines = 1)
+            BasicTextField(q, onQ, singleLine = true, textStyle = TextStyle(color = C.text, fontSize = 15.fu(), fontFamily = Manr), cursorBrush = SolidColor(C.gold),
+                modifier = Modifier.fillMaxWidth().focusRequester(fr))
         }
-        if (d.desc(l).isNotBlank()) Text(d.desc(l), color = C.muted, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (d.kcal > 0) Text("🔥 ≈ ${d.kcal} ${t("kcal")}", color = C.text, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, C.line, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 9.dp))
-            Spacer(Modifier.weight(1f))
-            Box(Modifier.testTag("add_card")) { AddButton(d, st) }
+        Box(Modifier.size(36.u()).clip(CircleShape).background(Color(0xFF26282F)).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+            Icon(Ic.x, null, tint = C.text, modifier = Modifier.size(14.u()))
         }
     }
 }
 
 @Composable
-fun AddButton(d: Dish, st: MenuState, big: Boolean = false) {
-    val q = st.qty(d.id)
-    if (q == 0) {
-        Button(onClick = { st.add(d) }, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = C.gold, contentColor = C.ink),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = if (big) 14.dp else 10.dp)) {
-            Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text(t("add"), fontWeight = FontWeight.ExtraBold)
-        }
-    } else Stepper(q, onMinus = { st.add(d, -1) }, onPlus = { st.add(d, 1) })
-}
-
-@Composable
-fun Stepper(q: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
-    Row(Modifier.clip(RoundedCornerShape(50)).background(C.gold).pointerInput(Unit) { detectTapGestures { } }, verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onMinus) { Icon(Icons.Default.Remove, null, tint = C.ink) }
-        Text("$q", color = C.ink, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-        IconButton(onClick = onPlus) { Icon(Icons.Default.Add, null, tint = C.ink) }
-    }
-}
-
-@Composable
-private fun BottomRow(dishes: List<Dish>, pager: PagerState, lang: LangState, canCall: Boolean, st: MenuState, table: String, settings: Settings, onAi: () -> Unit) {
+private fun ColumnScope.Results(dishes: List<Dish>, q: String, st: MenuState, onOpen: (Dish) -> Unit) {
+    val g = LocalGeo.current
     val l = LocalLang.current
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.testTag("ai").size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(C.gold2, C.gold))).clickable(onClick = onAi), contentAlignment = Alignment.Center) {
-            Text("AI", color = C.ink, fontWeight = FontWeight.Black, fontSize = 15.sp)
-        }
-        Spacer(Modifier.width(10.dp))
-        if (canCall) {
-            val c = st.calls["waiter"]
-            val label = when { c == null -> t("waiterBtn"); c.accepted != null -> "✅ " + t("waiterComing"); else -> "⏳ " + t("waiterSent") }
-            Button(onClick = { st.send("waiter", table, dishes, settings.service) { st.toast = I18n.t(l, it) } }, shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0x22FFFFFF), contentColor = C.text), border = BorderStroke(1.dp, C.gold.copy(alpha = .5f))) {
-                Icon(Icons.Default.NotificationsActive, null, tint = C.gold); Spacer(Modifier.width(8.dp)); Text(label, fontWeight = FontWeight.Bold, maxLines = 1)
+    val s = q.trim().lowercase()
+    val res = remember(s, dishes, l) { dishes.filter { d -> listOf(d.name(l), d.ingr(l), d.desc(l), d.name("uz")).any { it.lowercase().contains(s) } } }
+    Text(t("results") + ": " + res.size, color = C.text, fontWeight = FontWeight.Bold, fontSize = 15.fu(), fontFamily = Manr)
+    if (res.isEmpty()) { Text(t("none"), color = C.muted, fontSize = 14.fu(), fontFamily = Manr); Spacer(Modifier.weight(1f)); return }
+    LazyVerticalGrid(GridCells.Fixed(if (g.portrait) 2 else 4), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(20.u()), verticalArrangement = Arrangement.spacedBy(20.u())) {
+        items(res, key = { it.id }) { d ->
+            Column(Modifier.height(290.u()).clip(RoundedCornerShape(22.u())).background(Brush.verticalGradient(listOf(Color(0xFF24262D), C.chip)))
+                .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(22.u())).padding(10.u()), verticalArrangement = Arrangement.spacedBy(8.u())) {
+                Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.u())).background(C.cardTop).clickable { onOpen(d) }, contentAlignment = Alignment.Center) {
+                    AsyncImage(Repo.media(d.imgId), null, Modifier.fillMaxSize(.9f), contentScale = ContentScale.Fit)
+                }
+                Row(Modifier.padding(horizontal = 4.u()), horizontalArrangement = Arrangement.spacedBy(8.u())) {
+                    Text(d.name(l).uppercase(), Modifier.weight(1f), color = C.text, fontFamily = Mont, fontWeight = FontWeight.ExtraBold, fontSize = 14.fu(), lineHeight = 17.fu(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(fmtL(d.price, l), color = C.gold, fontWeight = FontWeight.ExtraBold, fontSize = 13.fu(), fontFamily = Manr)
+                }
+                if (d.desc(l).isNotBlank()) Text(d.desc(l), Modifier.padding(horizontal = 4.u()), color = C.muted, fontSize = 12.fu(), lineHeight = 17.fu(), maxLines = 2, overflow = TextOverflow.Ellipsis, fontFamily = Manr)
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Step(d, st) }
             }
-        } else {
-            val cat = dishes.at(pager.currentPage)?.cat
-            val inCat = dishes.filter { it.cat == cat }
-            val pos = inCat.indexOfFirst { it.id == dishes.at(pager.currentPage)?.id } + 1
-            Text("$pos / ${inCat.size}", color = C.muted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
-        Spacer(Modifier.weight(1f))
-        LangSwitch(lang)
     }
 }
 
+/* ---------------- carousel: the web's 3D coverflow (same offsets, scales, turn and dimming) ---------------- */
 @Composable
-private fun DishDetail(d: Dish, settings: Settings, st: MenuState, onClose: () -> Unit) {
-    val l = LocalLang.current
+private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector1D>, st: MenuState, modifier: Modifier,
+                      onCenterTap: () -> Unit, onStep: (Int) -> Unit, onSettle: (Int) -> Unit) {
+    val g = LocalGeo.current
+    val n = dishes.size
+    val scope = rememberCoroutineScope()
     val player = rememberPlayer()
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(d.id) { if (d.videoId.isNotBlank()) player.playUrl(Repo.media(d.videoId, video = true)) }
-    val media: @Composable (Modifier) -> Unit = { m ->
-        Box(m.clip(RoundedCornerShape(28.dp)).background(Color(0xFF0D0E12)).border(1.dp, C.gold.copy(alpha = .45f), RoundedCornerShape(28.dp)), contentAlignment = Alignment.Center) {
-            AsyncImage(model = Repo.media(d.imgId), contentDescription = d.name(l), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            if (d.videoId.isNotBlank()) VideoSurface(player, Modifier.fillMaxSize().graphicsLayer { alpha = if (shown) 1f else 0f }) { shown = true }
+    var dragging by remember { mutableStateOf(false) }
+    val dens = LocalDensity.current
+    BoxWithConstraints(modifier) {
+        val th = maxHeight.value / g.u
+        val tw = maxWidth.value / g.u
+        val cw = (th - g.extra - 6f).coerceIn(260f, g.maxW).coerceAtMost(tw - 20f)
+        val ch = cw + g.extra
+        val top = ((th - ch) / 2f).coerceAtLeast(0f)
+        val k = cw / g.baseW
+        val slotPx = with(dens) { (g.slot * k * g.u).dp.toPx() }
+        val camera = with(dens) { (1400f * g.u).dp.toPx() } / dens.density
+        val ci = pos.value.roundToInt()
+        val settled = !pos.isRunning && !dragging && abs(pos.value - ci) < .01f
+        val cd = dishes[ci.mod(n)]
+        LaunchedEffect(ci, settled, cd.id, AppNav.tab) {
+            if (AppNav.tab != 0) { player.pause(); return@LaunchedEffect }
+            if (settled && cd.videoId.isNotBlank()) { delay(350); player.playUrl(Repo.media(cd.videoId, video = true)) } else if (!settled) player.pause()
         }
-    }
-    val info: @Composable ColumnScope.() -> Unit = {
-        settings.cats.find { it.id == d.cat }?.let { Text(it.name(l).uppercase(), color = C.gold, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp, fontSize = 13.sp) }
-        Text(d.name(l).uppercase(), color = C.text, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 6.dp))
-        Text(Repo.money(d.price, t("cur")), color = C.gold, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
-        if (d.desc(l).isNotBlank()) Text(d.desc(l), color = C.text.copy(alpha = .85f), fontSize = 17.sp, lineHeight = 25.sp, modifier = Modifier.padding(top = 12.dp))
-        if (d.ingr(l).isNotBlank()) {
-            Spacer(Modifier.height(16.dp))
-            GlassCard { Text(t("ingr").uppercase(), color = C.muted, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp, fontSize = 13.sp); Text(d.ingr(l), color = C.text, fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp)) }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (d.kcal > 0) InfoBox(t("kcal").uppercase() + (if (d.kcalEst) " · " + t("approx") else ""), "≈ ${d.kcal} ${t("kcal")}", Modifier.weight(1f), gold = true)
-            if (d.weight.isNotBlank()) InfoBox(t("weight"), d.weight + (if (d.weight.any { it.isLetter() }) "" else " " + t("g")), Modifier.weight(1f))
-            if (d.time > 0) InfoBox(t("time"), "${d.time} ${t("min")}", Modifier.weight(1f))
-        }
-        if (d.prot + d.fat + d.carb > 0) {
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                InfoBox(t("prot"), "${d.prot} ${t("g")}", Modifier.weight(1f)); InfoBox(t("fat"), "${d.fat} ${t("g")}", Modifier.weight(1f)); InfoBox(t("carb"), "${d.carb} ${t("g")}", Modifier.weight(1f))
-            }
-        }
-    }
-    BoxWithConstraints(Modifier.fillMaxSize().background(C.bg).pointerInput(Unit) { detectTapGestures { } }.statusBarsPadding()) {
-        val wide = maxWidth > 700.dp && maxWidth > maxHeight
-        if (wide) {
-            /* tablet in landscape: video on the left, details on the right */
-            Row(Modifier.fillMaxSize().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                media(Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true))
-                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 56.dp, bottom = 110.dp), content = info)
-            }
-        } else {
-            Column(Modifier.fillMaxSize().clipToBounds().verticalScroll(rememberScrollState()).padding(bottom = 120.dp)) {
-                media(Modifier.fillMaxWidth().padding(16.dp).aspectRatio(1f))
-                Column(Modifier.padding(horizontal = 22.dp), content = info)
-            }
-        }
-        IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).padding(26.dp).clip(CircleShape).background(Color(0xCC15161A))) {
-            Icon(Icons.Default.Close, null, tint = C.text)
-        }
-        Row(Modifier.align(Alignment.BottomEnd).then(if (wide) Modifier.fillMaxWidth(0.5f) else Modifier.fillMaxWidth())
-            .background(Brush.verticalGradient(0f to Color.Transparent, 0.35f to C.bg, 1f to C.bg)).padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 14.dp),
-            horizontalArrangement = Arrangement.End) { Box(Modifier.testTag("add_detail")) { AddButton(d, st, big = true) } }
-    }
-}
-
-@Composable
-private fun InfoBox(label: String, value: String, modifier: Modifier, gold: Boolean = false) {
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(C.card).border(1.dp, if (gold) C.gold.copy(alpha = .4f) else C.line, RoundedCornerShape(18.dp)).padding(14.dp)) {
-        Text(label.uppercase(), color = C.muted, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, color = if (gold) C.gold else C.text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 6.dp))
-    }
-}
-
-@Composable
-private fun SearchOverlay(dishes: List<Dish>, onClose: () -> Unit, onPick: (Dish) -> Unit) {
-    val l = LocalLang.current
-    var q by remember { mutableStateOf("") }
-    val res = remember(q, dishes, l) {
-        val s = q.trim().lowercase()
-        if (s.isEmpty()) emptyList() else dishes.filter { it.name(l).lowercase().contains(s) || it.ingr(l).lowercase().contains(s) || it.name("uz").lowercase().contains(s) }
-    }
-    Column(Modifier.fillMaxSize().background(C.bg).pointerInput(Unit) { detectTapGestures { } }.statusBarsPadding().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = C.text) }
-            Field(q, { q = it }, t("searchPh"), Modifier.weight(1f))
-        }
-        LazyColumn(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (q.isNotBlank() && res.isEmpty()) item { Text(t("none"), color = C.muted, modifier = Modifier.padding(20.dp)) }
-            items(res, key = { it.id }) { d ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.card).clickable { onPick(d) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AsyncImage(Repo.media(d.imgId), null, Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
-                    Spacer(Modifier.width(12.dp))
-                    Text(d.name(l), color = C.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                    Text(Repo.money(d.price, t("cur")), color = C.gold, fontWeight = FontWeight.ExtraBold)
+        Box(Modifier.fillMaxSize().pointerInput(n, slotPx) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val vt = VelocityTracker(); vt.addPosition(down.uptimeMillis, down.position)
+                val start = pos.value
+                var moved = 0f
+                var claimed = false
+                horizontalDrag(down.id) { c ->
+                    moved += c.positionChange().x
+                    if (!claimed && abs(moved) > 12f) { claimed = true; dragging = true }
+                    if (claimed) { c.consume(); vt.addPosition(c.uptimeMillis, c.position); scope.launch { pos.snapTo(start - moved / slotPx) } }
+                }
+                if (claimed) {
+                    dragging = false
+                    val v = vt.calculateVelocity().x
+                    val target = (pos.value - v / slotPx * .18f).roundToInt().coerceIn(start.roundToInt() - 3, start.roundToInt() + 3)
+                    onSettle(target)
                 }
             }
+        }) {
+            val ks = (-3..3).map { ci + it }.sortedByDescending { abs(it - pos.value) }
+            for (i in ks) {
+                val p = i - pos.value
+                val a = abs(p)
+                if (a >= 3f) continue
+                val sign = if (p < 0) -1f else 1f
+                val x = sign * Geo.lerpA(g.xs, a) * k
+                val sc = Geo.lerpA(g.sc, a)
+                val op = Geo.lerpA(Geo.OP, a)
+                val br = Geo.lerpA(Geo.BR, a)
+                val ry = -sign * Geo.lerpA(Geo.RY, a)
+                val d = dishes[i.mod(n)]
+                val isCenter = i == ci
+                key(i) {
+                    Box(Modifier.zIndex(100f - a * 10f).offset(x = ((tw - cw) / 2f + x).u(), y = top.u()).size(cw.u(), ch.u())
+                        .graphicsLayer { scaleX = sc; scaleY = sc; rotationY = ry; alpha = op; cameraDistance = camera * density }) {
+                        DishCard(d, isCenter && a < .5f, isCenter && settled && d.videoId.isNotBlank(), player, st, cw,
+                            onMedia = { if (i == ci) onCenterTap() else onSettle(i) })
+                        if (br < .995f) Box(Modifier.matchParentSize().clip(RoundedCornerShape((if (g.phone) 24 else 28).u())).background(Color.Black.copy(alpha = 1f - br))
+                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSettle(i) })
+                    }
+                }
+            }
+            if (!dragging) Box(Modifier.zIndex(150f).offset(x = ((tw - 150f) / 2f).u(), y = (top + ch - 1.5f).u()).size(150.u(), 3.u())
+                .shadow(9.u(), RoundedCornerShape(2.u()), ambientColor = C.gold, spotColor = C.gold).clip(RoundedCornerShape(2.u())).background(C.gold))
+            val ab = if (g.phone) 38 else 48
+            Arrow(Ic.chevL, ab, Modifier.zIndex(200f).align(Alignment.CenterStart)) { onStep(-1) }
+            Arrow(Ic.chevR, ab, Modifier.zIndex(200f).align(Alignment.CenterEnd)) { onStep(1) }
         }
+    }
+}
+
+@Composable
+fun Arrow(icon: ImageVector, size: Int, modifier: Modifier, onClick: () -> Unit) {
+    Box(modifier.size(size.u()).shadow(12.u(), CircleShape, ambientColor = Color.Black.copy(alpha = .45f)).clip(CircleShape).background(C.chip.copy(alpha = .85f))
+        .border(1.dp, Color(0x24FFFFFF), CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = C.text, modifier = Modifier.size(18.u()))
+    }
+}
+
+@Composable
+private fun DishCard(d: Dish, center: Boolean, playing: Boolean, player: androidx.media3.exoplayer.ExoPlayer, st: MenuState, cw: Float, onMedia: () -> Unit) {
+    val g = LocalGeo.current
+    val l = LocalLang.current
+    val padPx = if (g.phone) 11 else 14
+    val r = (if (g.phone) 24 else 28).u()
+    val cats = Repo.settings.collectAsState().value.cats
+    var shown by remember(d.id, playing) { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize()
+        .then(if (center) Modifier.shadow(40.u(), RoundedCornerShape(r), ambientColor = C.gold.copy(alpha = .22f), spotColor = C.gold.copy(alpha = .22f)) else Modifier)
+        .clip(RoundedCornerShape(r)).background(Brush.verticalGradient(listOf(C.cardTop, C.cardBot)))
+        .border(1.dp, if (center) C.gold.copy(alpha = .5f) else Color(0x14FFFFFF), RoundedCornerShape(r))
+        .padding(padPx.u()), verticalArrangement = Arrangement.spacedBy((if (g.phone) 8 else 10).u())) {
+        Box(Modifier.fillMaxWidth().height((cw - 2 * padPx).u()).clip(RoundedCornerShape((if (g.phone) 17 else 20).u()))
+            .background(Brush.radialGradient(listOf(Color(0xFF34363E), Color(0xFF1F2126))))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onMedia)) {
+            if (d.imgId.isNotBlank()) AsyncImage(Repo.media(d.imgId), d.name(l), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            if (playing) VideoSurface(player, Modifier.fillMaxSize().graphicsLayer { alpha = if (shown) 1f else 0f }) { shown = true }
+            cats.find { it.id == d.cat }?.let { Badge(it.name(l).uppercase(), Modifier.align(Alignment.TopStart).padding(14.u()), gold = true) }
+            if (center && d.videoId.isNotBlank()) Badge("VIDEO", Modifier.align(Alignment.TopEnd).padding(14.u()), dot = true)
+            Reviews.sums[d.id]?.takeIf { it.cnt > 0 }?.let { s -> RatingBadge(s, Modifier.align(Alignment.BottomStart).padding(14.u())) }
+        }
+        Row(Modifier.fillMaxWidth().heightIn(min = 30.u()).padding(horizontal = 6.u()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.u())) {
+            Text(d.name(l).uppercase(), Modifier.weight(1f), color = C.text, fontFamily = Mont, fontWeight = FontWeight.ExtraBold,
+                fontSize = (if (g.phone) 19 else if (g.portrait) 24 else 22).fu(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(fmtL(d.price, l), color = C.gold, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (g.phone) 17 else 20).fu(), maxLines = 1)
+        }
+        Text(d.desc(l), Modifier.fillMaxWidth().height((if (g.phone) 60 else 42).u()).padding(horizontal = 6.u()), color = C.desc, fontFamily = Manr,
+            fontSize = (if (g.phone) 13.5 else 14).fu(), lineHeight = (if (g.phone) 20 else 21).fu(), maxLines = if (g.phone) 3 else 2, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.fillMaxWidth().height((if (g.phone) 42 else 44).u()).padding(horizontal = 4.u()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            MoreBtn(d, onMedia)
+            Box(if (center) Modifier.testTag("add_card") else Modifier) { Step(d, st) }
+        }
+    }
+}
+
+@Composable
+private fun Badge(text: String, modifier: Modifier, gold: Boolean = false, dot: Boolean = false) {
+    Row(modifier.height(26.u()).clip(RoundedCornerShape(13.u())).background(Color(0xB80E0F12)).padding(horizontal = 12.u()), verticalAlignment = Alignment.CenterVertically) {
+        if (dot) { Box(Modifier.size(7.u()).clip(CircleShape).background(Color(0xFFE5484D))); Spacer(Modifier.width(6.u())) }
+        Text(text, color = if (gold) C.gold else C.text, fontFamily = Manr, fontWeight = FontWeight.Bold, fontSize = 11.fu(), letterSpacing = .08.em, maxLines = 1)
+    }
+}
+
+@Composable
+private fun RatingBadge(s: Reviews.Sum, modifier: Modifier) {
+    Row(modifier.height(26.u()).clip(RoundedCornerShape(13.u())).background(Color(0xB80E0F12)).padding(horizontal = 12.u()), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Ic.star, null, tint = C.gold, modifier = Modifier.size(13.u())); Spacer(Modifier.width(5.u()))
+        Text(String.format(java.util.Locale.US, "%.1f", s.avg), color = C.text, fontWeight = FontWeight.Bold, fontSize = 11.fu(), fontFamily = Manr)
+        Spacer(Modifier.width(5.u()))
+        Text("(${s.cnt})", color = C.muted, fontWeight = FontWeight.SemiBold, fontSize = 11.fu(), fontFamily = Manr)
+    }
+}
+
+@Composable
+private fun MoreBtn(d: Dish, onClick: () -> Unit) {
+    val g = LocalGeo.current
+    val kc = d.kcal > 0
+    Row(Modifier.height((if (g.phone) 42 else 44).u()).clip(RoundedCornerShape(50)).background(Color(0xFF23252B))
+        .border(1.dp, if (kc) C.gold.copy(alpha = .45f) else Color(0x29FFFFFF), RoundedCornerShape(50)).clickable(onClick = onClick).padding(horizontal = 16.u()),
+        verticalAlignment = Alignment.CenterVertically) {
+        Icon(if (kc) Ic.flame else Ic.info, null, tint = if (kc) C.gold else C.text, modifier = Modifier.size((if (kc) 13 else 16).u()))
+        Spacer(Modifier.width(7.u()))
+        Text(if (kc) (if (d.kcalEst) "≈ " else "") + num(d.kcal.toLong()) + " " + t("kcal") else t("more"), color = Color.White, fontFamily = Manr,
+            fontWeight = FontWeight.Bold, fontSize = 13.fu(), maxLines = 1)
+    }
+}
+
+/** "+ Savatchaga qo'shish" or the − n + stepper (stepHTML) */
+@Composable
+fun Step(d: Dish, st: MenuState, big: Boolean = false) {
+    val g = LocalGeo.current
+    val q = st.qty(d.id)
+    if (q == 0) {
+        val h = if (big) 54 else if (g.phone) 42 else 44
+        Row(Modifier.height(h.u()).clip(RoundedCornerShape(50)).background(C.gold).clickable { st.change(d, 1) }
+            .padding(horizontal = (if (big) 26 else if (g.phone) 16 else 20).u()), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Ic.plus, null, tint = C.dark, modifier = Modifier.size(14.u())); Spacer(Modifier.width(8.u()))
+            Text(t("add"), color = C.dark, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (big) 16 else if (g.phone) 13 else 14).fu(), maxLines = 1)
+        }
+    } else Stepper(q, 38, onMinus = { st.change(d, -1) }, onPlus = { st.change(d, 1) })
+}
+
+@Composable
+fun Stepper(q: Int, btn: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
+    Row(Modifier.clip(RoundedCornerShape(24.u())).background(C.cardTop).border(1.dp, C.line, RoundedCornerShape(24.u()))
+        .pointerInput(Unit) { detectTapGestures { } }.padding(3.u()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.u())) {
+        Box(Modifier.size(btn.u()).clip(CircleShape).background(Color(0xFF3A3C44)).clickable(onClick = onMinus), contentAlignment = Alignment.Center) {
+            Icon(Ic.minus, null, tint = C.text, modifier = Modifier.size(14.u()))
+        }
+        Text("$q", Modifier.widthIn(min = 28.u()), color = C.text, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = 16.fu(), textAlign = TextAlign.Center)
+        Box(Modifier.size(btn.u()).clip(CircleShape).background(C.gold).clickable(onClick = onPlus), contentAlignment = Alignment.Center) {
+            Icon(Ic.plus, null, tint = C.dark, modifier = Modifier.size(14.u()))
+        }
+    }
+}
+
+@Composable
+private fun Dots(count: Int, cur: Int, modifier: Modifier, onPick: (Int) -> Unit) {
+    val g = LocalGeo.current
+    Row(modifier.height(40.u()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.u())) {
+        repeat(count) { i ->
+            val on = i == cur
+            val w by animateFloatAsState(if (on) (if (g.phone) 20f else 24f) else (if (g.phone) 7f else 8f), tween(500), label = "dot")
+            Box(Modifier.height(28.u()).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onPick(i) }
+                .padding(horizontal = (if (g.phone) 3 else 4).u()), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(w.u(), (if (g.phone) 7 else 8).u()).clip(RoundedCornerShape(4.u())).background(if (on) C.gold else Color(0x3DFFFFFF)))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiFab(modifier: Modifier, onClick: () -> Unit) {
+    val g = LocalGeo.current
+    val sz = if (g.phone) 48 else 54
+    val inf = rememberInfiniteTransition(label = "ai")
+    val ring by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "r")
+    Box(modifier.testTag("ai").size((sz + 10).u()), contentAlignment = Alignment.Center) {
+        Box(Modifier.matchParentSize().graphicsLayer { val s = 1f + .13f * ring; scaleX = s; scaleY = s; alpha = 1f - .65f * ring }.border(4.u(), Color(0x29FFC94D), CircleShape))
+        Column(Modifier.size(sz.u()).shadow(13.u(), CircleShape, ambientColor = Color.Black.copy(alpha = .45f)).clip(CircleShape)
+            .background(Brush.radialGradient(0f to Color(0xFFFFF1C2), .55f to Color(0xFFFFC94D), 1f to Color(0xFFD99A22)))
+            .border(1.dp, Color(0x8CFFD678), CircleShape).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Icon(Ic.sparkle, null, tint = C.wDark, modifier = Modifier.size(22.u()))
+            Text("AI", color = C.wDark, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = 10.fu(), letterSpacing = .08.em, lineHeight = 10.fu())
+        }
+    }
+}
+
+@Composable
+fun Langs(lang: LangState, modifier: Modifier) {
+    val g = LocalGeo.current
+    Row(modifier.shadow(12.u(), RoundedCornerShape(22.u()), ambientColor = Color.Black.copy(alpha = .45f)).clip(RoundedCornerShape(22.u())).background(C.chip.copy(alpha = .92f))
+        .border(1.dp, C.line, RoundedCornerShape(22.u())).padding(3.u()), horizontalArrangement = Arrangement.spacedBy(2.u())) {
+        listOf("uz", "ru", "en").forEach { code ->
+            val on = lang.lang == code
+            Box(Modifier.testTag("lang_$code").height((if (g.phone) 32 else 36).u()).widthIn(min = (if (g.phone) 36 else 42).u()).clip(RoundedCornerShape(18.u()))
+                .background(if (on) C.gold else Color.Transparent).clickable { lang.set(code) }.padding(horizontal = 8.u()), contentAlignment = Alignment.Center) {
+                Text(code.uppercase(), color = if (on) C.dark else C.tabText, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (g.phone) 11 else 12).fu(), letterSpacing = .04.em)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Toast(text: String, modifier: Modifier) {
+    Row(modifier.zIndex(400f).widthIn(min = 260.u(), max = 360.u()).heightIn(min = 48.u()).shadow(20.u(), RoundedCornerShape(24.u()), ambientColor = Color.Black.copy(alpha = .5f))
+        .clip(RoundedCornerShape(24.u())).background(C.text).padding(horizontal = 18.u(), vertical = 8.u()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        Icon(Ic.check, null, tint = C.dark, modifier = Modifier.size(18.u())); Spacer(Modifier.width(10.u()))
+        Text(text, color = C.dark, fontFamily = Manr, fontWeight = FontWeight.Bold, fontSize = 14.fu(), maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
