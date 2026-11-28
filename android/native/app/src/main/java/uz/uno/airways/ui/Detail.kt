@@ -52,7 +52,7 @@ fun DishDetail(dishes: List<Dish>, index: Int, settings: Settings, st: MenuState
     LaunchedEffect(sound) { player.volume = if (sound) 1f else 0f }
     val pad = when { g.phone -> 16; g.portrait -> 26; else -> 30 }
     val media: @Composable (Modifier) -> Unit = { m ->
-        Box(m.shadow(40.u(), RoundedCornerShape(30.u()), ambientColor = C.gold.copy(alpha = .12f)).clip(RoundedCornerShape(30.u()))
+        Box((if (Repo.tabletMode) m else m.shadow(40.u(), RoundedCornerShape(30.u()), ambientColor = C.gold.copy(alpha = .12f))).clip(RoundedCornerShape(30.u()))
             .background(Brush.radialGradient(0f to Color(0xFF4A311A), .55f to Color(0xFF1B130D), .85f to Color(0xFF0B0908)))
             .border(1.dp, C.gold.copy(alpha = .4f), RoundedCornerShape(30.u()))) {
             if (d.imgId.isNotBlank()) AsyncImage(Repo.media(d.imgId), d.name(LocalLang.current), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)

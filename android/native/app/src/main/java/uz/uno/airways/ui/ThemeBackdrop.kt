@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import uz.uno.airways.R
+import uz.uno.airways.data.Repo
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -43,7 +44,7 @@ object AppLife { var resumed by mutableStateOf(true); var swiping by mutableStat
 @Composable
 fun ThemeBackdrop(moving0: Boolean, modifier: Modifier = Modifier) {
     // the background holds still while a card is dragged or sliding, so the swipe gets the whole frame
-    val moving = moving0 && !AppLife.swiping && AppLife.slides == 0
+    val moving = moving0 && !AppLife.swiping && AppLife.slides == 0 && !Repo.tabletMode   // restaurant tablets: drawn once, stands still
     when (Th.p.id) {
         "aurora" -> Aurora(moving && AppLife.resumed, modifier)
         "boarding" -> Boarding(moving && AppLife.resumed, modifier)

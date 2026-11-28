@@ -254,7 +254,7 @@ private fun CatTabs(seq: List<Cat>, cur: String?, onPick: (String) -> Unit, modi
         itemsIndexed(seq, key = { _, c -> c.id }) { i, c ->
             val on = c.id == cur
             Box(Modifier.testTag("cat_$i").height((if (g.phone) 36 else 40).u())
-                .then(if (on) Modifier.shadow(9.u(), RoundedCornerShape(50), ambientColor = Th.p.onBot.copy(alpha = .35f), spotColor = Th.p.onBot.copy(alpha = .35f)) else Modifier)
+                .then(if (on && !Repo.tabletMode) Modifier.shadow(9.u(), RoundedCornerShape(50), ambientColor = Th.p.onBot.copy(alpha = .35f), spotColor = Th.p.onBot.copy(alpha = .35f)) else Modifier)
                 .clip(RoundedCornerShape(50)).background(if (on) Brush.verticalGradient(listOf(Th.p.onTop, Th.p.onBot)) else SolidColor(Color.Transparent)).clickable { onPick(c.id) }
                 .padding(horizontal = (if (g.phone) 12 else 13).u()), contentAlignment = Alignment.Center) {
                 Text(c.name(l).uppercase(), color = if (on) Th.p.onText else C.tabText, fontFamily = NameFont, fontWeight = FontWeight.Bold,
@@ -406,7 +406,7 @@ private fun DishCard(d: Dish, center: Boolean, playing: Boolean, player: android
     val cats = Repo.settings.collectAsState().value.cats
     var shown by remember(d.id, playing) { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()
-        .then(if (center) Modifier.shadow(40.u(), RoundedCornerShape(r), ambientColor = Th.p.glow.copy(alpha = .22f), spotColor = Th.p.glow.copy(alpha = .22f)) else Modifier)
+        .then(if (center && !Repo.tabletMode) Modifier.shadow(40.u(), RoundedCornerShape(r), ambientColor = Th.p.glow.copy(alpha = .22f), spotColor = Th.p.glow.copy(alpha = .22f)) else Modifier)
         .clip(RoundedCornerShape(r)).background(Brush.verticalGradient(listOf(C.cardTop, C.cardBot)))
         .border(if (Th.p.id == "classic") 1.dp else 1.5.dp, if (center) Th.p.cardLineOn else Th.p.cardLine, RoundedCornerShape(r))
         .padding(padPx.u()), verticalArrangement = Arrangement.spacedBy((if (g.phone) 8 else 10).u())) {

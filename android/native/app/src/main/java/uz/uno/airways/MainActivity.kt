@@ -94,9 +94,21 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() { super.onPause(); AppLife.resumed = false }
 
+    /** restaurant tablets: 60 Hz is plenty for a menu; a 90/120 Hz screen makes a modest GPU draw 1.5–2× the frames */
+    private fun prefer60() {
+        try {
+            @Suppress("DEPRECATION") val d = if (android.os.Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay
+            val cur = d?.mode ?: return
+            val want = if (Repo.tabletMode) d.supportedModes.filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
+                .minByOrNull { kotlin.math.abs(it.refreshRate - 60f) }?.modeId ?: 0 else 0
+            if (window.attributes.preferredDisplayModeId != want) window.attributes = window.attributes.also { it.preferredDisplayModeId = want }
+        } catch (_: Exception) {}
+    }
+
     override fun onResume() {
         super.onResume()
         AppLife.resumed = true
+        prefer60()
         kioskState.value = Prefs.kiosk; tableState.value = Prefs.table
         if (lang.lang != Prefs.lang) lang.lang = Prefs.lang
         lifecycleScope.launch { try { Repo.refreshSettings() } catch (_: Exception) {} }

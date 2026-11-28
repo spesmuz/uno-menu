@@ -21,14 +21,19 @@ object Repo {
     val offline: StateFlow<Boolean> = _offline
 
     @Volatile private var vopt: JSONObject = JSONObject()
-    /** weak device: plays the light 540×540 video copy */
+    /** weak device (little memory / few cores): plays the light 540×540 video copy */
     var light = false; private set
+    private var sw = 0
+    /** restaurant tablet: kiosk, a table number set, or a tablet-sized screen. Videos play the 720 copy, the screen runs at 60 Hz,
+     *  the theme background stands still and the big card shadows are left out — phones keep full 1080 quality and every effect */
+    val tabletMode: Boolean get() = Prefs.kiosk || Prefs.table.isNotBlank() || sw >= 600
 
     fun init(c: Context) {
         val am = c.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val mi = ActivityManager.MemoryInfo(); am.getMemoryInfo(mi)
         val gb = mi.totalMem / (1024.0 * 1024 * 1024)
-        light = gb <= 3.2 || Runtime.getRuntime().availableProcessors() <= 4 || am.isLowRamDevice || Prefs.kiosk
+        light = gb <= 3.2 || Runtime.getRuntime().availableProcessors() <= 4 || am.isLowRamDevice
+        sw = c.resources.configuration.smallestScreenWidthDp
         try { vopt = JSONObject(Prefs.voptCache.ifBlank { "{}" }) } catch (_: Exception) {}
         if (Prefs.menuCache.isNotBlank()) apply(Prefs.menuCache)
     }
@@ -71,11 +76,11 @@ object Repo {
     }
 
     /** media id → URL: the site's optimised copy if there is one, otherwise the original in Supabase storage */
-    /** video sizes made by tools/opt_videos.py: 1080 (detail view), "@m" 720 (menu card), "@s" 540 (weak devices) */
+    /** video sizes made by tools/opt_videos.py: 1080 (phones), "@m" 720 (restaurant tablets), "@s" 540 (weak devices) */
     fun media(id: String, video: Boolean = false, card: Boolean = false): String {
         if (id.isBlank()) return ""
         if (video) {
-            val order = if (light) listOf("$id@s", "$id@m") else if (card) listOf("$id@m") else emptyList()
+            val order = if (light) listOf("$id@s", "$id@m") else if (tabletMode) listOf("$id@m") else emptyList()
             for (k in order) vopt.optString(k).takeIf { it.isNotBlank() }?.let { return BuildConfig.SITE_URL + it }
         }
         vopt.optString(id).takeIf { it.isNotBlank() }?.let { return BuildConfig.SITE_URL + it }
