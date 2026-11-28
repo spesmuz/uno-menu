@@ -6029,11 +6029,14 @@ function route(){
   var h=location.hash.replace("#","");
   if(h!=="admin" && Att.isTerminal()){ location.replace("davomat.html"); return; }
   if(h!=="admin" && waiterMode()){ location.replace("ofitsiant.html"); return; }
+  /* inside the native app this page is only the admin panel / AI chat: the web menu must never run here (it ran under the
+     AI chat and could stay on screen after leaving the admin — a second, heavy menu on top of the app's own one) */
+  if(inNativeApp() && h!=="admin" && h!=="ai" && h!=="kassa"){ try{ if(window.UnoKiosk && UnoKiosk.closeWeb){ UnoKiosk.closeWeb(); return; } }catch(_){} }
   S.view = h==="admin" ? "admin" : "menu";
-  $("menuView").classList.toggle("hidden", S.view!=="menu");
+  $("menuView").classList.toggle("hidden", S.view!=="menu" || (inNativeApp() && h==="ai"));
   A.classList.toggle("hidden", S.view!=="admin");
   document.body.style.overflow = S.view==="menu" ? "hidden" : "";
-  if(S.view==="admin"){ if(S.detail) closeDetail(); pauseCarouselVideo(); renderAdmin(); } else { closeEditor(); menuTop(); fit(); refreshMenu(); requestAnimationFrame(function(){ menuTop(); sizeCards(); }); setTimeout(menuTop,350); }
+  if(S.view==="admin" || (inNativeApp() && h==="ai")){ if(S.detail) closeDetail(); pauseCarouselVideo(); if(S.view==="admin") renderAdmin(); } else { closeEditor(); menuTop(); fit(); refreshMenu(); requestAnimationFrame(function(){ menuTop(); sizeCards(); }); setTimeout(menuTop,350); }
   if(typeof agSync==="function") agSync();
   if(h==="ai") setTimeout(function(){ try{ gaiShow(true); }catch(_){} },400);
 }

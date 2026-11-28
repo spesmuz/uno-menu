@@ -95,7 +95,7 @@ class WebActivity : Activity() {
                 if (url?.startsWith(site) == true) { loading = false; h.removeCallbacks(watchdog); sync(url) }
             }
             /* hash changes (#admin → #menyu) arrive here, not in onPageFinished */
-            override fun doUpdateVisitedHistory(v: WebView, url: String?, reload: Boolean) { if (url?.startsWith(site) == true && !loading) sync(url) }
+            override fun doUpdateVisitedHistory(v: WebView, url: String?, reload: Boolean) { if (url?.startsWith(site) == true) sync(url) }   // even while still loading: never stay on the web menu
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                 val u = r.url.toString()
                 if (u.startsWith(site) || u.startsWith("about:")) return false
