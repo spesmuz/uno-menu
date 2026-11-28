@@ -315,6 +315,9 @@ input,select,textarea{font-family:inherit}
 .d-media video{transition:none}
 canvas.frost{position:absolute;inset:0;image-rendering:auto;width:100%;height:100%;z-index:2;pointer-events:none;will-change:opacity;transform:translateZ(0);opacity:0;transition:opacity .45s ease;border-radius:inherit}
 .d-layer canvas.frost{z-index:3}
+html.and .slide.center .media .vidwrap.show,html.and .slide.center .media.has-vid .thumb,html.and .d-media video.show,html.and .d-layer.has-vid img.big{transition:opacity .6s ease}
+/* swiping the menu must never start a text selection (its copy / translate bar covered the buttons at the bottom) */
+#menuView,#menuView *:not(input):not(textarea),.detail,.detail *:not(input):not(textarea){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
 @keyframes dishIn{0%{opacity:0;transform:translateY(70px) scale(.12);filter:blur(8px) brightness(2)}55%{opacity:1;transform:translateY(-8px) scale(1.05);filter:blur(0) brightness(1.15)}100%{opacity:1;transform:none;filter:none}}
 @keyframes ringIn{0%{opacity:0;transform:scale(.15)}60%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:none}}
@@ -2485,8 +2488,12 @@ var VIDEO_DELAY=1500, VIDEO_LEAD=500, BLUR_MS=500, _vidT=null;
 function blurReveal(box, img, reveal, t0, alive){
   /* the video is already playing but invisible; the original photo is never touched until it is covered */
   alive=alive||function(){ return box.isConnected; };
+  /* Android: the frosted snapshot is blurred on the main thread right as the card stops, which made the carousel stutter —
+     there the video simply fades in over the photo */
+  var plain=document.documentElement.classList.contains("and");
   setTimeout(function(){
     if(!alive()) return;
+    if(plain){ reveal(); return; }
     var a = img && img.naturalWidth ? frostShot(box, drawPhoto(img)) : null;
     if(!a){ reveal(); return; }
     a.style.zIndex="4"; a.style.transition="opacity "+(BLUR_MS/2)+"ms ease-in";
