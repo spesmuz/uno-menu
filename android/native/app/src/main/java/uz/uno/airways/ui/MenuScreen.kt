@@ -102,7 +102,7 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     LaunchedEffect(detail) { AppLife.detailOpen = detail != null }
     DisposableEffect(Unit) { onDispose { st.center(null); st.flush() } }
 
-    fun goTo(i: Int, animate: Boolean = true) { scope.launch { AppLife.slides++
+    fun goTo(i: Int, animate: Boolean = true) { android.util.Log.d("UNOSWIPE", "goTo $i animate=$animate from=${pos.value} running=${pos.isRunning} target=${pos.targetValue}"); scope.launch { AppLife.slides++
         try { if (animate) pos.animateTo(i.toFloat(), spring(.78f, 260f)) else pos.snapTo(i.toFloat()) } finally { AppLife.slides--; AppLife.swiping = false } } }
     fun step(dir: Int) { Sfx.play("swipe"); goTo(pos.value.roundToInt() + dir) }
     fun pickCat(id: String) {
@@ -364,6 +364,7 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
             onDragStarted = {
                 // still sliding to the next dish? this swipe counts from that dish, so quick swipes go on instead of coming back
                 val goingTo = if (pos.isRunning) pos.targetValue.roundToInt() else pos.value.roundToInt()
+                android.util.Log.d("UNOSWIPE", "dragStart pos=${pos.value} running=${pos.isRunning} target=${pos.targetValue} base=$goingTo")
                 dragging = true; AppLife.swiping = true; pos.stop(); dragStart = pos.value; dragBase = goingTo; dragMoved = 0f },
             onDragStopped = { v ->
                 dragging = false
@@ -375,6 +376,7 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
                     moved < -.22f || (v > 650f && moved < -.02f) -> -1
                     else -> 0
                 }
+                android.util.Log.d("UNOSWIPE", "dragStop pos=${pos.value} v=$v base=$base moved=$moved step=$step")
                 if (step != 0) Sfx.play("swipe"); onSettle(base + step)
             })) {
             // the cards are composed once per centre change; their position, size, tilt, fade and shade follow the finger
@@ -416,9 +418,10 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onCenterTap() }) {
                     VideoSurface(player, Modifier.fillMaxSize()) { frameFor = vidFor }
                     // the card's own badges, drawn again above the video
-                    catsNow.find { it.id == cd.cat }?.let { Badge((if (Th.p.mono) "✈ " else "") + it.name(l).uppercase(), Modifier.align(Alignment.TopStart).padding(14.u()), gold = true) }
-                    Badge("VIDEO", Modifier.align(Alignment.TopEnd).padding(14.u()), dot = true)
-                    Reviews.sums[cd.id]?.takeIf { it.cnt > 0 }?.let { s -> RatingBadge(s, Modifier.align(Alignment.BottomStart).padding(14.u())) }
+                    val bp = (if (wide) 8 else 14).u()
+                    if (!wide) catsNow.find { it.id == cd.cat }?.let { Badge((if (Th.p.mono) "✈ " else "") + it.name(l).uppercase(), Modifier.align(Alignment.TopStart).padding(bp), gold = true) }
+                    Badge("VIDEO", Modifier.align(Alignment.TopEnd).padding(bp), dot = true)
+                    Reviews.sums[cd.id]?.takeIf { it.cnt > 0 }?.let { s -> RatingBadge(s, Modifier.align(Alignment.BottomStart).padding(bp)) }
                 }
             }
             if (!dragging) Box(Modifier.zIndex(150f).offset(x = ((tw - 150f) / 2f).u(), y = (top + ch - 1.5f).u()).size(150.u(), 3.u())
@@ -454,9 +457,9 @@ private fun DishCard(d: Dish, center: Boolean, playing: Boolean, player: android
         .background(Brush.radialGradient(listOf(Th.p.media1, Th.p.media2)))
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onMedia)) {
         if (d.imgId.isNotBlank()) AsyncImage(Repo.media(d.imgId), d.name(l), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        cats.find { it.id == d.cat }?.let { Badge((if (Th.p.mono) "✈ " else "") + it.name(l).uppercase(), Modifier.align(Alignment.TopStart).padding(14.u()), gold = true) }
-        if (center && d.videoId.isNotBlank()) Badge("VIDEO", Modifier.align(Alignment.TopEnd).padding(14.u()), dot = true)
-        Reviews.sums[d.id]?.takeIf { it.cnt > 0 }?.let { s -> RatingBadge(s, Modifier.align(Alignment.BottomStart).padding(14.u())) }
+        if (!wide) cats.find { it.id == d.cat }?.let { Badge((if (Th.p.mono) "✈ " else "") + it.name(l).uppercase(), Modifier.align(Alignment.TopStart).padding(14.u()), gold = true) }
+        if (center && d.videoId.isNotBlank()) Badge("VIDEO", Modifier.align(Alignment.TopEnd).padding((if (wide) 8 else 14).u()), dot = true)
+        Reviews.sums[d.id]?.takeIf { it.cnt > 0 }?.let { s -> RatingBadge(s, Modifier.align(Alignment.BottomStart).padding((if (wide) 8 else 14).u())) }
     }
     if (wide) {
         // landscape phone (#stage.phoneL .card): photo on the left, name / price / description / buttons on the right
