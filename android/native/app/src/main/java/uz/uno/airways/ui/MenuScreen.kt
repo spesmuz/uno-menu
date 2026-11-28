@@ -138,7 +138,7 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
                 val ni = di + dir; detail = ni; goTo(ni, false); dishes.getOrNull(ni.mod(n))?.let { st.opened(it.id) }
             })
         }
-        if (cartOpen) CartDrawer(dishes, settings, st, table, canCall, kiosk, onClose = { cartOpen = false })
+        if (cartOpen) CartDrawer(dishes, settings, st, table, canCall, kiosk, insB, onClose = { cartOpen = false })
         st.toast?.let { Toast(it, Modifier.align(Alignment.TopCenter).padding(top = 100.u())) }
     }
     BackHandler(detail != null || cartOpen || searchOpen) {

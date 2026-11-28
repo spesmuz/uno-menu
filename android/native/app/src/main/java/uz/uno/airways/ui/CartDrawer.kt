@@ -53,7 +53,7 @@ import uz.uno.airways.data.*
 
 /** the order drawer from the right (renderCart): items, totals, bill / delivery */
 @Composable
-fun CartDrawer(dishes: List<Dish>, settings: Settings, st: MenuState, table: String, canCall: Boolean, kiosk: Boolean, onClose: () -> Unit) {
+fun CartDrawer(dishes: List<Dish>, settings: Settings, st: MenuState, table: String, canCall: Boolean, kiosk: Boolean, insB: androidx.compose.ui.unit.Dp, onClose: () -> Unit) {
     val g = LocalGeo.current
     val l = LocalLang.current
     val lines = st.lines(dishes)
@@ -69,7 +69,7 @@ fun CartDrawer(dishes: List<Dish>, settings: Settings, st: MenuState, table: Str
         Column(Modifier.align(Alignment.CenterEnd).fillMaxHeight().widthIn(max = w.u()).fillMaxWidth().background(C.panel)
             .drawBehind { drawLine(C.line, Offset(0f, 0f), Offset(0f, size.height), 1.dp.toPx()) }
             .pointerInput(Unit) { detectTapGestures { } }
-            .padding(start = (if (g.phone) 18 else 28).u(), end = (if (g.phone) 18 else 28).u(), top = (if (g.phone) 20 else 28).u(), bottom = (if (g.phone) 18 else 24).u()),
+            .padding(start = (if (g.phone) 18 else 28).u(), end = (if (g.phone) 18 else 28).u(), top = (if (g.phone) 20 else 28).u(), bottom = (if (g.phone) 18 else 24).u() + insB),
             verticalArrangement = Arrangement.spacedBy((if (g.phone) 12 else 18).u())) {
             when {
                 done != null -> DoneView(done!!) { done = null; onClose() }
