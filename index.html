@@ -982,7 +982,7 @@ html.embed #wtabs{display:none!important}
 html.iosapp.th-boarding #menuView::before{animation:none;opacity:.85}
 html.iosapp .gai-fab::before,html.iosapp #agFab::before{animation:none;opacity:.8}
 html.iosapp.th-boarding .slide.center .media::after{animation:none;display:none}
-html.iosapp.th-aurora #sky *{animation-play-state:paused!important}
+html.iosapp.th-aurora #sky *,html.and.th-aurora #sky *{animation-play-state:paused!important}
 html.app-off *{animation-play-state:paused!important}
 /* weak tablets/phones: no drop-shadow filter on big dish photos, no glow, slides only move (no opacity/blur fades) */
 html.lite .media .thumb,html.lite .d-media img.big,html.lite .logo img,html.lite .holo .dish img{filter:none}
@@ -3094,6 +3094,9 @@ SKY_HTML.liquid='<div class="lq-fb"></div><canvas></canvas>';
 /* flowing black-and-white chrome, drawn by the GPU at low resolution (falls back to a slow CSS swirl) */
 function liquidSky(sky, adm){
   var cv=sky.querySelector("canvas"); if(!cv) return;
+  /* one drawing loop per canvas: switching themes back and forth used to leave the old loops running on top of each other
+     (each one measured every card every frame), which is what froze the menu after a few theme changes */
+  var my=(sky._lqId=(sky._lqId||0)+1);
   var gl=cv.getContext("webgl",{antialias:false,alpha:false,powerPreference:"low-power",preserveDrawingBuffer:false}); if(!gl) return;
   var vs="attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
   var fs="precision mediump float;uniform vec2 R;uniform float T;"+
@@ -3132,7 +3135,7 @@ function liquidSky(sky, adm){
   var u1={R:gl.getUniformLocation(P1,"R"),T:gl.getUniformLocation(P1,"T")};
   var u2={B:gl.getUniformLocation(P2,"B"),R:gl.getUniformLocation(P2,"R"),S:gl.getUniformLocation(P2,"S"),N:gl.getUniformLocation(P2,"NQ"),Q:gl.getUniformLocation(P2,"Q"),Z:gl.getUniformLocation(P2,"Z")};
   var tex=gl.createTexture(), fbo=gl.createFramebuffer(), tw=0, th=0;
-  var K=Math.min(window.devicePixelRatio||1,2), t0=performance.now(), last=0, still=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
+  var K=Math.min(window.devicePixelRatio||1,(document.documentElement.classList.contains("and")||document.documentElement.classList.contains("iosapp"))?1.5:2), t0=performance.now(), last=0, still=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
   var GLASS=adm?"#adminView .a-sec,#adminView .adm-tabs button,#adminView .a-top .btn,#adminView .adm-lang,#agFab,#adminView .a-sec .btn,#adminView .drow":
                  ".tabs,.search-box,.icon-btn,.cart-btn,.langs,.gai-fab,.slide .card,.slide.center .add-btn,.slide.center .more-btn,.slide.center .badge,.arrow,.stepper";
   var VIEW=adm?"admin":"menu", ON=adm?"lq-gl-adm":"lq-gl";
@@ -3148,23 +3151,36 @@ function liquidSky(sky, adm){
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
       gl.bindFramebuffer(gl.FRAMEBUFFER,fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0); gl.bindFramebuffer(gl.FRAMEBUFFER,null); last=0; }
   }
-  function rects(){
-    var cr=cv.getBoundingClientRect(), n=0, sx=cv.width/cr.width, sy=cv.height/cr.height;
-    if(S.view!==VIEW||(!adm&&document.querySelector(".detail,.overlay"))||(adm&&S.editing)) return 0;
+  /* the list of glass elements (and their corner radius / tint) is looked up 4 times a second, not every frame:
+     getComputedStyle on every card 60 times a second was the main cost */
+  var GL_LIST=[], glAt=0, blocked=false;
+  function glList(now){
+    if(now-glAt<250) return; glAt=now;
+    blocked=S.view!==VIEW||(!adm&&!!document.querySelector(".detail,.overlay"))||(adm&&!!S.editing);
+    if(blocked){ GL_LIST=[]; return; }
     var pri=function(e){ return adm?(e.classList.contains("a-sec")?3:e.classList.contains("drow")?2:1):(e.closest(".slide.center")?1:0); };
-    var els=Array.prototype.slice.call(document.querySelectorAll(GLASS)).sort(function(a,b){ return pri(b)-pri(a); });
-    for(var i=0;i<els.length&&n<24;i++){
-      var e=els[i], r=e.getBoundingClientRect(); if(r.width<8||r.height<8||r.bottom<cr.top||r.top>cr.bottom) continue;
-      var st=getComputedStyle(e); if(st.visibility==="hidden"||st.display==="none"||+st.opacity<.2) continue;
-      var sc=e.offsetWidth?r.width/e.offsetWidth:1, rad=Math.min(parseFloat(st.borderTopLeftRadius)||0, 9999)*sc;
+    var els=Array.prototype.slice.call(document.querySelectorAll(GLASS)).sort(function(a,b){ return pri(b)-pri(a); }), out=[];
+    for(var i=0;i<els.length&&out.length<40;i++){ var e=els[i], st=getComputedStyle(e); if(st.visibility==="hidden"||st.display==="none"||+st.opacity<.2) continue;
+      out.push({e:e, rad:Math.min(parseFloat(st.borderTopLeftRadius)||0, 9999),
+        tint:e.classList.contains("a-sec")?.32:e.classList.contains("card")?.5:e.classList.contains("drow")?.8:(e.classList.contains("add-btn")||e.classList.contains("gold")||e.classList.contains("on"))?1.:.72}); }
+    GL_LIST=out;
+  }
+  function rects(now){
+    glList(now); if(blocked) return 0;
+    var cr=cv.getBoundingClientRect(), n=0, sx=cv.width/cr.width, sy=cv.height/cr.height;
+    for(var i=0;i<GL_LIST.length&&n<24;i++){
+      var it=GL_LIST[i], e=it.e; if(!e.isConnected) continue;
+      var r=e.getBoundingClientRect(); if(r.width<8||r.height<8||r.bottom<cr.top||r.top>cr.bottom) continue;
+      var sc=e.offsetWidth?r.width/e.offsetWidth:1, rad=it.rad*sc;
       Qa[n*4]=(r.left-cr.left)*sx; Qa[n*4+1]=(cr.bottom-r.bottom)*sy; Qa[n*4+2]=r.width*sx; Qa[n*4+3]=r.height*sy;
-      Za[n*2]=Math.min(rad*sx, .5*Math.min(r.width*sx,r.height*sy)); Za[n*2+1]=e.classList.contains("a-sec")?.32:e.classList.contains("card")?.5:e.classList.contains("drow")?.8:(e.classList.contains("add-btn")||e.classList.contains("gold")||e.classList.contains("on"))?1.:.72;
+      Za[n*2]=Math.min(rad*sx, .5*Math.min(r.width*sx,r.height*sy)); Za[n*2+1]=it.tint;
       n++;
     }
     return n;
   }
+  function stop(){ if(sky._lqId===my) document.documentElement.classList.remove(ON); try{ var lc=gl.getExtension("WEBGL_lose_context"); if(lc) lc.loseContext(); }catch(_){} }
   function frame(now){
-    if(sky.dataset.t!=="liquid"){ document.documentElement.classList.remove(ON); return; }
+    if(sky.dataset.t!=="liquid"||sky._lqId!==my||!cv.isConnected||gl.isContextLost()){ stop(); return; }
     if(!document.hidden && S.view===VIEW && !document.documentElement.classList.contains("app-off")){ size();
       /* background: ~30 fps is plenty for a slow flow */
       if(now-last>33){ last=now;
@@ -3173,7 +3189,7 @@ function liquidSky(sky, adm){
       /* glass: every frame, so the lenses move exactly with the cards while they slide */
       gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,cv.width,cv.height); gl.useProgram(P2); gl.bindBuffer(gl.ARRAY_BUFFER,buf); bindQuad(P2);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,tex); gl.uniform1i(u2.B,0);
-      var n=rects(); gl.uniform2f(u2.R,cv.width,cv.height); gl.uniform1f(u2.S,K); gl.uniform1i(u2.N,n); gl.uniform4fv(u2.Q,Qa); gl.uniform2fv(u2.Z,Za);
+      var n=rects(now); gl.uniform2f(u2.R,cv.width,cv.height); gl.uniform1f(u2.S,K); gl.uniform1i(u2.N,n); gl.uniform4fv(u2.Q,Qa); gl.uniform2fv(u2.Z,Za);
       gl.drawArrays(gl.TRIANGLES,0,3); }
     if(!still) requestAnimationFrame(frame);
   }
@@ -3195,6 +3211,7 @@ function applyTheme(){
   var m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute("content", t==="aurora"?"#010208":t==="boarding"?"#02040c":"#0E0F12");
   if(!url) try{ localStorage.setItem("uno_theme", t); }catch(_){}
 }
+if(/[?&]thtest=1/.test(location.search)) window.__thSet=function(t){ S.settings=S.settings||{}; S.settings.theme=t; applyTheme(); };
 function callsOn(){ return !!(S.settings && S.settings.callsOn); }
 function tableNo(){ var q=qrTable(); if(q) return q; var pk=pickedTable(); if(pk) return pk; try{ return (localStorage.getItem(TABLE_KEY)||"").trim(); }catch(_){ return ""; } }
 function setTableNo(v){ try{ v=String(v||"").trim().slice(0,30); if(v){ localStorage.setItem(TABLE_KEY,v); localStorage.setItem("uno_table_src","admin"); } else { localStorage.removeItem(TABLE_KEY); localStorage.removeItem("uno_table_src"); } }catch(_){} refreshCallUI(); }
