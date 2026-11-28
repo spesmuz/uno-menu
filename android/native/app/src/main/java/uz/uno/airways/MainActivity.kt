@@ -50,6 +50,10 @@ class MainActivity : ComponentActivity() {
         if (intent?.getStringExtra("tab") == "profile") startTab.intValue = 3
         if (!Prefs.kiosk) NewsJob.schedule(this)
         kioskState.value = Prefs.kiosk; tableState.value = Prefs.table
+        /* lowest priority: screens inside register their own Back first. On the menu itself Back hides the app (keeps its state); a kiosk tablet ignores it */
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { if (!Kiosk.on()) moveTaskToBack(true) }
+        })
         setContent {
             val lang = remember { LangState() }
             CompositionLocalProvider(LocalLang provides lang.lang) {
@@ -101,6 +105,7 @@ private fun Root(lang: LangState, kiosk: Boolean, table: String, startTab: Mutab
         }
         return
     }
+    androidx.activity.compose.BackHandler(tab != 0) { tab = 0 }
     Scaffold(
         containerColor = C.bg,
         bottomBar = {

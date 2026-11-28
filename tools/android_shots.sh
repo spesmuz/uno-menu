@@ -5,8 +5,11 @@ mkdir -p "$OUT"
 adb install -r "$APK"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
+sleep 40
+adb shell input keyevent 3; sleep 5
 adb shell am start -n $PKG/.MainActivity
 sleep 30
+tap "Wait" 2
 n=0
 shot(){ n=$((n+1)); adb exec-out screencap -p > "$OUT/${P}_$(printf %02d $n)_$1.png"; echo "shot $1"; }
 tap(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
@@ -18,17 +21,18 @@ swipe; shot swipe1; swipe; shot swipe2
 adb shell input tap $((W/2)) $((H/2)); sleep 5; shot detail
 adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; shot detail_scroll
 tap "add_detail" 3; shot detail_added
-adb shell input keyevent 4; sleep 3
-tap "add_card" 3; shot card_added
+adb shell input keyevent 4; sleep 3; shot after_back
+swipe; tap "add_card" 3; shot card_added
 tap "cart" 4; shot cart
 adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*3/10)) 300; sleep 2; shot cart_scroll
 adb shell input keyevent 4; sleep 3
 tap "search" 3; adb shell input text "salat"; sleep 3; shot search
-adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2
+adb shell input keyevent 4; sleep 2; shot search_closed
 tap "cat_2" 4; shot category
 tap "lang_ru" 4; shot menu_ru
 tap "lang_en" 4; shot menu_en
 tap "lang_uz" 3
+adb shell am start -n $PKG/.MainActivity; sleep 3
 tap "tab_book" 4; shot book
 adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; shot book_scroll
 adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; shot book_scroll2
@@ -37,9 +41,9 @@ adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; sh
 tap "tab_profile" 6; shot profile
 adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; shot profile_scroll
 tap "tab_menu" 3
-tap "ai" 15; shot ai
-adb shell input keyevent 4; sleep 3
-adb shell input keyevent 4; sleep 2
+tap "ai" 20; shot ai
+adb shell input keyevent 4; sleep 4; shot after_ai
+tap "tab_profile" 3; adb shell input keyevent 4; sleep 2; shot back_to_menu
 adb shell am start -n $PKG/.MainActivity; sleep 4
 adb shell rotation 2>/dev/null
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 6; shot landscape

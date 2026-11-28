@@ -43,6 +43,11 @@ import uz.uno.airways.R
 import uz.uno.airways.data.*
 import kotlin.math.absoluteValue
 
+private const val LOOP = 2000
+fun List<Dish>.at(page: Int): Dish? = if (isEmpty()) null else this[page.mod(size)]
+/** the page nearest to [cur] that shows dish number [i] */
+private fun pageOf(cur: Int, i: Int, n: Int): Int { if (n <= 1) return i; val base = cur - cur.mod(n); return listOf(base + i - n, base + i, base + i + n).minBy { kotlin.math.abs(it - cur) } }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MenuScreen(lang: LangState, table: String, kiosk: Boolean, onAdmin: () -> Unit, onAi: () -> Unit) {
@@ -56,7 +61,9 @@ fun MenuScreen(lang: LangState, table: String, kiosk: Boolean, onAdmin: () -> Un
     val scope = rememberCoroutineScope()
     val st = remember { MenuState(scope) }
     val player = rememberPlayer()
-    val pager = rememberPagerState { dishes.size.coerceAtLeast(1) }
+    /* endless carousel (like the web menu): cards on both sides from the first swipe */
+    val pager = rememberPagerState(initialPage = if (dishes.size > 1) dishes.size * LOOP / 2 else 0) { if (dishes.size > 1) dishes.size * LOOP else dishes.size.coerceAtLeast(1) }
+    LaunchedEffect(dishes.size) { if (dishes.size > 1 && (pager.currentPage < dishes.size || pager.currentPage >= dishes.size * (LOOP - 1))) pager.scrollToPage(dishes.size * LOOP / 2) }
     var detail by remember { mutableStateOf<Dish?>(null) }
     var searchOpen by remember { mutableStateOf(false) }
     var cartOpen by remember { mutableStateOf(false) }
@@ -75,10 +82,10 @@ fun MenuScreen(lang: LangState, table: String, kiosk: Boolean, onAdmin: () -> Un
                 }
                 return@Column
             }
-            val curCat = dishes.getOrNull(pager.currentPage)?.cat ?: ""
+            val curCat = dishes.at(pager.currentPage)?.cat ?: ""
             CatRow(cats.filter { c -> dishes.any { it.cat == c.id } }, curCat) { id ->
                 val i = dishes.indexOfFirst { it.cat == id }
-                if (i >= 0) scope.launch { pager.animateScrollToPage(i) }
+                if (i >= 0) scope.launch { pager.animateScrollToPage(pageOf(pager.currentPage, i, dishes.size)) }
             }
             Carousel(dishes, pager, player, st, Modifier.weight(1f)) { detail = it; st.opened(it.id) }
             BottomRow(dishes, pager, lang, canCall, st, table, settings, onAi)
@@ -96,7 +103,7 @@ fun MenuScreen(lang: LangState, table: String, kiosk: Boolean, onAdmin: () -> Un
         }
         if (searchOpen) SearchOverlay(dishes, onClose = { searchOpen = false }) { d ->
             searchOpen = false
-            val i = dishes.indexOf(d); if (i >= 0) scope.launch { pager.scrollToPage(i) }
+            val i = dishes.indexOf(d); if (i >= 0) scope.launch { pager.scrollToPage(pageOf(pager.currentPage, i, dishes.size)) }
             detail = d; st.opened(d.id)
         }
         if (cartOpen) CartSheet(dishes, settings, st, canCall, table, onClose = { cartOpen = false })
@@ -123,7 +130,7 @@ private fun Header(count: Int, sum: Long, onAdmin: () -> Unit, onSearch: () -> U
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text("UNO", color = C.text, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 6.sp)
-            Text("AIRWAYS RESTAURANTE", color = C.gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp, maxLines = 1)
+            Text("AIRWAYS RESTAURANTE", color = C.gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
         }
         IconButton(onClick = onSearch, modifier = Modifier.testTag("search").clip(CircleShape).background(Color(0x14FFFFFF))) { Icon(Icons.Default.Search, null, tint = C.text) }
         Spacer(Modifier.width(8.dp))
@@ -156,13 +163,13 @@ private fun Carousel(dishes: List<Dish>, pager: PagerState, player: androidx.med
     val side = (w - cardW) / 2
     val settled = pager.settledPage
     LaunchedEffect(settled, dishes) {
-        val d = dishes.getOrNull(settled) ?: return@LaunchedEffect
+        val d = dishes.at(settled) ?: return@LaunchedEffect
         st.center(d.id)
         if (d.videoId.isNotBlank()) { delay(250); player.playUrl(Repo.media(d.videoId, video = true)) } else player.stop()
     }
     HorizontalPager(state = pager, modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = side), pageSpacing = 14.dp,
-        beyondViewportPageCount = 1, key = { dishes.getOrNull(it)?.id ?: it }) { page ->
-        val d = dishes.getOrNull(page) ?: return@HorizontalPager
+        beyondViewportPageCount = 1) { page ->
+        val d = dishes.at(page) ?: return@HorizontalPager
         val off = ((pager.currentPage - page) + pager.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
         DishCard(d, st, playing = page == settled && d.videoId.isNotBlank(), player = player, onOpen = { onOpen(d) },
             modifier = Modifier.graphicsLayer {
@@ -219,7 +226,7 @@ fun AddButton(d: Dish, st: MenuState, big: Boolean = false) {
 
 @Composable
 fun Stepper(q: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
-    Row(Modifier.clip(RoundedCornerShape(50)).background(C.gold), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.clip(RoundedCornerShape(50)).background(C.gold).pointerInput(Unit) { detectTapGestures { } }, verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onMinus) { Icon(Icons.Default.Remove, null, tint = C.ink) }
         Text("$q", color = C.ink, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
         IconButton(onClick = onPlus) { Icon(Icons.Default.Add, null, tint = C.ink) }
@@ -242,9 +249,9 @@ private fun BottomRow(dishes: List<Dish>, pager: PagerState, lang: LangState, ca
                 Icon(Icons.Default.NotificationsActive, null, tint = C.gold); Spacer(Modifier.width(8.dp)); Text(label, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         } else {
-            val cat = dishes.getOrNull(pager.currentPage)?.cat
+            val cat = dishes.at(pager.currentPage)?.cat
             val inCat = dishes.filter { it.cat == cat }
-            val pos = inCat.indexOfFirst { it.id == dishes.getOrNull(pager.currentPage)?.id } + 1
+            val pos = inCat.indexOfFirst { it.id == dishes.at(pager.currentPage)?.id } + 1
             Text("$pos / ${inCat.size}", color = C.muted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.weight(1f))
@@ -258,8 +265,8 @@ private fun DishDetail(d: Dish, settings: Settings, st: MenuState, onClose: () -
     val player = rememberPlayer()
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(d.id) { if (d.videoId.isNotBlank()) player.playUrl(Repo.media(d.videoId, video = true)) }
-    Box(Modifier.fillMaxSize().background(C.bg).clickable(enabled = false) {}) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = 100.dp)) {
+    Box(Modifier.fillMaxSize().background(C.bg).pointerInput(Unit) { detectTapGestures { } }) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = 120.dp)) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(16.dp).clip(RoundedCornerShape(28.dp)).background(Color(0xFF0D0E12))
                 .border(1.dp, C.gold.copy(alpha = .45f), RoundedCornerShape(28.dp)), contentAlignment = Alignment.Center) {
                 AsyncImage(model = Repo.media(d.imgId), contentDescription = d.name(l), contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize(0.92f))
@@ -291,7 +298,7 @@ private fun DishDetail(d: Dish, settings: Settings, st: MenuState, onClose: () -
         IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(26.dp).clip(CircleShape).background(Color(0xCC15161A))) {
             Icon(Icons.Default.Close, null, tint = C.text)
         }
-        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, C.bg))).navigationBarsPadding().padding(16.dp),
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to Color.Transparent, 0.35f to C.bg, 1f to C.bg)).padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 14.dp),
             horizontalArrangement = Arrangement.End) { Box(Modifier.testTag("add_detail")) { AddButton(d, st, big = true) } }
     }
 }
@@ -312,7 +319,7 @@ private fun SearchOverlay(dishes: List<Dish>, onClose: () -> Unit, onPick: (Dish
         val s = q.trim().lowercase()
         if (s.isEmpty()) emptyList() else dishes.filter { it.name(l).lowercase().contains(s) || it.ingr(l).lowercase().contains(s) || it.name("uz").lowercase().contains(s) }
     }
-    Column(Modifier.fillMaxSize().background(C.bg.copy(alpha = .97f)).statusBarsPadding().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(C.bg).pointerInput(Unit) { detectTapGestures { } }.statusBarsPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = C.text) }
             Field(q, { q = it }, t("searchPh"), Modifier.weight(1f))

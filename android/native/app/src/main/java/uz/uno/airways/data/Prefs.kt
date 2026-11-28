@@ -16,7 +16,7 @@ object Prefs {
     private fun put(k: String, v: String?) = p.edit().apply { if (v == null) remove(k) else putString(k, v) }.apply()
 
     var lang: String get() = s("lang", "").ifBlank { sysLang() } ; set(v) = put("lang", v)
-    private fun sysLang(): String = when (java.util.Locale.getDefault().language) { "ru" -> "ru"; "en" -> "en"; else -> "uz" }
+    private fun sysLang(): String = if (java.util.Locale.getDefault().language == "ru") "ru" else "uz"
 
     val device: String get() {
         var d = s("device"); if (d.isBlank()) { d = UUID.randomUUID().toString(); put("device", d) }; return d
