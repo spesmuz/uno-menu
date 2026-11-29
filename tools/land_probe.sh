@@ -6,6 +6,14 @@ adb install -r "$APK"
 adb shell settings put secure immersive_mode_confirmations confirmed
 sleep 30
 adb shell am start -n $PKG/.MainActivity; sleep 25; adb shell input keyevent 4 >/dev/null; adb shell am start -n $PKG/.MainActivity; sleep 5; adb logcat -c
+# portrait first: plain swipe, a swipe that starts on the side card, a quick double swipe
+pshot(){ adb exec-out screencap -p > "$OUT/${P}_p_$1.png"; }
+PW=1080; PH=2400
+pshot 0
+adb shell input swipe $((PW*6/10)) $((PH*45/100)) $((PW*2/10)) $((PH*45/100)) 250; sleep 3; pshot 1_swipe
+adb shell input swipe $((PW*95/100)) $((PH*45/100)) $((PW*30/100)) $((PH*45/100)) 250; sleep 3; pshot 2_from_side
+adb shell input swipe $((PW*7/10)) $((PH*45/100)) $((PW*2/10)) $((PH*45/100)) 120; sleep 0.3; adb shell input swipe $((PW*7/10)) $((PH*45/100)) $((PW*2/10)) $((PH*45/100)) 120; sleep 3; pshot 3_double
+adb shell input tap $((PW*92/100)) $((PH*45/100)); sleep 3; pshot 4_tap_side
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; adb shell wm user-rotation lock 1 2>/dev/null; adb emu rotate; sleep 10   # the app follows the sensor (fullSensor): turn the emulator itself
 adb exec-out screencap -p > /tmp/r.png
 read W H < <(python3 -c "import struct;d=open('/tmp/r.png','rb').read(24);print(*struct.unpack('>II',d[16:24]))")
