@@ -6171,6 +6171,19 @@ function loadSupabase(ms){
 }
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){
   window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+/* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
+   when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
+   but never while someone is typing, editing a dish or talking to the AI */
+var APP_V="uno-v170";
+(function(){
+  var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+    try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
+  var last=0, check=function(){ if(Date.now()-last<60000) return; last=Date.now();
+    fetch("sw.js?v="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.text():""; }).then(function(t){
+      var m=/VERSION\s*=\s*"([^"]+)"/.exec(t||""); if(m && m[1]!==APP_V && !busy()) location.reload(); }).catch(function(){}); };
+  document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible") check(); });
+  setInterval(function(){ if(document.visibilityState==="visible") check(); }, 30*60000);
+})();
 }
 /* ================= UNO AI — voice/text assistant for the admin =================
    Talks to Gemini with function calling. Reads the live menu, sees photos/video frames,
