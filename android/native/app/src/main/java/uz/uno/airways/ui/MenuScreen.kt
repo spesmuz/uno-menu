@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontFamily
@@ -359,24 +360,49 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
         var dragStart by remember { mutableFloatStateOf(0f) }
         var dragBase by remember { mutableIntStateOf(0) }
         var dragMoved by remember { mutableFloatStateOf(0f) }
-        val dragState = rememberDraggableState { dx -> dragMoved += dx; scope.launch { pos.snapTo((dragStart - dragMoved / slotPx).coerceIn(dragBase - 1f, dragBase + 1f)) } }
-        Box(Modifier.fillMaxSize().draggable(dragState, Orientation.Horizontal,
-            onDragStarted = {
-                // still sliding to the next dish? this swipe counts from that dish, so quick swipes go on instead of coming back
-                val goingTo = if (pos.isRunning) pos.targetValue.roundToInt() else pos.value.roundToInt()
-                dragging = true; AppLife.swiping = true; pos.stop(); dragStart = pos.value; dragBase = goingTo; dragMoved = 0f },
-            onDragStopped = { v ->
-                dragging = false
-                // one card per swipe, like flipping pages: a short flick or a quarter-card drag moves exactly one
-                val base = dragBase
-                val moved = pos.value - dragStart
-                val step = when {
-                    moved > .22f || (v < -650f && moved > .02f) -> 1
-                    moved < -.22f || (v > 650f && moved < -.02f) -> -1
-                    else -> 0
+        fun dragDelta(dx: Float) { dragMoved += dx; scope.launch { pos.snapTo((dragStart - dragMoved / slotPx).coerceIn(dragBase - 1f, dragBase + 1f)) } }
+        fun dragBegin() {
+            // still sliding to the next dish? this swipe counts from that dish, so quick swipes go on instead of coming back
+            // (the first snapTo of the drag stops that slide)
+            val goingTo = if (pos.isRunning) pos.targetValue.roundToInt() else pos.value.roundToInt()
+            dragging = true; AppLife.swiping = true; dragStart = pos.value; dragBase = goingTo; dragMoved = 0f
+        }
+        fun dragEnd(v: Float) {
+            dragging = false
+            // one card per swipe, like flipping pages: a short flick or a quarter-card drag moves exactly one
+            val base = dragBase
+            val moved = pos.value - dragStart
+            val step = when {
+                moved > .22f || (v < -650f && moved > .02f) -> 1
+                moved < -.22f || (v > 650f && moved < -.02f) -> -1
+                else -> 0
+            }
+            if (step != 0) Sfx.play("swipe"); onSettle(base + step)
+        }
+        /* the swipe is recognised BEFORE the cards and buttons see the finger (Initial pass): once it moves sideways past the
+           touch slop the gesture belongs to the carousel, so a quick swipe that starts on the photo, a side card or a button
+           is never taken as a tap (it used to open the dish or pull the side card back) */
+        Box(Modifier.fillMaxSize().pointerInput(slotPx) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val vt = VelocityTracker(); vt.addPosition(down.uptimeMillis, down.position)
+                var drag = false; var sx = 0f; var sy = 0f
+                while (true) {
+                    val ev = awaitPointerEvent(PointerEventPass.Initial)
+                    val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                    vt.addPosition(c.uptimeMillis, c.position)
+                    if (!c.pressed) { if (drag) { c.consume(); dragEnd(vt.calculateVelocity().x) }; break }
+                    val dx = c.position.x - c.previousPosition.x
+                    if (!drag) {
+                        sx += dx; sy += c.position.y - c.previousPosition.y
+                        if (abs(sx) > viewConfiguration.touchSlop && abs(sx) > abs(sy)) {
+                            drag = true; c.consume()
+                            dragBegin(); dragDelta(sx)
+                        } else if (abs(sy) > viewConfiguration.touchSlop) break   // vertical: not ours
+                    } else { c.consume(); dragDelta(dx) }
                 }
-                if (step != 0) Sfx.play("swipe"); onSettle(base + step)
-            })) {
+            }
+        }) {
             // the cards are composed once per centre change; their position, size, tilt, fade and shade follow the finger
             // in the layer/draw phase only (no recomposition per frame)
             for (i in (ci - 3)..(ci + 3)) {
