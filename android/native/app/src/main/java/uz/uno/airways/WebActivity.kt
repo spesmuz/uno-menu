@@ -39,7 +39,7 @@ import java.io.FileOutputStream
  */
 class WebActivity : Activity() {
     companion object {
-        const val EXTRA_PAGE = "page"     // "admin" | "ai" | "waiter" | "att"
+        const val EXTRA_PAGE = "page"     // "admin" | "ai" | "waiter" | "att" | "kassa"
         fun open(a: Activity, page: String) {
             a.startActivity(Intent(a, WebActivity::class.java).putExtra(EXTRA_PAGE, page))
             a.overridePendingTransition(0, 0)
@@ -48,6 +48,7 @@ class WebActivity : Activity() {
             "waiter" -> BuildConfig.SITE_URL + "ofitsiant.html"
             "att" -> BuildConfig.SITE_URL + "davomat.html"
             "ai" -> BuildConfig.SITE_URL + "?app=android&lang=" + Prefs.lang + "#ai"
+            "kassa" -> BuildConfig.SITE_URL + "?app=android&lang=" + Prefs.lang + "#kassa"
             else -> BuildConfig.SITE_URL + "?app=android&lang=" + Prefs.lang + "#admin"
         }
         private const val PICK = 7; private const val CAM = 9; private const val GEO = 12
@@ -135,7 +136,12 @@ class WebActivity : Activity() {
             val file = path.lastPathSegment.orEmpty()
             val hash = path.fragment.orEmpty()
             val onMenu = (file.isEmpty() || file == "index.html") && hash != "admin" && hash != "kassa" && hash != "ai"
-            if (onMenu && Prefs.deviceMode != "waiter" && Prefs.deviceMode != "att") finishToMenu()
+            when {
+                !onMenu -> {}
+                // admin phone / cashier phone: they never show the menu — back to their own screen
+                Prefs.deviceMode == "admin" || Prefs.deviceMode == "kassa" -> if (!loading) web.loadUrl(urlFor(Prefs.deviceMode))
+                Prefs.deviceMode != "waiter" && Prefs.deviceMode != "att" -> finishToMenu()
+            }
         }
     }
 

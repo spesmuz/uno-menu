@@ -85,11 +85,13 @@ class MainActivity : ComponentActivity() {
         if (i.hasExtra("uno_kiosk")) { Kiosk.set(this, i.getBooleanExtra("uno_kiosk", false)); kioskState.value = Prefs.kiosk }   // test hook
     }
 
-    /** waiter phone / attendance terminal set in the admin panel: those screens open instead of the menu */
+    /** waiter phone / attendance terminal / admin phone / cashier phone set in the admin panel: those screens open instead of the menu */
     private fun route() {
         when (Prefs.deviceMode) {
             "waiter" -> WebActivity.open(this, "waiter")
             "att" -> WebActivity.open(this, "att")
+            "admin" -> WebActivity.open(this, "admin")     // admin phone: straight to the admin panel
+            "kassa" -> WebActivity.open(this, "kassa")     // cashier phone: bonus, gift certificates, staff fines
         }
     }
 
