@@ -371,7 +371,8 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
             dragging = false
             // one card per swipe, like flipping pages: a short flick or a quarter-card drag moves exactly one
             val base = dragBase
-            val moved = pos.value - dragStart
+            // from the finger's own travel (the last snap may not have reached pos yet)
+            val moved = (dragStart - dragMoved / slotPx).coerceIn(dragBase - 1f, dragBase + 1f) - dragStart
             val step = when {
                 moved > .22f || (v < -650f && moved > .02f) -> 1
                 moved < -.22f || (v > 650f && moved < -.02f) -> -1
