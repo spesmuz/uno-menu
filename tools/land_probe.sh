@@ -11,7 +11,7 @@ adb shell am start -n $PKG/.MainActivity; sleep 25; adb shell input keyevent 4 >
 pshot(){ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; adb exec-out screencap -p > "$OUT/${P}_p_$1.png"; }
 PW=1080; PH=2400
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
-pshot 0
+sleep 8; pshot 0
 adb shell input swipe $((PW*6/10)) $((PH*45/100)) $((PW*2/10)) $((PH*45/100)) 250; sleep 3; pshot 1_swipe
 adb shell input swipe $((PW*95/100)) $((PH*45/100)) $((PW*30/100)) $((PH*45/100)) 250; sleep 3; pshot 2_from_side
 adb shell input swipe $((PW*7/10)) $((PH*45/100)) $((PW*2/10)) $((PH*45/100)) 120; sleep 0.3; adb shell input swipe $((PW*7/10)) $((PH*45/100)) $((PW*2/10)) $((PH*45/100)) 120; sleep 3; pshot 3_double

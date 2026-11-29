@@ -391,7 +391,15 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
                     val ev = awaitPointerEvent(PointerEventPass.Initial)
                     val c = ev.changes.firstOrNull { it.id == down.id } ?: break
                     vt.addPosition(c.uptimeMillis, c.position)
-                    if (!c.pressed) { if (drag) { c.consume(); dragEnd(vt.calculateVelocity().x) }; break }
+                    if (!c.pressed) {
+                        val tx = c.position.x - down.position.x; val ty = c.position.y - down.position.y
+                        if (!drag && abs(tx) > viewConfiguration.touchSlop && abs(tx) > abs(ty)) {
+                            // a flick so fast the finger was lifted before any move arrived: still a swipe, never a tap
+                            drag = true; dragBegin(); dragDelta(tx)
+                        }
+                        if (drag) { c.consume(); dragEnd(vt.calculateVelocity().x) }
+                        break
+                    }
                     val dx = c.position.x - c.previousPosition.x
                     if (!drag) {
                         sx += dx; sy += c.position.y - c.previousPosition.y
