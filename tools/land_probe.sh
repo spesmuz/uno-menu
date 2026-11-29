@@ -29,5 +29,4 @@ wait $REC; adb pull /sdcard/d.mp4 "$OUT/${P}_double.mp4" >/dev/null 2>&1; shot l
 adb shell input tap $((W*42/100)) $((H/2)); sleep 4; shot land_detail
 adb shell input keyevent 4; sleep 3
 adb emu rotate; adb emu rotate; adb emu rotate; adb shell wm user-rotation lock 0 2>/dev/null; adb shell settings put system user_rotation 0; sleep 6; shot port_menu
-adb logcat -d -s UNOSWIPE:D > "$OUT/${P}_swipe.txt"
 adb logcat -d -s AndroidRuntime:E > "$OUT/${P}_crash.txt"
