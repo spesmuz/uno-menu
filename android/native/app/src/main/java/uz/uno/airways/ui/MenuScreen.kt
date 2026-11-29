@@ -378,6 +378,7 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
                 moved < -.22f || (v > 650f && moved < -.02f) -> -1
                 else -> 0
             }
+            android.util.Log.d("UNOSWIPE", "end v=$v moved=$moved base=$base step=$step dragMoved=$dragMoved slot=$slotPx")
             if (step != 0) Sfx.play("swipe"); onSettle(base + step)
         }
         /* the swipe is recognised BEFORE the cards and buttons see the finger (Initial pass): once it moves sideways past the
@@ -386,11 +387,13 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
         Box(Modifier.fillMaxSize().pointerInput(slotPx) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                android.util.Log.d("UNOSWIPE", "down ${down.position} running=${pos.isRunning} target=${pos.targetValue} value=${pos.value}")
                 val vt = VelocityTracker(); vt.addPosition(down.uptimeMillis, down.position)
                 var drag = false; var sx = 0f; var sy = 0f
                 while (true) {
                     val ev = awaitPointerEvent(PointerEventPass.Initial)
-                    val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                    val c = ev.changes.firstOrNull { it.id == down.id } ?: run { android.util.Log.d("UNOSWIPE", "lost pointer ${ev.type}"); null } ?: break
+                    android.util.Log.d("UNOSWIPE", "ev ${ev.type} ${c.position} pressed=${c.pressed} consumed=${c.isConsumed} drag=$drag")
                     vt.addPosition(c.uptimeMillis, c.position)
                     if (!c.pressed) {
                         val tx = c.position.x - down.position.x; val ty = c.position.y - down.position.y
