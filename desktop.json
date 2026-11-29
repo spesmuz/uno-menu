@@ -1,0 +1,117 @@
+{
+ "res": [
+  {
+   "t": "liquid",
+   "switchMs": 18,
+   "fps": 1,
+   "longMs": 1850,
+   "canvases": 2,
+   "cls": "th-liquid lq-gl-adm lq-slow"
+  },
+  {
+   "t": "classic",
+   "switchMs": 0,
+   "fps": 58,
+   "longMs": 0,
+   "canvases": 0,
+   "cls": "lq-slow"
+  },
+  {
+   "t": "aurora",
+   "switchMs": 0,
+   "fps": 19,
+   "longMs": 0,
+   "canvases": 0,
+   "cls": "lq-slow th-aurora"
+  },
+  {
+   "t": "boarding",
+   "switchMs": 1,
+   "fps": 22,
+   "longMs": 0,
+   "canvases": 0,
+   "cls": "lq-slow th-boarding"
+  },
+  {
+   "t": "liquid",
+   "switchMs": 1,
+   "fps": 32,
+   "longMs": 0,
+   "canvases": 2,
+   "cls": "lq-slow th-liquid"
+  },
+  {
+   "t": "aurora",
+   "switchMs": 0,
+   "fps": 18,
+   "longMs": 0,
+   "canvases": 0,
+   "cls": "lq-slow th-aurora"
+  },
+  {
+   "t": "liquid",
+   "switchMs": 0,
+   "fps": 28,
+   "longMs": 0,
+   "canvases": 2,
+   "cls": "lq-slow th-liquid"
+  },
+  {
+   "t": "boarding",
+   "switchMs": 0,
+   "fps": 23,
+   "longMs": 0,
+   "canvases": 0,
+   "cls": "lq-slow th-boarding"
+  },
+  {
+   "t": "classic",
+   "switchMs": 0,
+   "fps": 58,
+   "longMs": 0,
+   "canvases": 0,
+   "cls": "lq-slow"
+  },
+  {
+   "t": "liquid",
+   "switchMs": 0,
+   "fps": 33,
+   "longMs": 0,
+   "canvases": 2,
+   "cls": "lq-slow th-liquid"
+  },
+  {
+   "t": "liquid",
+   "switchMs": 0,
+   "fps": 34,
+   "longMs": 0,
+   "canvases": 2,
+   "cls": "lq-slow th-liquid"
+  },
+  {
+   "t": "aurora",
+   "switchMs": 0,
+   "fps": 17,
+   "longMs": 0,
+   "canvases": 0,
+   "cls": "lq-slow th-aurora"
+  },
+  {
+   "t": "boarding",
+   "switchMs": 0,
+   "fps": 22,
+   "longMs": 0,
+   "canvases": 0,
+   "cls": "lq-slow th-boarding"
+  },
+  {
+   "t": "classic",
+   "switchMs": 0,
+   "fps": 57,
+   "longMs": 0,
+   "canvases": 0,
+   "cls": "lq-slow"
+  }
+ ],
+ "errors": []
+}
