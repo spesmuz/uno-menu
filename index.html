@@ -6436,12 +6436,39 @@ async function agLoop(){
 function agTrim(h){
   var lastUser=-1; for(var i=h.length-1;i>=0;i--) if(h[i].role==="user" && h[i].parts.some(function(p){ return p.inline_data; })){ lastUser=i; break; }
   var keepFrom=Math.max(0,h.length-30);
+  /* never start the kept part in the middle of a tool call: it must begin with a real admin message (a user turn that is not
+     tool results). Cutting between a call and its result made Gemini refuse every later request
+     ("function call turn comes immediately after a user turn…") once a long chat passed 30 turns */
+  var real0=function(c){ return c && c.role==="user" && !c.parts.some(function(p){ return p.functionResponse; }); };
+  while(keepFrom>0 && keepFrom<h.length && !real0(h[keepFrom])) keepFrom--;
+  if(keepFrom>0 && h.length-keepFrom>40){ keepFrom=Math.max(0,h.length-30); while(keepFrom<h.length-1 && !real0(h[keepFrom])) keepFrom++; }
   return h.slice(keepFrom).map(function(c,idx){ var real=idx+keepFrom; if(c.role!=="user"||real>=lastUser-2) return c;
     return {role:c.role, parts:c.parts.map(function(p){ return p.inline_data?{text:"(media sent earlier)"}:p; })}; });
 }
 function agFR(call, response){ var fr={name:call.name, response:response}; if(call.id) fr.id=call.id; return {functionResponse:fr}; }
 /* clean copy of the history for the API (drops private fields like _pv) */
-function agClean(h){ return JSON.parse(JSON.stringify(h,function(k,v){ return k==="_pv"?undefined:v; })); }
+function agClean(h){
+  var c=JSON.parse(JSON.stringify(h,function(k,v){ return k==="_pv"?undefined:v; }));
+  /* repair anything the API would refuse: a tool call with no tool result right after it, a result with no call before it,
+     two turns of the same side in a row, or a chat that does not start with the admin */
+  var out=[];
+  for(var i=0;i<c.length;i++){
+    var t=c[i]; if(!t||!t.parts||!t.parts.length) continue;
+    if(t.role==="model" && t.parts.some(function(p){ return p.functionCall; })){
+      var nx=c[i+1], ok=nx && nx.role==="user" && nx.parts.some(function(p){ return p.functionResponse; });
+      if(!ok){ var tp=t.parts.filter(function(p){ return !p.functionCall; }); if(!tp.length) tp=[{text:"(tool step skipped)"}]; t={role:"model",parts:tp}; }
+    }
+    if(t.role==="user" && t.parts.some(function(p){ return p.functionResponse; })){
+      var pv=out[out.length-1], had=pv && pv.role==="model" && pv.parts.some(function(p){ return p.functionCall; });
+      if(!had){ var up=t.parts.filter(function(p){ return !p.functionResponse; }); if(!up.length) continue; t={role:"user",parts:up}; }
+    }
+    var prev=out[out.length-1];
+    if(prev && prev.role===t.role && !(t.role==="user" && t.parts.some(function(p){ return p.functionResponse; }))) prev.parts=prev.parts.concat(t.parts);
+    else out.push(t);
+  }
+  while(out.length && out[0].role!=="user") out.shift();
+  return out;
+}
 function agPendingResponses(done, note){
   var P=AG.pending; if(!P) return [];
   return P.reads.concat(P.calls.map(function(c){ return agFR(c, done||{ok:false, error:note||"cancelled by the admin"}); }));
