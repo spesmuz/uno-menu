@@ -391,16 +391,16 @@ private fun Coverflow(dishes: List<Dish>, pos: Animatable<Float, AnimationVector
                             val sc = Geo.lerpA(scArr, a)
                             translationX = sign * Geo.lerpA(xsArr, a) * uPx
                             scaleX = sc; scaleY = sc; rotationY = -sign * Geo.lerpA(Geo.RY, a); alpha = Geo.lerpA(Geo.OP, a); cameraDistance = camera * density
-                        }
-                        // taps (inside the moved layer, so each card answers where it is drawn): only the top-most card under the finger
-                        // gets them, the far invisible cards none — they used to catch taps through the middle card and jump 3 dishes away
-                        .then(if (di <= 2) Modifier.pointerInput(i, ci) { detectTapGestures { if (i == ci) onCenterTap() else { Sfx.play("select"); onSettle(i) } } } else Modifier)) {
+                        }) {
                         DishCard(d, isCenter, isCenter && settled && d.videoId.isNotBlank() && vidFor == d.id, player, st, cw, wide, ch,
                             onMedia = { if (i == ci) onCenterTap() else { Sfx.play("select"); onSettle(i) } })
                         Box(Modifier.matchParentSize().drawBehind {
                             val br = Geo.lerpA(Geo.BR, abs(i - pos.value))
                             if (br < .995f) drawRoundRect(Color.Black.copy(alpha = 1f - br), cornerRadius = CornerRadius(rPx))
-                        })
+                        }.then(
+                            // a tap on a side card brings it to the middle; only the visible neighbours (1–2 away) take taps —
+                            // the far, invisible cards lie under the middle card and used to catch taps there (the menu jumped 3 dishes)
+                            if (di in 1..2) Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { Sfx.play("select"); onSettle(i) } else Modifier))
                     }
                 }
             }
