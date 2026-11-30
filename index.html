@@ -535,6 +535,25 @@ html.ag-fab #adminView.navd .adm-page{padding-bottom:calc(118px + env(safe-area-
 .ds-bars{height:90px;display:flex;align-items:flex-end;gap:5px}.ds-bars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
 .ds-bars i{width:100%;border-radius:4px 4px 2px 2px;background:rgba(156,194,255,.5)}.ds-bars i.pk{background:var(--gold2,#FFC94D)}.ds-bars small{letter-spacing:0;font-size:9px}
 .ds-fb p{margin:0;font-size:13px;line-height:1.5;color:var(--text);opacity:.85}.ds-fb button{align-self:flex-start;padding:0}
+.ds-tap{cursor:pointer;transition:transform .12s,filter .12s;-webkit-tap-highlight-color:transparent}
+.ds-tap:active{transform:scale(.98);filter:brightness(1.15)}
+.ds-tap:focus-visible{outline:2px solid var(--gold2,#FFC94D);outline-offset:2px}
+.ds-bk{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:18px 20px;border-radius:24px;background:#121831;border:1px solid rgba(255,255,255,.1)}
+.ds-bk>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ds-bk small{font:500 15px/1.2 inherit;font-family:inherit;letter-spacing:0;color:#9AA6C2}
+.ds-bk b{font-size:44px;line-height:1.05;font-weight:800;color:#fff}
+.ds-bk span:not(.ds-bk-go){font-size:14px;color:var(--gold2,#FFD27A);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds-bk-go{flex:none;height:44px;padding:0 20px;border-radius:22px;background:var(--gold2,#F5D06A);color:#1A1306;display:flex;align-items:center;font-weight:800;font-size:15px}
+.ds-alerts{border-radius:22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);overflow:hidden}
+.ds-al{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:14px;align-items:center;padding:15px 16px;min-height:56px}
+.ds-al+.ds-al{border-top:1px solid rgba(255,255,255,.08)}
+.ds-al>i{width:10px;height:10px;border-radius:5px;background:#9CC2FF}.ds-al>i.red{background:#E5484D}.ds-al>i.amber{background:#F0A23C}.ds-al>i.blue{background:#3E7BFA}.ds-al>i.green{background:#3FBF7F}
+.ds-al>b{font-size:15px;font-weight:700;line-height:1.35;color:var(--text)}
+.ds-al>span{font-size:13px;color:var(--muted);white-space:nowrap}
+.ds-askai{display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;background:linear-gradient(135deg,rgba(255,201,77,.16),rgba(255,201,77,.04));border:1px solid rgba(255,201,77,.4)}
+.ds-askai>div{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}.ds-askai b{font-size:16px;font-weight:800}.ds-askai small{color:var(--gold2,#FFD27A)}
+.ds-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-top:-4px}.ds-chips::-webkit-scrollbar{display:none}
+.ds-chips button{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid rgba(255,201,77,.4);background:none;color:var(--gold2,#FFD27A);font-weight:700;font-size:12px;font-family:inherit;cursor:pointer}
 .a-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 24px;background:rgba(14,15,18,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .a-top h1{margin:0;font-family:Montserrat;font-size:20px;font-weight:800;letter-spacing:.02em}
 .a-top .sp{flex:1}
@@ -3992,7 +4011,7 @@ function renderAdmin(){
       '<button class="btn gold" data-a="tgSave">Saqlash</button>'+(tg.configured?'<button class="btn" data-a="tgTest">Sinov xabari</button>':'')+'</div>'+
       '<div id="tgMsg"></div></section>';
   }
-  if(!ro && S.sb && sessionOK()) h+='<div id="dashSlot"></div><div id="attSlot"></div><div id="dlvSlot"></div><div id="newsSlot"></div><div id="custSlot"></div><div id="revSlot"></div><div id="hallSlot"></div><div id="evSlot"></div><div id="bonusSlot"></div><div id="bdaySlot"></div><div id="fbSlot"></div><div id="statSlot"></div><div id="giftSlot"></div><div id="miniSlot"></div>';
+  if(!ro && S.sb && sessionOK()) h+='<div id="dashSlot"></div><div id="bkSlot"></div><div id="attSlot"></div><div id="dlvSlot"></div><div id="newsSlot"></div><div id="custSlot"></div><div id="revSlot"></div><div id="hallSlot"></div><div id="evSlot"></div><div id="bonusSlot"></div><div id="bdaySlot"></div><div id="fbSlot"></div><div id="statSlot"></div><div id="giftSlot"></div><div id="miniSlot"></div>';
   // categories
   h+='<section class="a-sec"><h2>Kategoriyalar</h2><p class="help" style="margin-bottom:10px">Har bir kategoriya nomini o\'zbek, rus va ingliz tilida yozing. Rus/ingliz bo\'sh qolsa, o\'zbekchasi ko\'rsatiladi.</p>';
   cats().forEach(function(c,i){
@@ -4068,7 +4087,7 @@ function renderAdmin(){
       '<p class="help" style="margin-top:10px">"Vaqtincha chiqish" ilovani yopadi, uy tugmasi bosilsa yoki planshet qayta yoqilsa menyu yana ochiladi. "Butunlay o\'chirish" ilovani oddiy ilovaga aylantiradi, keyin uni o\'chirib tashlash ham mumkin.</p>')+'</section>';
   }
   h+='</div>';
-  var y=window.scrollY, keep=admKeep(); if(Dash.el && Dash.el.parentNode) Dash.el.remove(); if(Att.el && Att.el.parentNode) Att.el.remove(); if(Rev.el && Rev.el.parentNode) Rev.el.remove(); if(Dlv.el && Dlv.el.parentNode) Dlv.el.remove(); if(News.el && News.el.parentNode) News.el.remove(); if(Cust.el && Cust.el.parentNode) Cust.el.remove(); GROW_MODS.forEach(function(m){ if(m.el && m.el.parentNode) m.el.remove(); }); A.innerHTML=h; Dash.mount(); Att.mount(); Dlv.mount(); News.mount(); Cust.mount(); GROW_MODS.forEach(function(m){ m.mount(); }); atrWatch(); if(ATR.lang!=="uz"){ ATR.dirty=true; atrLoad().then(atrApply); } Rev.mount(); if(!admPager(keep)) window.scrollTo(0,y); agSync();
+  var y=window.scrollY, keep=admKeep(); if(Dash.el && Dash.el.parentNode) Dash.el.remove(); if(Bk.el && Bk.el.parentNode) Bk.el.remove(); if(Att.el && Att.el.parentNode) Att.el.remove(); if(Rev.el && Rev.el.parentNode) Rev.el.remove(); if(Dlv.el && Dlv.el.parentNode) Dlv.el.remove(); if(News.el && News.el.parentNode) News.el.remove(); if(Cust.el && Cust.el.parentNode) Cust.el.remove(); GROW_MODS.forEach(function(m){ if(m.el && m.el.parentNode) m.el.remove(); }); A.innerHTML=h; Dash.mount(); Bk.mount(); Att.mount(); Dlv.mount(); News.mount(); Cust.mount(); GROW_MODS.forEach(function(m){ m.mount(); }); atrWatch(); if(ATR.lang!=="uz"){ ATR.dirty=true; atrLoad().then(atrApply); } Rev.mount(); if(!admPager(keep)) window.scrollTo(0,y); agSync();
   var lf=$("logoFile"); if(lf) lf.onchange=function(){ var f=this.files[0]; this.value=""; if(f) uploadLogo(f); };
   if(S.aiBulk && $("aiBulkBox")) renderAiBulk();
   offlineUI(); if(!Offline.last && !Offline.busy) syncMedia();
@@ -4077,10 +4096,10 @@ function renderAdmin(){
   if(S.editing) renderEditor();
 }
 /* ---------- B1+ home: today's numbers first, UNO AI in the middle of the bottom bar ---------- */
-var Dash={el:null, d:null, at:0, busy:false, t:0, all:false};
+var Dash={el:null, d:null, at:0, busy:false, t:0};
 Dash.mount=function(){
   var slot=$("dashSlot"); if(!slot) return;
-  if(!Dash.el){ Dash.el=document.createElement("section"); Dash.el.className="a-sec dash"; Dash.el.addEventListener("click",Dash.click); Dash.render(); }
+  if(!Dash.el){ Dash.el=document.createElement("section"); Dash.el.className="a-sec dash"; Dash.el.addEventListener("click",Dash.click); Dash.el.addEventListener("keydown",function(e){ if((e.key==="Enter"||e.key===" ")&&e.target.dataset&&e.target.dataset.go){ e.preventDefault(); e.target.click(); } }); Dash.render(); }
   slot.replaceWith(Dash.el); Dash.load();
   if(!Dash.t) Dash.t=setInterval(function(){ if(S.view==="admin" && document.visibilityState==="visible" && Dash.el && Dash.el.isConnected) Dash.load(); },60000);
 };
@@ -4096,24 +4115,26 @@ Dash.load=async function(force){
     q(S.sb.from("uno_calls").select("kind,created_at,accepted_at").gte("created_at",iso).limit(3000)),
     q(S.sb.from("uno_calls").select("id",{count:"exact",head:true}).gte("created_at",new Date(d0.getTime()-864e5).toISOString()).lt("created_at",new Date(Date.now()-864e5).toISOString())),
     q(S.sb.from("uno_feedback").select("stars,comment,name,created_at").order("created_at",{ascending:false}).limit(80)),
-    q(S.sb.rpc("uno_att_settings"))
+    q(S.sb.rpc("uno_att_settings")),
+    q(S.sb.from("uno_att_fines").select("id",{count:"exact",head:true}).eq("status","pending")),
+    q(S.sb.from("uno_bookings").select("id,name,at,guests,zone,occasion,note,status,created_at").gte("at",new Date().toISOString()).eq("status","new").order("at").limit(60))
   ]);
   Dash.busy=false;
-  Dash.d={bk:r[0]&&r[0].data, staff:r[1]&&r[1].data, att:r[2]&&r[2].data, calls:r[3]&&r[3].data, callsY:r[4]?r[4].count:null, fb:r[5]&&r[5].data, cfg:(r[6]&&r[6].data)||{}, d0:d0};
+  Dash.d={bk:r[0]&&r[0].data, staff:r[1]&&r[1].data, att:r[2]&&r[2].data, calls:r[3]&&r[3].data, callsY:r[4]?r[4].count:null, fb:r[5]&&r[5].data, cfg:(r[6]&&r[6].data)||{}, finesP:r[7]?r[7].count:null, newBk:(r[8]&&r[8].data)||[], d0:d0};
   Dash.render();
 };
 Dash.hm=function(t){ var d=new Date(new Date(t).getTime()+TZ_OFF); return ("0"+d.getUTCHours()).slice(-2)+":"+("0"+d.getUTCMinutes()).slice(-2); };
+Dash.ago=function(t){ var m=Math.max(0,Math.round((Date.now()-new Date(t))/60e3)); return m<60?(m||1)+" daq":m<1440?Math.round(m/60)+" soat":Math.round(m/1440)+" kun"; };
+Dash.date=function(t){ var d=new Date(new Date(t).getTime()+TZ_OFF), M=["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"]; return d.getUTCDate()+"-"+M[d.getUTCMonth()]; };
 Dash.calc=function(){
   var D=Dash.d||{}, now=Date.now(), o={};
   var bk=D.bk||[]; o.bk=bk; o.bkNew=bk.filter(function(b){ return b.status==="new"; }).length;
   o.guests=bk.reduce(function(s,b){ return s+(+b.guests||0); },0);
-  var byH={}; bk.forEach(function(b){ var h=new Date(new Date(b.at).getTime()+TZ_OFF).getUTCHours(); byH[h]=(byH[h]||0)+(+b.guests||0); });
-  o.peak=null; Object.keys(byH).forEach(function(h){ if(!o.peak||byH[h]>o.peak[1]) o.peak=[+h,byH[h]]; });
-  o.next=bk.filter(function(b){ return new Date(b.at).getTime()>=now-30*60e3; });
+  o.nextBk=bk.filter(function(b){ return new Date(b.at).getTime()>=now-15*60e3; })[0]||null;
   var wd=new Date(now+TZ_OFF).getUTCDay()||7, g=+(D.cfg&&D.cfg.grace)||0;
   var staff=D.staff||[], exp=staff.filter(function(s){ return !s.days||s.days.indexOf(wd)>=0; });
   var first={}; (D.att||[]).forEach(function(a){ if(a.kind==="in" && !first[a.staff_id]) first[a.staff_id]=a; });
-  o.exp=exp.length; o.came=exp.filter(function(s){ return first[s.id]; }).length + staff.filter(function(s){ return exp.indexOf(s)<0 && first[s.id]; }).length;
+  o.exp=exp.length; o.came=staff.filter(function(s){ return first[s.id]; }).length;
   o.late=Object.keys(first).filter(function(id){ return (+first[id].late_min||0)>g; }).length;
   var nowHM=Dash.hm(now);
   o.absent=exp.filter(function(s){ return !first[s.id] && String(s.shift_start||"10:00").slice(0,5)<=nowHM; });
@@ -4125,19 +4146,21 @@ Dash.calc=function(){
   calls.forEach(function(c){ var hh=new Date(new Date(c.created_at).getTime()+TZ_OFF).getUTCHours(); o.hours.forEach(function(x){ if(x[0]===hh) x[1]++; }); });
   var fb=D.fb||[], f30=fb.filter(function(f){ return now-new Date(f.created_at)<30*864e5; });
   o.rate=f30.length?f30.reduce(function(s,f){ return s+f.stars; },0)/f30.length:null;
-  o.low=fb.filter(function(f){ return f.stars<=3 && now-new Date(f.created_at)<864e5; }).length;
-  o.lastFb=fb[0]||null;
+  o.lowFb=fb.filter(function(f){ return f.stars<=3 && now-new Date(f.created_at)<864e5; });
+  o.lastFb=fb[0]||null; o.finesP=D.finesP||0;
   o.noImg=(S.dishes||[]).filter(function(d){ return !d.imgId; }).length;
+  /* alerts: what needs the admin now, newest problems first; each one opens its section */
+  var al=[];
+  o.lowFb.slice(0,2).forEach(function(f){ al.push({c:"red", x:"Past baho"+(f.comment?": «"+String(f.comment).slice(0,40)+(String(f.comment).length>40?"…":"")+"»":"")+" — "+f.stars+" yulduz"+(f.name?" ("+f.name+")":""), r:Dash.ago(f.created_at), go:"Fikrlar"}); });
+  if(o.absent.length) al.push({c:"red", x:o.absent.length+" xodim kelmadi: "+o.absent.slice(0,3).map(function(s){ return s.name; }).join(", ")+(o.absent.length>3?"…":""), r:"Xodimlar", go:"Davomat"});
+  if(o.finesP) al.push({c:"amber", x:o.finesP+" ta jarima admin qarorini kutmoqda", r:"Xodimlar", go:"fines"});
+  (D.newBk||[]).filter(function(b){ return /BANKET/i.test(b.note||""); }).slice(0,3).forEach(function(b){ al.push({c:"blue", x:"Banket arizasi: "+(b.guests||"?")+" kishi, "+Dash.date(b.at)+(b.name&&!/banket/i.test(b.name)?" · "+b.name:""), r:"Bron", go:"Bronlar"}); });
+  var nb=(D.newBk||[]).filter(function(b){ return !/BANKET/i.test(b.note||""); }).length;
+  if(nb) al.push({c:"blue", x:nb+" ta yangi bron tasdiqlanmagan", r:"Bron", go:"Bronlar"});
+  if(o.late) al.push({c:"amber", x:o.late+" xodim bugun kechikib keldi", r:"Xodimlar", go:"Davomat"});
+  if(o.noImg) al.push({c:"amber", x:o.noImg+" ta taomda surat yo'q", r:"Menyu", go:"Taomlar"});
+  o.alerts=al;
   return o;
-};
-Dash.tips=function(o){
-  var t=[];
-  if(o.bkNew) t.push({x:o.bkNew+" ta yangi bron hali tasdiqlanmagan — mehmonga qo'ng'iroq qilib tasdiqlang.", b:"Bronlarni ko'rish", ai:"Bugungi tasdiqlanmagan bronlarni ro'yxat qilib ber"});
-  if(o.absent.length) t.push({x:o.absent.length+" xodim smenasi boshlangan, lekin hali kelmadi: "+o.absent.slice(0,3).map(function(s){ return s.name; }).join(", ")+(o.absent.length>3?"…":"")+".", b:"Davomat", go:"Davomat"});
-  if(o.low) t.push({x:"Oxirgi 24 soatda "+o.low+" ta past baho (1–3 ⭐) keldi.", b:"Fikrlarni o'qish", go:"Fikrlar"});
-  if(o.peak && o.peak[1]>=10) t.push({x:"Eng band soat — "+("0"+o.peak[0]).slice(-2)+":00: bron bo'yicha "+o.peak[1]+" mehmon kutilmoqda.", b:"UNO AI bilan reja", ai:"Bugun "+("0"+o.peak[0]).slice(-2)+":00 atrofida "+o.peak[1]+" mehmon kutilmoqda. Smenadagi xodimlar yetadimi? Qisqa reja ber"});
-  if(o.noImg) t.push({x:o.noImg+" ta taomda surat yo'q — menyuda bo'sh ko'rinadi.", b:"Taomlar", go:"Taomlar"});
-  return t;
 };
 Dash.render=function(){
   if(!Dash.el) return;
@@ -4145,45 +4168,87 @@ Dash.render=function(){
   var MON=["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"], WD=["yakshanba","dushanba","seshanba","chorshanba","payshanba","juma","shanba"];
   var dstr=WD[now.getUTCDay()]+" · "+now.getUTCDate()+" "+MON[now.getUTCMonth()]+" · "+Dash.hm(Date.now());
   function n(v){ return L||v===null||v===undefined?"—":v; }
+  function go(sec,lab){ return ' role="button" tabindex="0" data-go="'+sec+'" aria-label="'+esc(lab||sec)+'"'; }
   var cap=350, pct=Math.min(100,Math.round(o.guests/cap*100));
   var dif=(o.callsY&&o.calls!=null)?Math.round((o.calls-o.callsY)/o.callsY*100):null;
   var kpi=[
-    ["BRONLAR", n(o.bk.length), o.bkNew?o.bkNew+" tasi yangi":(L?"":"hammasi tasdiqlangan"), o.bkNew?"warn":"ok"],
-    ["EKIPAJ", L?"—":o.came+"/"+o.exp, L?"":(o.late?o.late+" kishi kechikdi":(o.absent.length?o.absent.length+" kishi kelmadi":"hammasi joyida")), (o.late||o.absent.length)?"warn":"ok"],
-    ["CHAQIRUV", n(o.calls), dif===null?(o.resp!==null?"javob ~"+Math.round(o.resp)+" daq":""):("kechagidan "+(dif>=0?"+":"")+dif+"%"), dif!==null&&dif>30?"warn":"ok"],
-    ["BAHO", o.rate===null?"—":o.rate.toFixed(1), o.low?o.low+" ta past baho":(o.rate===null?"hali baho yo'q":"30 kun o'rtachasi"), o.low?"bad":"ok"]
+    ["BRONLAR", n(o.bk.length), o.bkNew?o.bkNew+" tasi yangi":(L?"":"hammasi tasdiqlangan"), o.bkNew?"warn":"ok", "Bronlar"],
+    ["EKIPAJ", L?"—":o.came+"/"+o.exp, L?"":(o.late?o.late+" kishi kechikdi":(o.absent.length?o.absent.length+" kishi kelmadi":"hammasi joyida")), (o.late||o.absent.length)?"warn":"ok", "Davomat"],
+    ["CHAQIRUV", n(o.calls), dif===null?(o.resp!==null?"javob ~"+Math.round(o.resp)+" daq":""):("kechagidan "+(dif>=0?"+":"")+dif+"%"), dif!==null&&dif>30?"warn":"ok", "Stollar va QR"],
+    ["BAHO", o.rate===null?"—":o.rate.toFixed(1), o.lowFb.length?o.lowFb.length+" ta past baho":(o.rate===null?"hali baho yo'q":"30 kun o'rtachasi"), o.lowFb.length?"bad":"ok", "Fikrlar"]
   ];
-  var tips=L?[]:Dash.tips(o), ai=S.aiOn===true;
   var h='<h2 class="sr">Bosh sahifa</h2>'+
     '<div class="ds-head"><span class="ds-emb">'+DS_PLANE+'</span><div class="ds-hi"><small>'+esc(dstr.toUpperCase())+'</small><b>Xush kelibsiz, kapitan</b></div><button class="ds-ref" data-ds="ref" aria-label="Yangilash">↻</button></div>'+
     '<div class="ds-pass"><div class="ds-pass-h"><div><small>BOARDING PASS · BUGUN</small><b>Smena holati</b></div><span class="ds-live">● JONLI</span></div>'+
-      '<div class="ds-kpi">'+kpi.map(function(x){ return '<div><small>'+x[0]+'</small><b class="'+(x[0]==="BRONLAR"?"g":"")+'">'+esc(String(x[1]))+'</b><em class="'+x[3]+'">'+esc(x[2])+'</em></div>'; }).join("")+'</div>'+
-      '<i class="ds-cut"></i><div class="ds-load"><div><span>Zal bandligi (bugungi bronlar)</span><b>'+(L?'—':o.guests+' / '+cap+' · '+pct+'%')+'</b></div><span class="ds-bar"><i style="width:'+(L?0:pct)+'%"></i></span></div></div>';
-  if(tips.length) h+='<div class="ds-ai"><span class="ds-ai-ic">'+DS_SPARK+'</span><div class="ds-ai-b"><small>UNO AI KUZATDI</small>'+tips.slice(0,3).map(function(t,i){ return '<div class="ds-tip"><p>'+esc(t.x)+'</p><button class="btn sm'+(i?'':' gold')+'" data-ds="tip" data-i="'+i+'">'+esc(t.ai&&!ai?"Ko'rish":t.b)+'</button></div>'; }).join("")+'</div></div>';
-  else if(!L) h+='<div class="ds-ai ok"><span class="ds-ai-ic">'+DS_SPARK+'</span><div class="ds-ai-b"><small>UNO AI KUZATDI</small><p>Hammasi joyida, kapitan. Parvoz rejadagidek ✈️</p></div></div>';
-  h+='<div class="ds-quick">'+[["new","+","Taom"],["Afisha","★","Afisha"],["Davomat","✓","Davomat"],["fines","!","Jarima"]].map(function(q){ return '<button type="button" '+(q[0]==="new"?'data-a="new"':'data-ds="go" data-v="'+q[0]+'"')+'><span>'+q[1]+'</span>'+q[2]+'</button>'; }).join("")+'</div>';
-  var list=Dash.all?o.bk:o.next.slice(0,5);
-  h+='<div class="ds-sh"><span>JADVAL · '+(Dash.all?'BUGUNGI BARCHA BRONLAR':'KELAYOTGANLAR')+'</span>'+(o.bk.length>list.length||Dash.all?'<button data-ds="all">'+(Dash.all?'Yopish':'Hammasi ('+o.bk.length+') →')+'</button>':'')+'</div>'+
-    '<div class="ds-board">'+(L?'<p class="ds-empty">Yuklanmoqda…</p>':!list.length?'<p class="ds-empty">'+(D.bk?'Bugun boshqa bron yo\'q.':'Bronlarni o\'qib bo\'lmadi (bookings.sql).')+'</p>':list.map(function(b){
-      var st=b.status==="confirmed"?["TASDIQLANDI","ok"]:["YANGI","new"], txt=(b.occasion||"")+" "+(b.note||"")+" "+(b.zone||"");
-      if(/BANKET/i.test(txt)) st=["BANKET","vip"]; else if(/VIP|tug.ilgan/i.test(txt)) st=["VIP","vip"];
-      if(new Date(b.at)<=Date.now() && b.status!=="confirmed") st=["VAQTI KELDI","warn"];
-      return '<div class="ds-row"><b>'+Dash.hm(b.at)+'</b><span><i>'+esc(b.name||"Mehmon")+'</i><small>'+esc((b.guests||"?")+" kishi"+(b.zone?" · "+b.zone:"")+(b.occasion&&b.occasion!=="Oddiy tashrif"?" · "+b.occasion:""))+'</small></span><em class="'+st[1]+'">'+st[0]+'</em></div>'; }).join(""))+'</div>';
-  h+='<div class="ds-sh"><span>EKIPAJ · '+(L?'—':o.came)+' ISHDA</span><button data-ds="go" data-v="Davomat">Davomat →</button></div>'+
-    '<div class="ds-card"><div class="ds-crew">'+(L?'':o.crew.slice(0,9).map(function(c){ var p=String(c.name||"?").trim().split(/\s+/); return '<span class="'+c.st+'" title="'+esc(c.name)+'">'+esc((p[0][0]||"")+(p[1]?p[1][0]:"")).toUpperCase()+'</span>'; }).join("")+(o.crew.length>9?'<span class="more">+'+(o.crew.length-9)+'</span>':''))+'</div>'+
-    '<div class="ds-leg"><span class="ok">● '+(L?0:o.came-o.late)+' vaqtida</span><span class="late">● '+(L?0:o.late)+' kechikdi</span><span class="no">● '+(L?0:o.absent.length)+' kelmadi</span></div></div>';
+      '<div class="ds-kpi">'+kpi.map(function(x){ return '<div class="ds-tap"'+go(x[4],x[0]+": "+x[1])+'><small>'+x[0]+'</small><b class="'+(x[0]==="BRONLAR"?"g":"")+'">'+esc(String(x[1]))+'</b><em class="'+x[3]+'">'+esc(x[2])+'</em></div>'; }).join("")+'</div>'+
+      '<i class="ds-cut"></i><div class="ds-load ds-tap"'+go("Bronlar","Zal bandligi")+'><div><span>Zal bandligi (bugungi bronlar)</span><b>'+(L?'—':o.guests+' / '+cap+' · '+pct+'%')+'</b></div><span class="ds-bar"><i style="width:'+(L?0:pct)+'%"></i></span></div></div>';
+  /* today's bookings */
+  var nx=o.nextBk;
+  h+='<div class="ds-bk ds-tap"'+go("Bronlar","Bugungi bronlar")+'><div><small>Bugungi bronlar</small><b>'+n(o.bk.length)+'</b><span>'+(L?'':nx?'Keyingisi '+Dash.hm(nx.at)+' · '+(nx.guests||"?")+' kishi'+(nx.name?' · '+esc(nx.name):''):(o.bk.length?'Bugungi bronlar tugadi':'Bugun bron yo\'q'))+'</span></div><span class="ds-bk-go">Ko\'rish</span></div>';
+  /* alerts */
+  if(L) h+='<div class="ds-alerts"><p class="ds-empty">Yuklanmoqda…</p></div>';
+  else h+='<div class="ds-alerts">'+(o.alerts.length?o.alerts.slice(0,6).map(function(a){ return '<div class="ds-al ds-tap"'+go(a.go,a.x)+'><i class="'+a.c+'"></i><b>'+esc(a.x)+'</b><span>'+esc(a.r)+'</span></div>'; }).join(""):'<div class="ds-al ok"><i class="green"></i><b>Hammasi joyida, kapitan. Parvoz rejadagidek ✈️</b><span></span></div>')+'</div>';
+  /* UNO AI */
+  h+='<div class="ds-askai ds-tap" data-go="ai" role="button" tabindex="0" aria-label="UNO AI"><span class="ds-ai-ic">'+DS_SPARK+'</span><div><b>UNO AI\'dan so\'rang</b><small>OVOZ YOKI MATN BILAN BUYRUQ BERING</small></div><span class="ds-bk-go">Ochish</span></div>'+
+    '<div class="ds-chips">'+["Bugungi hisobot","Kim kechikdi?","Taom qo'sh","Narxni o'zgartir"].map(function(c){ return '<button type="button" data-ds="ask" data-v="'+esc(c)+'">'+esc(c)+'</button>'; }).join("")+'</div>';
+  h+='<div class="ds-quick">'+[["new","+","Taom"],["Afisha","★","Afisha"],["Davomat","✓","Davomat"],["fines","!","Jarima"]].map(function(q){ return '<button type="button" '+(q[0]==="new"?'data-a="new"':'data-go="'+q[0]+'"')+'><span>'+q[1]+'</span>'+q[2]+'</button>'; }).join("")+'</div>';
+  h+='<div class="ds-card ds-tap"'+go("Davomat","Ekipaj")+'><div class="ds-ct"><b>Ekipaj · '+(L?'—':o.came)+' ishda</b><span>Davomat →</span></div><div class="ds-crew">'+(L?'':o.crew.slice(0,9).map(function(c){ var p=String(c.name||"?").trim().split(/\s+/); return '<span class="'+c.st+'" title="'+esc(c.name)+'">'+esc((p[0][0]||"")+(p[1]?p[1][0]:"")).toUpperCase()+'</span>'; }).join("")+(o.crew.length>9?'<span class="more">+'+(o.crew.length-9)+'</span>':''))+'</div>'+
+    '<div class="ds-leg"><span class="ok">● '+(L?0:Math.max(0,o.came-o.late))+' vaqtida</span><span class="late">● '+(L?0:o.late)+' kechikdi</span><span class="no">● '+(L?0:o.absent.length)+' kelmadi</span></div></div>';
   var mx=Math.max.apply(null,o.hours.map(function(x){ return x[1]; }).concat([1]));
-  h+='<div class="ds-card"><div class="ds-ct"><b>Ofitsiant chaqiruvlari</b><span>'+(o.resp!==null?'o\'rtacha javob '+Math.max(1,Math.round(o.resp))+' daq':'bugun')+'</span></div><div class="ds-bars">'+o.hours.map(function(x){ return '<div><i style="height:'+Math.max(4,Math.round(x[1]/mx*100))+'%" class="'+(x[1]&&x[1]===mx?'pk':'')+'" title="'+x[0]+':00 — '+x[1]+'"></i><small>'+x[0]+'</small></div>'; }).join("")+'</div></div>';
-  if(o.lastFb) h+='<div class="ds-card ds-fb"><div class="ds-ct"><b>Oxirgi fikr</b><span class="'+(o.lastFb.stars<=3?'bad':'')+'">'+'★'.repeat(o.lastFb.stars)+'<i>'+'★'.repeat(5-o.lastFb.stars)+'</i></span></div><p>'+(o.lastFb.comment?'«'+esc(String(o.lastFb.comment).slice(0,160))+'»':'Izohsiz')+' — '+esc(o.lastFb.name||"Mehmon")+'</p><button data-ds="go" data-v="Fikrlar">Barcha fikrlar →</button></div>';
+  h+='<div class="ds-card ds-tap"'+go("Stollar va QR","Ofitsiant chaqiruvlari")+'><div class="ds-ct"><b>Ofitsiant chaqiruvlari</b><span>'+(o.resp!==null?'o\'rtacha javob '+Math.max(1,Math.round(o.resp))+' daq':'bugun')+'</span></div><div class="ds-bars">'+o.hours.map(function(x){ return '<div><i style="height:'+Math.max(4,Math.round(x[1]/mx*100))+'%" class="'+(x[1]&&x[1]===mx?'pk':'')+'" title="'+x[0]+':00 — '+x[1]+'"></i><small>'+x[0]+'</small></div>'; }).join("")+'</div></div>';
+  if(o.lastFb) h+='<div class="ds-card ds-fb ds-tap"'+go("Fikrlar","Oxirgi fikr")+'><div class="ds-ct"><b>Oxirgi fikr</b><span class="'+(o.lastFb.stars<=3?'bad':'')+'">'+'★'.repeat(o.lastFb.stars)+'<i>'+'★'.repeat(5-o.lastFb.stars)+'</i></span></div><p>'+(o.lastFb.comment?'«'+esc(String(o.lastFb.comment).slice(0,160))+'»':'Izohsiz')+' — '+esc(o.lastFb.name||"Mehmon")+'</p></div>';
   Dash.el.innerHTML=h;
 };
-Dash.tipsNow=[];
 Dash.click=function(e){
-  var b=e.target.closest("[data-ds]"); if(!b) return; var a=b.dataset.ds;
-  if(a==="ref"){ Dash.load(true); return; }
-  if(a==="all"){ Dash.all=!Dash.all; Dash.render(); return; }
-  if(a==="go"){ if(b.dataset.v==="fines"){ Att.tab="fines"; admGo("Davomat"); if(Att.el) Att.render(); } else admGo(b.dataset.v); return; }
-  if(a==="tip"){ var t=Dash.tips(Dash.calc())[+b.dataset.i]; if(!t) return; if(t.ai && S.aiOn===true) agAsk(t.ai); else if(t.go) admGo(t.go); else admGo("Statistika"); }
+  var b=e.target.closest("[data-ds],[data-go]"); if(!b||!Dash.el.contains(b)) return;
+  if(b.dataset.ds==="ref"){ Dash.load(true); return; }
+  if(b.dataset.ds==="ask"){ if(S.aiOn===true) agAsk(b.dataset.v); else admGo("AI"); return; }
+  var g=b.dataset.go; if(!g) return;
+  try{ SFX.tick(); }catch(_){}
+  if(g==="ai"){ if(S.aiOn===true) agShow(true); else admGo("AI"); return; }
+  if(g==="fines"){ Att.tab="fines"; admGo("Davomat"); if(Att.el) Att.render(); return; }
+  admGo(g);
+};
+/* ---------- Bronlar: today's and upcoming bookings, confirm / cancel ---------- */
+var Bk={el:null, rows:null, err:"", tab:"today", ask:null, msg:""};
+Bk.mount=function(){ var slot=$("bkSlot"); if(!slot) return; if(!Bk.el){ Bk.el=document.createElement("section"); Bk.el.className="a-sec"; Bk.el.addEventListener("click",Bk.click); Bk.render(); } slot.replaceWith(Bk.el); Bk.load(); };
+Bk.load=async function(){
+  if(!S.sb) return; var d0=attDayStart(attDay(Date.now()));
+  var r=await S.sb.from("uno_bookings").select("*").gte("at",new Date(d0.getTime()-7*864e5).toISOString()).lte("at",new Date(Date.now()+120*864e5).toISOString()).order("at").limit(1000);
+  if(r.error){ Bk.err=r.error.message||"x"; Bk.rows=[]; } else { Bk.err=""; Bk.rows=r.data||[]; }
+  Bk.render();
+};
+Bk.render=function(){
+  if(!Bk.el) return;
+  var d0=attDayStart(attDay(Date.now())).getTime(), d1=d0+30*3600e3, rows=Bk.rows;
+  var tabs=[["today","Bugun"],["next","Kelgusi"],["new","Tasdiqlanmagan"],["banket","Banket"],["past","O'tgan 7 kun"]];
+  var h='<h2>Bronlar</h2><p class="help">Ilova, sayt va Telegram\'dan kelgan bronlar. Mehmonga qo\'ng\'iroq qilib tasdiqlang yoki bekor qiling. Banket arizalari ham shu yerda.</p>';
+  if(Bk.err) return Bk.el.innerHTML=h+'<div class="msg err">Bronlarni o\'qib bo\'lmadi: '+esc(Bk.err)+'</div>';
+  if(!rows){ Bk.el.innerHTML=h+'<div class="msg">Yuklanmoqda…</div>'; return; }
+  var f={today:function(b){ var t=new Date(b.at).getTime(); return t>=d0&&t<d1&&b.status!=="cancelled"; }, next:function(b){ return new Date(b.at).getTime()>=d1&&b.status!=="cancelled"; },
+    new:function(b){ return b.status==="new"&&new Date(b.at).getTime()>=Date.now()-3*3600e3; }, banket:function(b){ return /BANKET/i.test(b.note||"")&&new Date(b.at).getTime()>=d0; }, past:function(b){ return new Date(b.at).getTime()<d0; }};
+  h+='<div class="a-row" style="gap:8px;margin-bottom:12px;flex-wrap:wrap">'+tabs.map(function(t){ var c=rows.filter(f[t[0]]).length; return '<button class="btn sm'+(Bk.tab===t[0]?' gold':'')+'" data-bk="tab" data-v="'+t[0]+'">'+t[1]+' ('+c+')</button>'; }).join("")+'<button class="btn sm" data-bk="ref">↻</button></div>';
+  if(Bk.msg) h+='<div class="msg ok">'+esc(Bk.msg)+'</div>';
+  var list=rows.filter(f[Bk.tab]); if(Bk.tab==="past") list=list.slice().reverse();
+  if(!list.length) h+='<div class="msg">Bu yerda bron yo\'q.</div>';
+  var lastD="";
+  list.forEach(function(b){
+    var dk=Dash.date(b.at); if(dk!==lastD && Bk.tab!=="today"){ h+='<h3 style="font-size:14px;margin:14px 0 6px;color:var(--gold2)">'+esc(dk)+'</h3>'; lastD=dk; }
+    var st=b.status==="confirmed"?'<span class="tag ok">Tasdiqlangan</span>':b.status==="cancelled"?'<span class="tag">Bekor qilingan</span>':'<span class="tag" style="color:#9CC2FF">Yangi</span>';
+    h+='<div class="drow" style="align-items:flex-start;flex-wrap:wrap;gap:10px"><b style="font:700 17px ui-monospace,Menlo,monospace;color:var(--gold2);min-width:54px">'+Dash.hm(b.at)+'</b><div class="mid"><b>'+esc(b.name||"Mehmon")+' · '+(b.guests||"?")+' kishi</b><small>'+esc([b.zone,b.occasion].filter(Boolean).join(" · "))+(b.phone?' · <a href="tel:'+esc(b.phone)+'" style="color:var(--gold)">'+esc(b.phone)+'</a>':'')+'</small>'+(b.note?'<small style="display:block;white-space:pre-wrap;margin-top:4px">'+esc(String(b.note).slice(0,400))+'</small>':'')+'<div class="tags">'+st+(b.source?'<span class="tag">'+esc(String(b.source).slice(0,40))+'</span>':'')+'</div></div>'+
+      '<div class="acts">'+(b.phone?'<a class="btn sm" href="tel:'+esc(b.phone)+'">📞</a>':'')+(b.status!=="confirmed"&&b.status!=="cancelled"?'<button class="btn sm gold" data-bk="ok" data-id="'+b.id+'">Tasdiqlash</button>':'')+(b.status!=="cancelled"?'<button class="btn sm danger" data-bk="no" data-id="'+b.id+'">'+(Bk.ask===b.id?'Tasdiqlang':'Bekor')+'</button>':'<button class="btn sm" data-bk="back" data-id="'+b.id+'">Qaytarish</button>')+'</div></div>';
+  });
+  Bk.el.innerHTML=h;
+};
+Bk.click=async function(e){
+  var b=e.target.closest("[data-bk]"); if(!b) return; var a=b.dataset.bk, id=+b.dataset.id; Bk.msg="";
+  if(a==="tab"){ Bk.tab=b.dataset.v; Bk.ask=null; Bk.render(); return; }
+  if(a==="ref"){ Bk.rows=null; Bk.render(); Bk.load(); return; }
+  if(a==="no"&&Bk.ask!==id){ Bk.ask=id; Bk.render(); return; }
+  var st=a==="ok"?"confirmed":a==="no"?"cancelled":"new"; Bk.ask=null; b.disabled=true;
+  var r=await S.sb.from("uno_bookings").update({status:st}).eq("id",id);
+  if(r.error){ Bk.err=r.error.message; } else { (Bk.rows||[]).forEach(function(x){ if(x.id===id) x.status=st; }); Bk.msg=st==="confirmed"?"Bron tasdiqlandi.":st==="cancelled"?"Bron bekor qilindi.":"Bron qaytarildi."; Dash.at=0; }
+  Bk.render();
 };
 var DS_PLANE='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
 var DS_SPARK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 5.4L19 9l-5.2 1.6L12 16l-1.8-5.4L5 9l5.2-1.6zM19 14l.9 2.6L22.5 17l-2.6.9L19 20.5l-.9-2.6L15.5 17l2.6-.4z"/></svg>';
@@ -4215,7 +4280,7 @@ function admNavMark(lab){
   A.classList.toggle("on-home", lab==="Bosh");
 }
 /* ---------- admin sections as swipeable cards ---------- */
-var ADM_PAGES=[["Bosh",/^Bosh sahifa/],["Taomlar",/^Taomlar/],["Video",/Videolarni darhol/],["Kategoriyalar",/^Kategoriyalar/],["AI",/intellekt/i],["Davomat",/davomati/i],["Yetkazish",/^Yetkazib berish/],["Yangiliklar",/^Yangiliklar/],["Afisha",/^Afisha/],["Zallar",/^Zallar/],["Bonus",/^Bonus/],["Tug'ilgan kun",/^Tug.ilgan kunlar/],["Fikrlar",/^Mehmon fikrlari/],["Statistika",/^Statistika/],["Sertifikat",/^Sovg.a sertifikat/],["Mijozlar",/^Mijozlar/],["Baholar",/^Baholar/],["Stollar va QR",/^Stollar/],["Telegram",/^Telegram/],["Mini App",/^Mini App/],["Restoran",/^Restoran/],["Oflayn",/^Oflayn/],["Planshet",/^Planshet/],["Parol",/^Parol/]];
+var ADM_PAGES=[["Bosh",/^Bosh sahifa/],["Bronlar",/^Bronlar/],["Taomlar",/^Taomlar/],["Video",/Videolarni darhol/],["Kategoriyalar",/^Kategoriyalar/],["AI",/intellekt/i],["Davomat",/davomati/i],["Yetkazish",/^Yetkazib berish/],["Yangiliklar",/^Yangiliklar/],["Afisha",/^Afisha/],["Zallar",/^Zallar/],["Bonus",/^Bonus/],["Tug'ilgan kun",/^Tug.ilgan kunlar/],["Fikrlar",/^Mehmon fikrlari/],["Statistika",/^Statistika/],["Sertifikat",/^Sovg.a sertifikat/],["Mijozlar",/^Mijozlar/],["Baholar",/^Baholar/],["Stollar va QR",/^Stollar/],["Telegram",/^Telegram/],["Mini App",/^Mini App/],["Restoran",/^Restoran/],["Oflayn",/^Oflayn/],["Planshet",/^Planshet/],["Parol",/^Parol/]];
 function admKeep(){
   var pg=A.querySelector(".adm-pager"); if(!pg) return null;
   var tops={}; pg.querySelectorAll(".adm-page").forEach(function(p){ tops[p.dataset.k]=p.scrollTop; });
@@ -6433,7 +6498,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v172";
+var APP_V="uno-v173";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
