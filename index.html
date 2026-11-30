@@ -4754,8 +4754,18 @@ function makeGemini(){
     if(keyCache) return keyCache;
     if(!S.sb) throw {code:"no_key"};
     var r=await S.sb.rpc("uno_get_ai_key");
-    if(r.error) throw {code: /uno_get_ai_key|function/.test(r.error.message||"")?"no_sql":"no_key"};
-    if(!r.data) throw {code:"no_key"};
+    /* an expired admin login used to show up as "no key": refresh the login once and ask again */
+    if(r.error && !/uno_get_ai_key|Could not find the function/.test(r.error.message||"")){
+      try{ await S.sb.auth.refreshSession(); }catch(_){}
+      r=await S.sb.rpc("uno_get_ai_key");
+    }
+    if(r.error){
+      var em=String(r.error.message||"");
+      if(/uno_get_ai_key|Could not find the function/.test(em)) throw {code:"no_sql"};
+      if(/not_admin|JWT|jwt|expired|42501|permission/i.test(em+" "+(r.error.code||""))) throw {code:"session"};
+      throw {code:"network", msg:em.slice(0,120)};
+    }
+    if(!r.data){ S.aiOn=false; throw {code:"no_key"}; }
     keyCache=String(r.data); return keyCache;
   }
   async function pickModel(k, skip){
@@ -4916,6 +4926,7 @@ function aiErr(e){
   if(c==="image_rejected") return "AI so'rovni qabul qilmadi"+(e.msg?": "+String(e.msg).slice(0,200):". Boshqa surat yuklab ko'ring.");
   if(c==="no_key") return "AI kaliti kiritilmagan. Admin panel → \"Sun'iy intellekt (AI)\" bo'limida Gemini kalitini kiriting.";
   if(c==="no_sql") return "Avval ai.sql faylini Supabase SQL Editor'da ishga tushiring.";
+  if(c==="session") return "Admin sessiyasi tugagan. Admin paneldan chiqib, qayta kiring — AI shundan keyin ishlaydi.";
   if(c==="bad_key") return "Gemini kaliti qabul qilinmadi"+(e.msg?": "+String(e.msg).slice(0,200):". Kalitni tekshiring.");
   if(c==="region") return "Google bu hududda Gemini API'ni cheklagan."+(e.msg?" ("+e.msg+")":"");
   if(c==="network") return "AI xizmatiga ulanib bo'lmadi"+(e.msg?": "+e.msg:"")+". Qayta urinib ko'ring.";
@@ -5043,7 +5054,7 @@ async function aiAllPhotos(){
       await S.db.doc("dishes/"+d.id).update(patch); ok++;
     }catch(e){
       fail++; lastErr=aiErr(e);
-      if(e&&(e.code==="bad_key"||e.code==="no_key"||e.code==="no_sql")) break;
+      if(e&&(e.code==="bad_key"||e.code==="no_key"||e.code==="no_sql"||e.code==="session")) break;
       if(e&&e.code==="rate_limited"){ await new Promise(function(r){ setTimeout(r,30000); }); i--; fail--; continue; }
     }
     await new Promise(function(r){ setTimeout(r,4500); });   /* stay inside the free-tier rate limit */
@@ -6741,7 +6752,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v177";
+var APP_V="uno-v178";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
