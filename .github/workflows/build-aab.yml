@@ -36,9 +36,8 @@ jobs:
         env:
           # versionCode = 2000 + VERSION. 500 + run keeps every Play build above the
           # old WebView AABs (1000+) and the sideloaded native APKs (2000 + build-native run).
-          VERSION: ${{ 500 + github.run_number }}
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-        run: gradle --no-daemon -q bundleRelease
+        run: VERSION=$((500 + GITHUB_RUN_NUMBER)) gradle --no-daemon -q bundleRelease
 
       - name: Check
         run: |
