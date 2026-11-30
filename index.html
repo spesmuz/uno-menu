@@ -472,6 +472,68 @@ html.and .rot{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(
 .adm-dots{display:flex;justify-content:center;gap:6px;padding:4px 0 8px;flex:none}
 .adm-dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.22);transition:width .25s,background .25s}
 .adm-dots i.on{width:18px;background:var(--gold)}
+/* ---- B1+ admin home & bottom bar ---- */
+#adminView.navd .adm-dots{display:none}
+#adminView.navd .adm-page{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+html.ag-fab #adminView.navd .adm-page{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+.adm-nav{position:fixed;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));bottom:calc(var(--appB,0px) + max(12px,env(safe-area-inset-bottom)));z-index:880;height:68px;border-radius:26px;background:rgba(12,16,30,.94);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 40px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:space-around;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.adm-nav button{border:0;background:none;color:#9AA6C2;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:58px;min-height:52px;justify-content:center;font-weight:700;font-size:11px;line-height:1;font-family:inherit;cursor:pointer}
+.adm-nav button svg{width:22px;height:22px}
+.adm-nav button.on{color:var(--gold2,#FFD27A)}
+.adm-nav .adm-nav-ai{width:66px;height:66px;min-width:66px;margin-top:-34px;border-radius:33px;color:#1A1306;background:radial-gradient(circle at 35% 30%,#FFF0B8,var(--gold2,#FFC94D) 55%,var(--gold,#E89B1E));box-shadow:0 0 0 6px rgba(255,201,77,.16),0 10px 28px rgba(255,180,40,.45);font-weight:800}
+.adm-nav .adm-nav-ai svg{width:24px;height:24px}
+.adm-more{position:fixed;inset:0;z-index:885;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.adm-more[hidden]{display:none}
+.adm-more-in{width:min(560px,100%);max-height:75vh;overflow:auto;background:#0E1426;border:1px solid rgba(255,255,255,.12);border-radius:24px 24px 0 0;padding:16px 16px calc(var(--appB,0px) + 100px + env(safe-area-inset-bottom))}
+.adm-more-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.adm-more-h b{font-size:17px}
+.adm-more-h button{width:40px;height:40px;border-radius:20px;border:0;background:rgba(255,255,255,.08);color:inherit;font-size:16px}
+.adm-more-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.adm-more-g button{min-height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:var(--text);font-weight:700;font-size:13px;font-family:inherit;padding:6px}
+#adminView .a-sec.dash{background:radial-gradient(120% 30% at 85% 0%,rgba(40,70,160,.35),transparent 60%);border:0;padding:4px 2px 0;display:flex;flex-direction:column;gap:14px;max-width:720px;margin:0 auto;width:100%;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.dash small{font:700 10px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.13em;color:var(--muted)}
+.ds-head{display:flex;align-items:center;gap:10px}
+.ds-emb{width:42px;height:42px;border-radius:13px;flex:none;background:linear-gradient(180deg,#FFE08A,var(--gold2,#FFC94D));color:#1A1306;display:flex;align-items:center;justify-content:center}.ds-emb svg{width:22px;height:22px}
+.ds-hi{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.ds-hi small{color:var(--gold2,#FFD27A)}.ds-hi b{font-size:20px;font-weight:800}
+.ds-ref{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);font-size:18px;cursor:pointer}
+.ds-pass{border-radius:22px;background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.15);overflow:hidden}
+.ds-pass-h{padding:14px 16px 12px;display:flex;justify-content:space-between;align-items:center}.ds-pass-h div{display:flex;flex-direction:column;gap:3px}.ds-pass-h b{font-size:18px;font-weight:800}
+.ds-live{font:700 11px ui-monospace,Menlo,monospace;color:#8FE3B4;padding:5px 10px;border-radius:999px;background:rgba(63,191,127,.14);border:1px solid rgba(63,191,127,.35)}
+.ds-kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.08);border-top:1px solid rgba(255,255,255,.08)}
+@media(min-width:640px){.ds-kpi{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ds-kpi>div{background:rgba(10,16,34,.92);padding:12px 16px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.ds-kpi b{font:700 26px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text)}.ds-kpi b.g{color:var(--gold2,#FFC94D)}
+.ds-kpi em{font-style:normal;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash .ok{color:#8FE3B4}.dash .warn{color:#FFB08A}.dash .bad{color:#FF8A80}
+.ds-cut{display:block;border-top:2px dashed rgba(255,255,255,.2);margin:0 18px}
+.ds-load{padding:12px 16px 14px;display:flex;flex-direction:column;gap:7px}.ds-load>div{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}.ds-load b{font:700 12px ui-monospace,Menlo,monospace;color:var(--gold2,#FFC94D)}
+.ds-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.1);display:flex}.ds-bar i{border-radius:4px;background:linear-gradient(90deg,var(--gold2,#FFC94D),#FFE08A);transition:width .6s}
+.ds-ai{border-radius:20px;padding:14px;background:linear-gradient(135deg,rgba(255,201,77,.15),rgba(255,201,77,.04));border:1px solid rgba(255,201,77,.4);display:flex;gap:12px}
+.ds-ai.ok{border-color:rgba(63,191,127,.35);background:linear-gradient(135deg,rgba(63,191,127,.12),rgba(63,191,127,.03))}
+.ds-ai-ic{width:36px;height:36px;border-radius:12px;flex:none;background:var(--gold2,#FFC94D);color:#1A1306;display:flex;align-items:center;justify-content:center}.ds-ai-ic svg{width:18px;height:18px}
+.ds-ai-b{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}.ds-ai-b small{color:var(--gold2,#FFD27A)}
+.ds-ai-b p{margin:0;font-size:14px;line-height:1.45;font-weight:600;color:var(--text)}
+.ds-tip{display:flex;flex-direction:column;gap:7px;align-items:flex-start}.ds-tip+.ds-tip{padding-top:10px;border-top:1px solid rgba(255,255,255,.08)}
+.ds-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ds-quick button{border:0;background:none;color:var(--text);display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:700;font-size:12px;font-family:inherit;cursor:pointer}
+.ds-quick span{width:58px;height:58px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:var(--gold2,#FFC94D);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800}
+.ds-sh{display:flex;justify-content:space-between;align-items:center;margin-top:2px}.ds-sh span{font:700 11px ui-monospace,Menlo,monospace;letter-spacing:.13em;color:var(--muted)}
+.ds-sh button,.ds-fb button{border:0;background:none;color:var(--gold2,#FFD27A);font-weight:700;font-size:12px;font-family:inherit;cursor:pointer;padding:8px 0;min-height:36px}
+.ds-board{border-radius:20px;background:rgba(8,14,32,.85);border:1px solid rgba(255,255,255,.1);padding:2px 0}
+.ds-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 14px}.ds-row+.ds-row{border-top:1px solid rgba(255,255,255,.07)}
+.ds-row>b{font:700 15px ui-monospace,Menlo,monospace;color:var(--gold2,#FFC94D)}
+.ds-row>span{display:flex;flex-direction:column;min-width:0}.ds-row i{font-style:normal;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-row>span small{font-weight:500;font-size:11px;line-height:1.3;font-family:inherit;letter-spacing:0;color:var(--muted)}
+.ds-row em{font:700 10px ui-monospace,Menlo,monospace;font-style:normal;padding:5px 7px;border-radius:6px;white-space:nowrap}
+.ds-row em.ok{background:rgba(63,191,127,.16)}.ds-row em.new{color:#9CC2FF;background:rgba(156,194,255,.16)}.ds-row em.vip{color:var(--gold2,#FFC94D);background:rgba(255,201,77,.2)}.ds-row em.warn{background:rgba(255,176,138,.16)}
+.ds-empty{margin:0;padding:16px;color:var(--muted);font-size:13px}
+.ds-card{border-radius:20px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);padding:14px;display:flex;flex-direction:column;gap:10px}
+.ds-crew{display:flex;flex-wrap:wrap;gap:6px}.ds-crew span{width:38px;height:38px;border-radius:19px;background:#1E2A4C;border:2px solid #6F84B8;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#C9D4EE}
+.ds-crew span.ok{border-color:#8FE3B4}.ds-crew span.late{border-color:#FFB08A}.ds-crew span.no{border-color:#FF8A80}.ds-crew span.wait{border-color:rgba(255,255,255,.2);opacity:.7}.ds-crew span.more{background:rgba(255,255,255,.1);border-color:transparent}
+.ds-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}.ds-leg .late{color:#FFB08A}.ds-leg .no{color:#FF8A80}
+.ds-ct{display:flex;justify-content:space-between;align-items:center;gap:8px}.ds-ct b{font-size:14px;font-weight:800}.ds-ct span{font:700 12px ui-monospace,Menlo,monospace;color:var(--muted)}.ds-ct span i{font-style:normal;opacity:.3}
+.ds-ct span.bad,.ds-fb .ds-ct span{color:var(--gold2,#FFC94D)}.ds-fb .ds-ct span.bad{color:#FF8A80}
+.ds-bars{height:90px;display:flex;align-items:flex-end;gap:5px}.ds-bars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.ds-bars i{width:100%;border-radius:4px 4px 2px 2px;background:rgba(156,194,255,.5)}.ds-bars i.pk{background:var(--gold2,#FFC94D)}.ds-bars small{letter-spacing:0;font-size:9px}
+.ds-fb p{margin:0;font-size:13px;line-height:1.5;color:var(--text);opacity:.85}.ds-fb button{align-self:flex-start;padding:0}
 .a-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 24px;background:rgba(14,15,18,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .a-top h1{margin:0;font-family:Montserrat;font-size:20px;font-weight:800;letter-spacing:.02em}
 .a-top .sp{flex:1}
@@ -1295,6 +1357,7 @@ if(SRC.tg && /tgWebApp/.test(location.hash||"")){
 }
 function webTabsOn(){
   if(window.UNO_INSETS || /UNOAirwaysApp/.test(navigator.userAgent||"")) return false;
+  if(/^#(admin|kassa)/.test(location.hash||"")) return false;   /* admin has its own bottom bar */
   if(Math.min(window.innerWidth||0, window.innerHeight||0) >= 600) return false;
   try{ var dm=localStorage.getItem("uno_device_mode"); if(dm==="att"||dm==="waiter") return false; }catch(_){}
   try{ if(window.UnoKiosk && UnoKiosk.kioskOn && UnoKiosk.kioskOn()) return false; }catch(_){}
@@ -1315,7 +1378,7 @@ function appFallback(){
   document.documentElement.classList.add("in-app");
   document.documentElement.style.setProperty("--appB", (land?62:90)+"px");
 }
-appFallback(); window.addEventListener("resize", appFallback);
+appFallback(); window.addEventListener("resize", appFallback); window.addEventListener("hashchange", appFallback);
 function fit(){
   var ins=safeInsets(), isl=ins.island;
   if(window.UNO_INSETS){ document.documentElement.classList.add("in-app"); document.documentElement.style.setProperty("--appB", ins.b+"px"); } if(isl) ins.t=0;   /* iPhone app: the header row sits beside the camera island */
@@ -3926,7 +3989,7 @@ function renderAdmin(){
       '<button class="btn gold" data-a="tgSave">Saqlash</button>'+(tg.configured?'<button class="btn" data-a="tgTest">Sinov xabari</button>':'')+'</div>'+
       '<div id="tgMsg"></div></section>';
   }
-  if(!ro && S.sb && sessionOK()) h+='<div id="attSlot"></div><div id="dlvSlot"></div><div id="newsSlot"></div><div id="custSlot"></div><div id="revSlot"></div><div id="hallSlot"></div><div id="evSlot"></div><div id="bonusSlot"></div><div id="bdaySlot"></div><div id="fbSlot"></div><div id="statSlot"></div><div id="giftSlot"></div><div id="miniSlot"></div>';
+  if(!ro && S.sb && sessionOK()) h+='<div id="dashSlot"></div><div id="attSlot"></div><div id="dlvSlot"></div><div id="newsSlot"></div><div id="custSlot"></div><div id="revSlot"></div><div id="hallSlot"></div><div id="evSlot"></div><div id="bonusSlot"></div><div id="bdaySlot"></div><div id="fbSlot"></div><div id="statSlot"></div><div id="giftSlot"></div><div id="miniSlot"></div>';
   // categories
   h+='<section class="a-sec"><h2>Kategoriyalar</h2><p class="help" style="margin-bottom:10px">Har bir kategoriya nomini o\'zbek, rus va ingliz tilida yozing. Rus/ingliz bo\'sh qolsa, o\'zbekchasi ko\'rsatiladi.</p>';
   cats().forEach(function(c,i){
@@ -4002,7 +4065,7 @@ function renderAdmin(){
       '<p class="help" style="margin-top:10px">"Vaqtincha chiqish" ilovani yopadi, uy tugmasi bosilsa yoki planshet qayta yoqilsa menyu yana ochiladi. "Butunlay o\'chirish" ilovani oddiy ilovaga aylantiradi, keyin uni o\'chirib tashlash ham mumkin.</p>')+'</section>';
   }
   h+='</div>';
-  var y=window.scrollY, keep=admKeep(); if(Att.el && Att.el.parentNode) Att.el.remove(); if(Rev.el && Rev.el.parentNode) Rev.el.remove(); if(Dlv.el && Dlv.el.parentNode) Dlv.el.remove(); if(News.el && News.el.parentNode) News.el.remove(); if(Cust.el && Cust.el.parentNode) Cust.el.remove(); GROW_MODS.forEach(function(m){ if(m.el && m.el.parentNode) m.el.remove(); }); A.innerHTML=h; Att.mount(); Dlv.mount(); News.mount(); Cust.mount(); GROW_MODS.forEach(function(m){ m.mount(); }); atrWatch(); if(ATR.lang!=="uz"){ ATR.dirty=true; atrLoad().then(atrApply); } Rev.mount(); if(!admPager(keep)) window.scrollTo(0,y); agSync();
+  var y=window.scrollY, keep=admKeep(); if(Dash.el && Dash.el.parentNode) Dash.el.remove(); if(Att.el && Att.el.parentNode) Att.el.remove(); if(Rev.el && Rev.el.parentNode) Rev.el.remove(); if(Dlv.el && Dlv.el.parentNode) Dlv.el.remove(); if(News.el && News.el.parentNode) News.el.remove(); if(Cust.el && Cust.el.parentNode) Cust.el.remove(); GROW_MODS.forEach(function(m){ if(m.el && m.el.parentNode) m.el.remove(); }); A.innerHTML=h; Dash.mount(); Att.mount(); Dlv.mount(); News.mount(); Cust.mount(); GROW_MODS.forEach(function(m){ m.mount(); }); atrWatch(); if(ATR.lang!=="uz"){ ATR.dirty=true; atrLoad().then(atrApply); } Rev.mount(); if(!admPager(keep)) window.scrollTo(0,y); agSync();
   var lf=$("logoFile"); if(lf) lf.onchange=function(){ var f=this.files[0]; this.value=""; if(f) uploadLogo(f); };
   if(S.aiBulk && $("aiBulkBox")) renderAiBulk();
   offlineUI(); if(!Offline.last && !Offline.busy) syncMedia();
@@ -4010,15 +4073,153 @@ function renderAdmin(){
   var ss=$("setSound"); if(ss) ss.onchange=async function(){ var on=this.checked; try{ await saveSettings({soundOn:on}); msg($("setMsg"), on?"Ovozlar yoqildi.":"Ovozlar o'chirildi.","ok"); }catch(err){ msg($("setMsg"),errText(err),"err"); } };
   if(S.editing) renderEditor();
 }
+/* ---------- B1+ home: today's numbers first, UNO AI in the middle of the bottom bar ---------- */
+var Dash={el:null, d:null, at:0, busy:false, t:0, all:false};
+Dash.mount=function(){
+  var slot=$("dashSlot"); if(!slot) return;
+  if(!Dash.el){ Dash.el=document.createElement("section"); Dash.el.className="a-sec dash"; Dash.el.addEventListener("click",Dash.click); Dash.render(); }
+  slot.replaceWith(Dash.el); Dash.load();
+  if(!Dash.t) Dash.t=setInterval(function(){ if(S.view==="admin" && document.visibilityState==="visible" && Dash.el && Dash.el.isConnected) Dash.load(); },60000);
+};
+Dash.load=async function(force){
+  if(!S.sb || Dash.busy || (!force && Date.now()-Dash.at<20000)) return;
+  Dash.busy=true; Dash.at=Date.now();
+  var k=attDay(Date.now()), d0=attDayStart(k), d1=new Date(d0.getTime()+30*3600e3), iso=d0.toISOString();
+  function q(p){ return p.then(function(r){ return r.error?null:r; },function(){ return null; }); }
+  var r=await Promise.all([
+    q(S.sb.from("uno_bookings").select("id,name,at,guests,zone,occasion,note,status").gte("at",iso).lt("at",d1.toISOString()).neq("status","cancelled").order("at").limit(300)),
+    q(S.sb.from("uno_staff").select("id,name,shift_start,days,active").eq("active",true).order("name")),
+    q(S.sb.from("uno_att").select("staff_id,kind,at,late_min").gte("at",iso).order("at").limit(1000)),
+    q(S.sb.from("uno_calls").select("kind,created_at,accepted_at").gte("created_at",iso).limit(3000)),
+    q(S.sb.from("uno_calls").select("id",{count:"exact",head:true}).gte("created_at",new Date(d0.getTime()-864e5).toISOString()).lt("created_at",new Date(Date.now()-864e5).toISOString())),
+    q(S.sb.from("uno_feedback").select("stars,comment,name,created_at").order("created_at",{ascending:false}).limit(80)),
+    q(S.sb.rpc("uno_att_settings"))
+  ]);
+  Dash.busy=false;
+  Dash.d={bk:r[0]&&r[0].data, staff:r[1]&&r[1].data, att:r[2]&&r[2].data, calls:r[3]&&r[3].data, callsY:r[4]?r[4].count:null, fb:r[5]&&r[5].data, cfg:(r[6]&&r[6].data)||{}, d0:d0};
+  Dash.render();
+};
+Dash.hm=function(t){ var d=new Date(new Date(t).getTime()+TZ_OFF); return ("0"+d.getUTCHours()).slice(-2)+":"+("0"+d.getUTCMinutes()).slice(-2); };
+Dash.calc=function(){
+  var D=Dash.d||{}, now=Date.now(), o={};
+  var bk=D.bk||[]; o.bk=bk; o.bkNew=bk.filter(function(b){ return b.status==="new"; }).length;
+  o.guests=bk.reduce(function(s,b){ return s+(+b.guests||0); },0);
+  var byH={}; bk.forEach(function(b){ var h=new Date(new Date(b.at).getTime()+TZ_OFF).getUTCHours(); byH[h]=(byH[h]||0)+(+b.guests||0); });
+  o.peak=null; Object.keys(byH).forEach(function(h){ if(!o.peak||byH[h]>o.peak[1]) o.peak=[+h,byH[h]]; });
+  o.next=bk.filter(function(b){ return new Date(b.at).getTime()>=now-30*60e3; });
+  var wd=new Date(now+TZ_OFF).getUTCDay()||7, g=+(D.cfg&&D.cfg.grace)||0;
+  var staff=D.staff||[], exp=staff.filter(function(s){ return !s.days||s.days.indexOf(wd)>=0; });
+  var first={}; (D.att||[]).forEach(function(a){ if(a.kind==="in" && !first[a.staff_id]) first[a.staff_id]=a; });
+  o.exp=exp.length; o.came=exp.filter(function(s){ return first[s.id]; }).length + staff.filter(function(s){ return exp.indexOf(s)<0 && first[s.id]; }).length;
+  o.late=Object.keys(first).filter(function(id){ return (+first[id].late_min||0)>g; }).length;
+  var nowHM=Dash.hm(now);
+  o.absent=exp.filter(function(s){ return !first[s.id] && String(s.shift_start||"10:00").slice(0,5)<=nowHM; });
+  o.crew=exp.map(function(s){ var f=first[s.id]; return {name:s.name, st:f?((+f.late_min||0)>g?"late":"ok"):(o.absent.indexOf(s)>=0?"no":"wait")}; });
+  var calls=D.calls||[]; o.calls=calls.length; o.callsY=D.callsY;
+  var resp=calls.filter(function(c){ return c.accepted_at; }).map(function(c){ return (new Date(c.accepted_at)-new Date(c.created_at))/60e3; }).filter(function(m){ return m>=0&&m<120; });
+  o.resp=resp.length?resp.reduce(function(s,m){ return s+m; },0)/resp.length:null;
+  o.hours=[]; for(var h=12;h<=23;h++) o.hours.push([h,0]);
+  calls.forEach(function(c){ var hh=new Date(new Date(c.created_at).getTime()+TZ_OFF).getUTCHours(); o.hours.forEach(function(x){ if(x[0]===hh) x[1]++; }); });
+  var fb=D.fb||[], f30=fb.filter(function(f){ return now-new Date(f.created_at)<30*864e5; });
+  o.rate=f30.length?f30.reduce(function(s,f){ return s+f.stars; },0)/f30.length:null;
+  o.low=fb.filter(function(f){ return f.stars<=3 && now-new Date(f.created_at)<864e5; }).length;
+  o.lastFb=fb[0]||null;
+  o.noImg=(S.dishes||[]).filter(function(d){ return !d.imgId; }).length;
+  return o;
+};
+Dash.tips=function(o){
+  var t=[];
+  if(o.bkNew) t.push({x:o.bkNew+" ta yangi bron hali tasdiqlanmagan — mehmonga qo'ng'iroq qilib tasdiqlang.", b:"Bronlarni ko'rish", ai:"Bugungi tasdiqlanmagan bronlarni ro'yxat qilib ber"});
+  if(o.absent.length) t.push({x:o.absent.length+" xodim smenasi boshlangan, lekin hali kelmadi: "+o.absent.slice(0,3).map(function(s){ return s.name; }).join(", ")+(o.absent.length>3?"…":"")+".", b:"Davomat", go:"Davomat"});
+  if(o.low) t.push({x:"Oxirgi 24 soatda "+o.low+" ta past baho (1–3 ⭐) keldi.", b:"Fikrlarni o'qish", go:"Fikrlar"});
+  if(o.peak && o.peak[1]>=10) t.push({x:"Eng band soat — "+("0"+o.peak[0]).slice(-2)+":00: bron bo'yicha "+o.peak[1]+" mehmon kutilmoqda.", b:"UNO AI bilan reja", ai:"Bugun "+("0"+o.peak[0]).slice(-2)+":00 atrofida "+o.peak[1]+" mehmon kutilmoqda. Smenadagi xodimlar yetadimi? Qisqa reja ber"});
+  if(o.noImg) t.push({x:o.noImg+" ta taomda surat yo'q — menyuda bo'sh ko'rinadi.", b:"Taomlar", go:"Taomlar"});
+  return t;
+};
+Dash.render=function(){
+  if(!Dash.el) return;
+  var o=Dash.calc(), D=Dash.d, L=!D, now=new Date(Date.now()+TZ_OFF);
+  var MON=["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"], WD=["yakshanba","dushanba","seshanba","chorshanba","payshanba","juma","shanba"];
+  var dstr=WD[now.getUTCDay()]+" · "+now.getUTCDate()+" "+MON[now.getUTCMonth()]+" · "+Dash.hm(Date.now());
+  function n(v){ return L||v===null||v===undefined?"—":v; }
+  var cap=350, pct=Math.min(100,Math.round(o.guests/cap*100));
+  var dif=(o.callsY&&o.calls!=null)?Math.round((o.calls-o.callsY)/o.callsY*100):null;
+  var kpi=[
+    ["BRONLAR", n(o.bk.length), o.bkNew?o.bkNew+" tasi yangi":(L?"":"hammasi tasdiqlangan"), o.bkNew?"warn":"ok"],
+    ["EKIPAJ", L?"—":o.came+"/"+o.exp, L?"":(o.late?o.late+" kishi kechikdi":(o.absent.length?o.absent.length+" kishi kelmadi":"hammasi joyida")), (o.late||o.absent.length)?"warn":"ok"],
+    ["CHAQIRUV", n(o.calls), dif===null?(o.resp!==null?"javob ~"+Math.round(o.resp)+" daq":""):("kechagidan "+(dif>=0?"+":"")+dif+"%"), dif!==null&&dif>30?"warn":"ok"],
+    ["BAHO", o.rate===null?"—":o.rate.toFixed(1), o.low?o.low+" ta past baho":(o.rate===null?"hali baho yo'q":"30 kun o'rtachasi"), o.low?"bad":"ok"]
+  ];
+  var tips=L?[]:Dash.tips(o), ai=S.aiOn===true;
+  var h='<h2 class="sr">Bosh sahifa</h2>'+
+    '<div class="ds-head"><span class="ds-emb">'+DS_PLANE+'</span><div class="ds-hi"><small>'+esc(dstr.toUpperCase())+'</small><b>Xush kelibsiz, kapitan</b></div><button class="ds-ref" data-ds="ref" aria-label="Yangilash">↻</button></div>'+
+    '<div class="ds-pass"><div class="ds-pass-h"><div><small>BOARDING PASS · BUGUN</small><b>Smena holati</b></div><span class="ds-live">● JONLI</span></div>'+
+      '<div class="ds-kpi">'+kpi.map(function(x){ return '<div><small>'+x[0]+'</small><b class="'+(x[0]==="BRONLAR"?"g":"")+'">'+esc(String(x[1]))+'</b><em class="'+x[3]+'">'+esc(x[2])+'</em></div>'; }).join("")+'</div>'+
+      '<i class="ds-cut"></i><div class="ds-load"><div><span>Zal bandligi (bugungi bronlar)</span><b>'+(L?'—':o.guests+' / '+cap+' · '+pct+'%')+'</b></div><span class="ds-bar"><i style="width:'+(L?0:pct)+'%"></i></span></div></div>';
+  if(tips.length) h+='<div class="ds-ai"><span class="ds-ai-ic">'+DS_SPARK+'</span><div class="ds-ai-b"><small>UNO AI KUZATDI</small>'+tips.slice(0,3).map(function(t,i){ return '<div class="ds-tip"><p>'+esc(t.x)+'</p><button class="btn sm'+(i?'':' gold')+'" data-ds="tip" data-i="'+i+'">'+esc(t.ai&&!ai?"Ko'rish":t.b)+'</button></div>'; }).join("")+'</div></div>';
+  else if(!L) h+='<div class="ds-ai ok"><span class="ds-ai-ic">'+DS_SPARK+'</span><div class="ds-ai-b"><small>UNO AI KUZATDI</small><p>Hammasi joyida, kapitan. Parvoz rejadagidek ✈️</p></div></div>';
+  h+='<div class="ds-quick">'+[["new","+","Taom"],["Afisha","★","Afisha"],["Davomat","✓","Davomat"],["fines","!","Jarima"]].map(function(q){ return '<button type="button" '+(q[0]==="new"?'data-a="new"':'data-ds="go" data-v="'+q[0]+'"')+'><span>'+q[1]+'</span>'+q[2]+'</button>'; }).join("")+'</div>';
+  var list=Dash.all?o.bk:o.next.slice(0,5);
+  h+='<div class="ds-sh"><span>JADVAL · '+(Dash.all?'BUGUNGI BARCHA BRONLAR':'KELAYOTGANLAR')+'</span>'+(o.bk.length>list.length||Dash.all?'<button data-ds="all">'+(Dash.all?'Yopish':'Hammasi ('+o.bk.length+') →')+'</button>':'')+'</div>'+
+    '<div class="ds-board">'+(L?'<p class="ds-empty">Yuklanmoqda…</p>':!list.length?'<p class="ds-empty">'+(D.bk?'Bugun boshqa bron yo\'q.':'Bronlarni o\'qib bo\'lmadi (bookings.sql).')+'</p>':list.map(function(b){
+      var st=b.status==="confirmed"?["TASDIQLANDI","ok"]:["YANGI","new"], txt=(b.occasion||"")+" "+(b.note||"")+" "+(b.zone||"");
+      if(/BANKET/i.test(txt)) st=["BANKET","vip"]; else if(/VIP|tug.ilgan/i.test(txt)) st=["VIP","vip"];
+      if(new Date(b.at)<=Date.now() && b.status!=="confirmed") st=["VAQTI KELDI","warn"];
+      return '<div class="ds-row"><b>'+Dash.hm(b.at)+'</b><span><i>'+esc(b.name||"Mehmon")+'</i><small>'+esc((b.guests||"?")+" kishi"+(b.zone?" · "+b.zone:"")+(b.occasion&&b.occasion!=="Oddiy tashrif"?" · "+b.occasion:""))+'</small></span><em class="'+st[1]+'">'+st[0]+'</em></div>'; }).join(""))+'</div>';
+  h+='<div class="ds-sh"><span>EKIPAJ · '+(L?'—':o.came)+' ISHDA</span><button data-ds="go" data-v="Davomat">Davomat →</button></div>'+
+    '<div class="ds-card"><div class="ds-crew">'+(L?'':o.crew.slice(0,9).map(function(c){ var p=String(c.name||"?").trim().split(/\s+/); return '<span class="'+c.st+'" title="'+esc(c.name)+'">'+esc((p[0][0]||"")+(p[1]?p[1][0]:"")).toUpperCase()+'</span>'; }).join("")+(o.crew.length>9?'<span class="more">+'+(o.crew.length-9)+'</span>':''))+'</div>'+
+    '<div class="ds-leg"><span class="ok">● '+(L?0:o.came-o.late)+' vaqtida</span><span class="late">● '+(L?0:o.late)+' kechikdi</span><span class="no">● '+(L?0:o.absent.length)+' kelmadi</span></div></div>';
+  var mx=Math.max.apply(null,o.hours.map(function(x){ return x[1]; }).concat([1]));
+  h+='<div class="ds-card"><div class="ds-ct"><b>Ofitsiant chaqiruvlari</b><span>'+(o.resp!==null?'o\'rtacha javob '+Math.max(1,Math.round(o.resp))+' daq':'bugun')+'</span></div><div class="ds-bars">'+o.hours.map(function(x){ return '<div><i style="height:'+Math.max(4,Math.round(x[1]/mx*100))+'%" class="'+(x[1]&&x[1]===mx?'pk':'')+'" title="'+x[0]+':00 — '+x[1]+'"></i><small>'+x[0]+'</small></div>'; }).join("")+'</div></div>';
+  if(o.lastFb) h+='<div class="ds-card ds-fb"><div class="ds-ct"><b>Oxirgi fikr</b><span class="'+(o.lastFb.stars<=3?'bad':'')+'">'+'★'.repeat(o.lastFb.stars)+'<i>'+'★'.repeat(5-o.lastFb.stars)+'</i></span></div><p>'+(o.lastFb.comment?'«'+esc(String(o.lastFb.comment).slice(0,160))+'»':'Izohsiz')+' — '+esc(o.lastFb.name||"Mehmon")+'</p><button data-ds="go" data-v="Fikrlar">Barcha fikrlar →</button></div>';
+  Dash.el.innerHTML=h;
+};
+Dash.tipsNow=[];
+Dash.click=function(e){
+  var b=e.target.closest("[data-ds]"); if(!b) return; var a=b.dataset.ds;
+  if(a==="ref"){ Dash.load(true); return; }
+  if(a==="all"){ Dash.all=!Dash.all; Dash.render(); return; }
+  if(a==="go"){ if(b.dataset.v==="fines"){ Att.tab="fines"; admGo("Davomat"); if(Att.el) Att.render(); } else admGo(b.dataset.v); return; }
+  if(a==="tip"){ var t=Dash.tips(Dash.calc())[+b.dataset.i]; if(!t) return; if(t.ai && S.aiOn===true) agAsk(t.ai); else if(t.go) admGo(t.go); else admGo("Statistika"); }
+};
+var DS_PLANE='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
+var DS_SPARK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 5.4L19 9l-5.2 1.6L12 16l-1.8-5.4L5 9l5.2-1.6zM19 14l.9 2.6L22.5 17l-2.6.9L19 20.5l-.9-2.6L15.5 17l2.6-.4z"/></svg>';
+function admGo(lab){ var t=A.querySelector(".adm-tabs"); if(!t) return; var b=[].slice.call(t.children).find(function(x){ return x.textContent===lab; }); if(b) b.click(); }
+function agAsk(text){ agShow(true); var i=$("agIn"); if(!i) return; i.value=text; try{ agBarState(); }catch(_){} if(typeof agSendText==="function") agSendText(); }
+/* bottom bar: Bosh · Menyu · [UNO AI] · Xodimlar · Ko'proq */
+function admNav(tabs){
+  var nav=document.createElement("nav"); nav.className="adm-nav"; nav.setAttribute("aria-label","Bo'limlar");
+  var I={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>', menu:'<path d="M4 6h16M4 12h16M4 18h10"/>', crew:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>', more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
+  function it(k,lab,go){ return '<button type="button" data-nav="'+k+'" data-go="'+go+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+I[k]+'</svg><span>'+lab+'</span></button>'; }
+  nav.innerHTML=it("home","Bosh","Bosh")+it("menu","Menyu","Taomlar")+'<button type="button" class="adm-nav-ai" data-nav="ai" aria-label="UNO AI">'+DS_SPARK+'<span>AI</span></button>'+it("crew","Xodimlar","Davomat")+it("more","Ko\'proq","");
+  var sheet=document.createElement("div"); sheet.className="adm-more"; sheet.hidden=true;
+  sheet.innerHTML='<div class="adm-more-in" role="dialog" aria-label="Barcha bo\'limlar"><div class="adm-more-h"><b>Barcha bo\'limlar</b><button type="button" data-nav="close" aria-label="Yopish">✕</button></div><div class="adm-more-g">'+[].slice.call(tabs.children).map(function(b){ return '<button type="button" data-nav="tab" data-go="'+esc(b.textContent)+'">'+esc(b.textContent)+'</button>'; }).join("")+'</div></div>';
+  function click(e){
+    var b=e.target.closest("[data-nav]"); if(!b){ if(e.target===sheet) sheet.hidden=true; return; }
+    var k=b.dataset.nav;
+    if(k==="more"){ sheet.hidden=!sheet.hidden; return; }
+    if(k==="close"){ sheet.hidden=true; return; }
+    if(k==="ai"){ sheet.hidden=true; if(S.aiOn===true) agShow(true); else admGo("AI"); return; }
+    sheet.hidden=true; admGo(b.dataset.go);
+  }
+  nav.addEventListener("click",click); sheet.addEventListener("click",click);
+  return [nav,sheet];
+}
+function admNavMark(lab){
+  var nav=A.querySelector(".adm-nav"); if(!nav) return;
+  var k=lab==="Bosh"?"home":lab==="Taomlar"?"menu":lab==="Davomat"?"crew":"more";
+  [].forEach.call(nav.querySelectorAll("[data-nav]"),function(b){ b.classList.toggle("on", b.dataset.nav===k); });
+  A.classList.toggle("on-home", lab==="Bosh");
+}
 /* ---------- admin sections as swipeable cards ---------- */
-var ADM_PAGES=[["Taomlar",/^Taomlar/],["Video",/Videolarni darhol/],["Kategoriyalar",/^Kategoriyalar/],["AI",/intellekt/i],["Davomat",/davomati/i],["Yetkazish",/^Yetkazib berish/],["Yangiliklar",/^Yangiliklar/],["Afisha",/^Afisha/],["Zallar",/^Zallar/],["Bonus",/^Bonus/],["Tug'ilgan kun",/^Tug.ilgan kunlar/],["Fikrlar",/^Mehmon fikrlari/],["Statistika",/^Statistika/],["Sertifikat",/^Sovg.a sertifikat/],["Mijozlar",/^Mijozlar/],["Baholar",/^Baholar/],["Stollar va QR",/^Stollar/],["Telegram",/^Telegram/],["Mini App",/^Mini App/],["Restoran",/^Restoran/],["Oflayn",/^Oflayn/],["Planshet",/^Planshet/],["Parol",/^Parol/]];
+var ADM_PAGES=[["Bosh",/^Bosh sahifa/],["Taomlar",/^Taomlar/],["Video",/Videolarni darhol/],["Kategoriyalar",/^Kategoriyalar/],["AI",/intellekt/i],["Davomat",/davomati/i],["Yetkazish",/^Yetkazib berish/],["Yangiliklar",/^Yangiliklar/],["Afisha",/^Afisha/],["Zallar",/^Zallar/],["Bonus",/^Bonus/],["Tug'ilgan kun",/^Tug.ilgan kunlar/],["Fikrlar",/^Mehmon fikrlari/],["Statistika",/^Statistika/],["Sertifikat",/^Sovg.a sertifikat/],["Mijozlar",/^Mijozlar/],["Baholar",/^Baholar/],["Stollar va QR",/^Stollar/],["Telegram",/^Telegram/],["Mini App",/^Mini App/],["Restoran",/^Restoran/],["Oflayn",/^Oflayn/],["Planshet",/^Planshet/],["Parol",/^Parol/]];
 function admKeep(){
   var pg=A.querySelector(".adm-pager"); if(!pg) return null;
   var tops={}; pg.querySelectorAll(".adm-page").forEach(function(p){ tops[p.dataset.k]=p.scrollTop; });
   return {tops:tops};
 }
 function admPager(keep){
-  var wrap=A.querySelector(".a-wrap"); if(!wrap){ A.classList.remove("paged"); return false; }
+  A.classList.remove("navd","on-home"); var wrap=A.querySelector(".a-wrap"); if(!wrap){ A.classList.remove("paged"); return false; }
   var secs=[].slice.call(wrap.children).filter(function(el){ return el.classList&&el.classList.contains("a-sec"); });
   if(secs.length<2){ A.classList.remove("paged"); return false; }
   var items=secs.map(function(sec,i){
@@ -4036,6 +4237,7 @@ function admPager(keep){
   });
   wrap.appendChild(tabs); wrap.appendChild(pager); wrap.appendChild(dots);
   A.classList.add("paged");
+  var nv=admNav(tabs); A.appendChild(nv[0]); A.appendChild(nv[1]); A.classList.add("navd");
   var pages=[].slice.call(pager.children);
   function idxNow(){ var c=pager.scrollLeft+pager.clientWidth/2, best=0, bd=1e9; pages.forEach(function(p,i){ var d=Math.abs(p.offsetLeft+p.offsetWidth/2-c); if(d<bd){ bd=d; best=i; } }); return best; }
   function mark(i){
@@ -4044,6 +4246,7 @@ function admPager(keep){
     [].forEach.call(dots.children,function(d,j){ d.classList.toggle("on", j===i); });
     var b=tabs.children[i]; if(b){ var x=b.offsetLeft-(tabs.clientWidth-b.offsetWidth)/2; tabs.scrollTo({left:x, behavior:"smooth"}); }
     S.admPage=pages[i]?pages[i].dataset.k:S.admPage;
+    admNavMark(S.admPage);
   }
   function goTo(i, smooth){ var p=pages[i]; if(!p) return; pager.scrollTo({left:p.offsetLeft-(pager.clientWidth-p.offsetWidth)/2, behavior:smooth?"smooth":"auto"}); mark(i); }
   var raf=0; pager.addEventListener("scroll",function(){ if(raf) return; raf=requestAnimationFrame(function(){ raf=0; var i=idxNow(); if(!pages[i].classList.contains("cur")){ mark(i); try{ SFX.tick(); }catch(_){} } }); },{passive:true});
@@ -6174,7 +6377,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v170";
+var APP_V="uno-v171";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
@@ -6304,14 +6507,14 @@ function agMount(){
 function agSync(){
   var on=S.view==="admin" && typeof sessionOK==="function" && sessionOK() && S.aiOn===true && S.canEdit && !!S.db;
   if(on) agMount();
-  var f=$("agFab"); if(f) f.hidden=!on||AG.open;
+  var f=$("agFab"); if(f) f.hidden=!on||AG.open||!!A.querySelector(".adm-nav");
   document.documentElement.classList.toggle("ag-fab",on);
   if(!on && AG.open) agShow(false);
 }
 function agLoadStaff(){ if(!S.sb) return Promise.resolve(); return S.sb.from("uno_staff").select("id,name,role,team,pin,shift_start,shift_end,days,active").order("name").then(function(r){ if(!r.error) AG.staff=r.data||[]; }); }
 function agShow(v){
   AG.open=v; if(v&&!AG.staff) agLoadStaff(); var p=$("agPanel"), f=$("agFab"); if(!p) return;
-  p.hidden=!v; if(f) f.hidden=v; document.documentElement.classList.toggle("ag-open",v);
+  p.hidden=!v; if(f) f.hidden=v||!!A.querySelector(".adm-nav"); document.documentElement.classList.toggle("ag-open",v);
   if(v){ agScroll(); setTimeout(function(){ if(!/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)) $("agIn").focus(); },50); }
   setTimeout(agFit,60);
 }
