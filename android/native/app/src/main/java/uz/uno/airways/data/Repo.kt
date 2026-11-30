@@ -63,7 +63,7 @@ object Repo {
             val row = rows.optJSONObject(i) ?: continue
             val path = row.optString("path"); val data = row.optJSONObject("data") ?: continue
             if (path == "settings/main") st = data
-            else if (path.startsWith("dishes/")) list += Dish.from(path.removePrefix("dishes/"), data)
+            else if (path.startsWith("dishes/") && !data.optBoolean("stop")) list += Dish.from(path.removePrefix("dishes/"), data)   /* stop-list: hidden until the admin turns it back on */
         }
         if (st != null) _settings.value = Settings(st)
         _dishes.value = list
