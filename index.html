@@ -6756,7 +6756,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v180";
+var APP_V="uno-v181";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
@@ -6956,26 +6956,53 @@ function agAtt(id){ return AG.atts.find(function(a){ return a.id===String(id||""
 async function agRecStart(){
   if(AG.rec||AG.busy) return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ agSay("ai","Bu qurilmada mikrofon ishlamaydi. Yozib yuboring."); return; }
+  /* iPhone: the audio context must be created and resumed inside the tap itself, before any await */
+  var AC=window.AudioContext||window.webkitAudioContext, ctx=null;
+  try{ ctx=new AC(); if(ctx.state==="suspended") ctx.resume(); }catch(_){ ctx=null; }
   var stream;
   try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}}); }
-  catch(e){ agSay("ai","Mikrofonga ruxsat berilmadi. Brauzer sozlamalarida shu sayt uchun mikrofonni yoqing."); return; }
-  var AC=window.AudioContext||window.webkitAudioContext, ctx=new AC(), src=ctx.createMediaStreamSource(stream), proc=ctx.createScriptProcessor(4096,1,1), chunks=[];
-  proc.onaudioprocess=function(e){ chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
-  src.connect(proc); proc.connect(ctx.destination);
-  if(ctx.state==="suspended") try{ await ctx.resume(); }catch(_){}
-  AG.rec={stream:stream,ctx:ctx,src:src,proc:proc,chunks:chunks,rate:ctx.sampleRate,t0:Date.now()};
+  catch(e){ try{ ctx&&ctx.close(); }catch(_){} agSay("ai","Mikrofonga ruxsat berilmadi. Brauzer sozlamalarida shu sayt uchun mikrofonni yoqing."); return; }
+  var chunks=[], src=null, proc=null;
+  if(ctx){ try{
+    src=ctx.createMediaStreamSource(stream); proc=ctx.createScriptProcessor(4096,1,1);
+    proc.onaudioprocess=function(e){ chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+    src.connect(proc); proc.connect(ctx.destination);
+    if(ctx.state==="suspended") try{ await ctx.resume(); }catch(_){}
+  }catch(_){} }
+  /* second recording through MediaRecorder: on iPhone the processor above often hands back silence */
+  var mr=null, mrParts=[];
+  try{ if(window.MediaRecorder){ var mt=["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/aac"].find(function(t){ return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t); });
+    mr=mt?new MediaRecorder(stream,{mimeType:mt}):new MediaRecorder(stream); mr.ondataavailable=function(e){ if(e.data&&e.data.size) mrParts.push(e.data); }; mr.start(250); } }catch(_){ mr=null; }
+  AG.rec={stream:stream,ctx:ctx,src:src,proc:proc,chunks:chunks,rate:ctx?ctx.sampleRate:48000,t0:Date.now(),mr:mr,mrParts:mrParts};
   $("agRec").hidden=false; $("agPanel").classList.add("recording");
   AG.rec.tick=setInterval(function(){ var s=Math.floor((Date.now()-AG.rec.t0)/1000); $("agRecT").textContent=Math.floor(s/60)+":"+("0"+s%60).slice(-2); if(s>=90) agRecStop(true); },250);
   try{ navigator.vibrate&&navigator.vibrate(15); }catch(_){}
 }
 function agRecStop(send){
   var r=AG.rec; if(!r) return; AG.rec=null; clearInterval(r.tick);
-  try{ r.proc.disconnect(); r.src.disconnect(); }catch(_){} r.stream.getTracks().forEach(function(t){ t.stop(); }); try{ r.ctx.close(); }catch(_){}
+  var mrDone=new Promise(function(res){ if(!r.mr||r.mr.state==="inactive") return res(); r.mr.onstop=function(){ res(); }; try{ r.mr.stop(); }catch(_){ res(); } setTimeout(res,1500); });
   $("agRec").hidden=true; $("agPanel").classList.remove("recording");
-  if(!send) return;
-  var secs=(Date.now()-r.t0)/1000; if(secs<0.7){ agSay("ai","Juda qisqa. Mikrofon tugmasini bosib, gapiring, keyin «Yuborish»."); return; }
-  var wav=agWav(r.chunks,r.rate,16000);
-  agSend({audio:wav, secs:Math.round(secs)});
+  var secs=(Date.now()-r.t0)/1000;
+  mrDone.then(async function(){
+    try{ r.proc&&r.proc.disconnect(); r.src&&r.src.disconnect(); }catch(_){} r.stream.getTracks().forEach(function(t){ t.stop(); }); try{ r.ctx&&r.ctx.close(); }catch(_){}
+    if(!send) return;
+    if(secs<0.7){ agSay("ai","Juda qisqa. Mikrofon tugmasini bosib, gapiring, keyin «Yuborish»."); return; }
+    var n=r.chunks.reduce(function(a,c){ return a+c.length; },0), peak=0;
+    r.chunks.forEach(function(c){ for(var i=0;i<c.length;i+=64){ var v=Math.abs(c[i]); if(v>peak) peak=v; } });
+    var wav=null;
+    if(n>r.rate*secs*0.5 && peak>0.002) wav=agWav(r.chunks,r.rate,16000);
+    else if(r.mrParts.length){
+      try{
+        var blob=new Blob(r.mrParts,{type:(r.mr&&r.mr.mimeType)||"audio/mp4"}), ab=await blob.arrayBuffer();
+        var AC=window.AudioContext||window.webkitAudioContext, dc=new AC();
+        var buf=await new Promise(function(res,rej){ var p=dc.decodeAudioData(ab,res,rej); if(p&&p.then) p.then(res,rej); });
+        try{ dc.close(); }catch(_){}
+        wav=agWav([buf.getChannelData(0)],buf.sampleRate,16000);
+      }catch(e){ wav=null; }
+    }
+    if(!wav){ agSay("ai","Ovoz yozilmadi: mikrofondan tovush kelmadi. Qayta urinib ko'ring yoki yozib yuboring."); return; }
+    agSend({audio:wav, secs:Math.round(secs)});
+  });
 }
 function agWav(chunks, inRate, outRate){
   var n=chunks.reduce(function(a,c){ return a+c.length; },0), all=new Float32Array(n), o=0;
