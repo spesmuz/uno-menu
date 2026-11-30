@@ -1,0 +1,3 @@
+Test Case '-[UNOAirwaysUITests.DemoTests testDemo]' started.
+/Users/runner/work/uno-menu/uno-menu/ios/UITests/DemoTests.swift:45: error: -[UNOAirwaysUITests.DemoTests testDemo] : Failed to not hittable: Button, {{40.0, 549.3}, {360.0, 34.3}}, label: 'Sabab, Oddiy tashrif'
+Test Case '-[UNOAirwaysUITests.DemoTests testDemo]' failed (155.982 seconds).
