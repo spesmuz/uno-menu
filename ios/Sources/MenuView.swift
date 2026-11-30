@@ -179,6 +179,7 @@ struct WebView: UIViewRepresentable {
         let loc = LocationBridge()
         c.userContentController.add(loc, name: "unoLocate")
         c.userContentController.add(LangBridge(), name: "unoLang")   /* the menu tells the app which language was chosen */
+        c.userContentController.add(ChromeBridge(), name: "unoChrome")   /* admin / kassa pages: hide the guest tab bar */
         let w = InsetWebView(frame: .zero, configuration: c)
         loc.web = w
         model.loc = loc
@@ -204,6 +205,21 @@ struct WebView: UIViewRepresentable {
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 }
 
+/* window.webkit.messageHandlers.unoChrome.postMessage("staff" | "guest"): admin and kassa pages have their own bottom bar */
+final class ChromeStore: ObservableObject {
+    static let shared = ChromeStore()
+    @Published var staff = false
+}
+final class ChromeBridge: NSObject, WKScriptMessageHandler {
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        let staff = (message.body as? String) == "staff"
+        DispatchQueue.main.async {
+            if ChromeStore.shared.staff != staff { ChromeStore.shared.staff = staff }
+            /* tell the page the bar is gone, so it stops leaving room for it */
+            message.webView?.evaluateJavaScript("document.documentElement.classList.toggle('nat-nobar',\(staff))", completionHandler: nil)
+        }
+    }
+}
 /* window.webkit.messageHandlers.unoLang.postMessage("uz" | "ru" | "en") */
 final class LangBridge: NSObject, WKScriptMessageHandler {
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {

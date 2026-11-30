@@ -473,7 +473,8 @@ html.and .rot{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(
 .adm-dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.22);transition:width .25s,background .25s}
 .adm-dots i.on{width:18px;background:var(--gold)}
 /* ---- B1+ admin home & bottom bar ---- */
-#adminView.navd .adm-dots{display:none}
+#adminView.navd .adm-dots,#adminView.navd .adm-tabs{display:none}
+html.nat-nobar{--appB:0px!important}
 #adminView.navd .adm-page{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
 html.ag-fab #adminView.navd .adm-page{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
 .adm-nav{position:fixed;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));bottom:calc(var(--appB,0px) + max(12px,env(safe-area-inset-bottom)));z-index:880;height:68px;border-radius:26px;background:rgba(12,16,30,.94);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 40px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:space-around;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
@@ -1152,7 +1153,7 @@ html.web-tabs.wt-pg #menuView *{animation-play-state:paused!important}
 .kassa .kcard{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px;margin-bottom:12px}
 .kassa label{display:block;font-size:13px;color:rgba(255,255,255,.7)}.kassa input{display:block;width:100%;box-sizing:border-box;height:50px;margin-top:6px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#141a30;color:#fff;font-size:18px;padding:0 14px}
 .kassa .kbtn{display:block;width:100%;height:50px;margin-top:10px;border:0;border-radius:14px;font:800 16px var(--sans,system-ui);color:#1A1306;background:linear-gradient(180deg,#FFE08A,#FFC94D)}.kassa .kbtn.ghost{background:rgba(255,255,255,.1);color:#FFD27A;border:1px solid rgba(255,201,77,.35)}
-.kassa .kbtn:disabled{opacity:.6}.kassa .ktabs{display:flex;gap:6px;padding:4px;border-radius:14px;background:rgba(255,255,255,.07);margin-bottom:12px}.kassa .ktabs button{flex:1;height:42px;border:0;border-radius:11px;background:none;color:rgba(255,255,255,.75);font:700 15px var(--sans,system-ui)}.kassa .ktabs button.on{background:linear-gradient(180deg,#FFE08A,#FFC94D);color:#1A1306}
+.kassa .kbtn:disabled{opacity:.6}.kassa .ktabs{display:flex;flex-wrap:wrap;gap:6px;padding:4px;border-radius:14px;background:rgba(255,255,255,.07);margin-bottom:12px}.kassa .ktabs button{flex:1 1 30%;min-width:96px;height:42px;border:0;border-radius:11px;background:none;color:rgba(255,255,255,.75);font:700 15px var(--sans,system-ui)}.kassa .ktabs button.on{background:linear-gradient(180deg,#FFE08A,#FFC94D);color:#1A1306}
 .kassa .krow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:15px}.kassa .krow span{color:rgba(255,255,255,.65)}.kassa .kgold{color:#FFD27A}
 .kassa .kmsg{padding:12px 14px;border-radius:14px;margin-top:4px;line-height:1.5}.kassa .kmsg.ok{background:rgba(63,191,127,.15);border:1px solid rgba(63,191,127,.4)}.kassa .kmsg.err{background:rgba(255,110,90,.12);border:1px solid rgba(255,110,90,.4)}
 .kassa .klink{display:block;margin:14px auto 0;border:0;background:none;color:rgba(255,255,255,.5);font-size:14px}
@@ -1379,6 +1380,8 @@ function appFallback(){
   document.documentElement.style.setProperty("--appB", (land?62:90)+"px");
 }
 appFallback(); window.addEventListener("resize", appFallback); window.addEventListener("hashchange", appFallback);
+function chromeSync(){ try{ var h=window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.unoChrome; if(h) h.postMessage(/^#(admin|kassa)/.test(location.hash||"")?"staff":"guest"); }catch(_){} }
+chromeSync(); window.addEventListener("hashchange", chromeSync);
 function fit(){
   var ins=safeInsets(), isl=ins.island;
   if(window.UNO_INSETS){ document.documentElement.classList.add("in-app"); document.documentElement.style.setProperty("--appB", ins.b+"px"); } if(isl) ins.t=0;   /* iPhone app: the header row sits beside the camera island */
@@ -5285,7 +5288,8 @@ Bonus.render=function(){
     '<div class="a-row" style="gap:10px;flex-wrap:wrap;margin-top:8px"><label class="fld" style="flex:1;min-width:120px;max-width:none"><span>First Class: tashriflar</span><input id="bnTF" type="number" min="1" value="'+(g.tierF||15)+'"></label><label class="fld" style="flex:1;min-width:120px;max-width:none"><span>First Class: foiz (%)</span><input id="bnPF" type="number" min="0" max="50" value="'+(g.pctF!=null?g.pctF:10)+'"></label></div>'+
     '<button class="btn gold" data-bn="save" style="margin-top:10px">Saqlash</button>'+
     '<h3 style="margin:22px 0 6px">🧾 Kassir uchun sahifa</h3><p class="help" style="margin:0 0 8px">Kassir admin panelga kirmaydi: kassadagi telefon yoki kompyuterda <b>'+esc(location.origin+location.pathname)+'#kassa</b> sahifasini ochib, PIN-kod bilan kiradi. U yerda faqat bonus va sertifikat bilan ishlash mumkin.</p>'+
-    '<div class="a-row" style="gap:10px;align-items:flex-end;flex-wrap:wrap"><label class="fld" style="flex:1;min-width:140px;max-width:none"><span>Yangi PIN-kod (4–8 raqam)</span><input id="bnPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label><button class="btn" data-bn="pin">PIN-kodni saqlash</button><a class="btn" href="#kassa">Kassani ochish</a></div>'+
+    Bonus.cashHTML()+
+    '<details style="margin-top:12px"><summary class="help" style="cursor:pointer">Umumiy kassa PIN-kodi (eski usul, ixtiyoriy)</summary><div class="a-row" style="gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:8px"><label class="fld" style="flex:1;min-width:140px;max-width:none"><span>Yangi PIN-kod (4–8 raqam)</span><input id="bnPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label><button class="btn" data-bn="pin">PIN-kodni saqlash</button></div></details>'+
     '<h3 style="margin:22px 0 8px">Kassa</h3><div class="a-row" style="gap:10px;flex-wrap:wrap"><label class="fld" style="flex:1;min-width:150px;max-width:none"><span>Mehmon telefoni</span><input id="bnPhone" type="tel" inputmode="tel" placeholder="+998 91 123 45 67"></label>'+
     '<label class="fld" style="flex:1;min-width:150px;max-width:none"><span>Summa (so\'m)</span><input id="bnSum" type="number" min="0" step="1000" placeholder="Chek summasi yoki ishlatiladigan bonus"></label></div>'+
     '<div class="a-row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn gold" data-bn="earn">➕ Chekdan bonus yozish</button><button class="btn" data-bn="spend">➖ Bonusdan to\'lash</button><button class="btn" data-bn="look">🔍 Balansni ko\'rish</button></div>'+
@@ -5294,6 +5298,19 @@ Bonus.render=function(){
     (Bonus.lookTx&&Bonus.lookTx.length?'<p style="margin:6px 0 0;font-size:13px;line-height:1.6">'+Bonus.lookTx.map(function(t){ return rvDate(t.created_at)+' · '+(t.kind==="spend"?"ishlatildi":t.kind==="ref"?"taklif":"yig'ildi")+' <b>'+(t.amount>0?'+':'')+fmtL(t.amount)+'</b>'+(t.check_sum?' (chek '+fmtL(t.check_sum)+')':''); }).join("<br>")+'</p>':'')+'</div></div>';
   Bonus.el.innerHTML=h;
 };
+Bonus.cashHTML=function(){
+  if(Bonus.cash===undefined){ Bonus.cash=null; S.sb.rpc("uno_cashier_list").then(function(r){ if(r.error){ Bonus.cash=[]; Bonus.cashErr=r.error.message||"x"; } else { Bonus.cash=r.data||[]; Bonus.cashErr=""; } if(Bonus.el) Bonus.render(); }); }
+  var h='<h3 style="margin:16px 0 6px">👥 Kassirlar'+(Bonus.cash&&Bonus.cash.length?' ('+Bonus.cash.length+')':'')+'</h3><p class="help" style="margin:0 0 8px">Har bir kassirga alohida PIN-kod bering, xohlaganingizcha qo\'shing. Kassir kassa sahifasida o\'z PIN-kodi bilan kiradi va bonus, sertifikat, jarimalar, <b>bugungi rotatsiya</b> va <b>davomat</b>ni ko\'radi. Kassir ishdan ketsa — o\'chiring, uning PIN-kodi darhol ishlamay qoladi.</p>';
+  if(Bonus.cashErr && /uno_cashier|function|schema cache/i.test(Bonus.cashErr)) return h+'<div class="msg err">Kassirlar uchun <b>kassa_staff.sql</b> faylini Supabase\'da ishga tushiring: <a style="color:var(--gold)" href="https://github.com/spesmuz/uno-menu/blob/main/kassa_staff.sql" target="_blank" rel="noopener">fayl</a> → <a style="color:var(--gold)" href="https://supabase.com/dashboard/project/eaxavnixuqgwashplnhz/sql/new" target="_blank" rel="noopener">SQL Editor</a></div>';
+  if(Bonus.cash===null) return h+'<p class="help">Yuklanmoqda…</p>';
+  h+=Bonus.cash.map(function(c){ var ask=Bonus.cashAsk===c.id, pin=Bonus.cashPinFor===c.id;
+    return '<div class="drow" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="mid"><b>🧾 '+esc(c.name)+'</b><small>'+(c.last_seen?'oxirgi kirish: '+new Date(c.last_seen).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):'hali kirmagan')+'</small></div>'+
+      '<div class="acts">'+(pin?'<input id="cashNewPin" type="password" inputmode="numeric" maxlength="8" placeholder="Yangi PIN" style="width:110px;height:36px"><button class="btn sm gold" data-bn="cashPinSave" data-id="'+c.id+'">Saqlash</button>':'<button class="btn sm" data-bn="cashPin" data-id="'+c.id+'">PIN almashtirish</button>')+
+      '<button class="btn sm danger" data-bn="cashDel" data-id="'+c.id+'">'+(ask?'Tasdiqlang':'O\'chirish')+'</button></div></div>'; }).join("");
+  h+='<div class="a-row" style="gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:10px"><label class="fld" style="flex:1;min-width:150px;max-width:none"><span>Kassir ismi</span><input id="cashName" maxlength="60" placeholder="Masalan: Gulnora"></label><label class="fld" style="flex:1;min-width:120px;max-width:none"><span>PIN-kod (4–8 raqam)</span><input id="cashPinIn" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label><button class="btn gold" data-bn="cashAdd">+ Kassir qo\'shish</button><a class="btn" href="#kassa">Kassani ochish</a></div>';
+  return h;
+};
+function cashErr(e){ var m=String((e&&e.message)||e||""); if(/pin_taken/.test(m)) return "Bu PIN-kod band: boshqa kassir (yoki umumiy kassa PIN-kodi) ishlatyapti. Boshqa raqam tanlang."; if(/bad_pin_format/.test(m)) return "PIN-kod 4–8 ta raqamdan iborat bo'lsin."; if(/bad_name/.test(m)) return "Kassir ismini yozing."; return m; }
 Bonus.click=async function(e){
   var b=e.target.closest("[data-bn]"); if(!b||Bonus.busy) return; var a=b.dataset.bn; Bonus.msg=""; Bonus.err="";
   var keep={p:($("bnPhone")||{}).value||"", s:($("bnSum")||{}).value||""};
@@ -5302,6 +5319,10 @@ Bonus.click=async function(e){
     if(a==="save"){ var cl=function(id,mx,df){ var v=Math.round(+$(id).value); return isFinite(v)?Math.max(0,Math.min(mx,v)):df; };
       var tb=Math.max(1,cl("bnTB",999,5)), tf=Math.max(tb+1,cl("bnTF",999,15));
       await gxSaveGrow({bonusOn:$("bnOn").checked, bonusPct:cl("bnPct",50,5), refBonus:cl("bnRef",100000000,20000), tierB:tb, pctB:cl("bnPB",50,7), tierF:tf, pctF:cl("bnPF",50,10)}); Bonus.msg="Saqlandi."; }
+    else if(a==="cashAdd"){ var cn=(($("cashName")||{}).value||"").trim(), cp=($("cashPinIn")||{}).value||""; if(!cn) throw new Error("Kassir ismini yozing."); if(!/^\d{4,8}$/.test(cp)) throw new Error("PIN-kod 4–8 ta raqamdan iborat bo'lsin."); var ra=await S.sb.rpc("uno_cashier_add",{p_name:cn,p_pin:cp}); if(ra.error) throw new Error(cashErr(ra.error)); Bonus.cash=undefined; Bonus.msg="Kassir qo'shildi: "+esc(cn)+". Unga PIN-kodini ayting."; }
+    else if(a==="cashDel"){ if(Bonus.cashAsk!==b.dataset.id){ Bonus.cashAsk=b.dataset.id; Bonus.busy=false; Bonus.render(); return; } Bonus.cashAsk=null; var rd=await S.sb.rpc("uno_cashier_del",{p_id:b.dataset.id}); if(rd.error) throw rd.error; Bonus.cash=undefined; Bonus.msg="Kassir o'chirildi, uning PIN-kodi endi ishlamaydi."; }
+    else if(a==="cashPin"){ Bonus.cashPinFor=b.dataset.id; Bonus.busy=false; Bonus.render(); return; }
+    else if(a==="cashPinSave"){ var np=($("cashNewPin")||{}).value||""; if(!/^\d{4,8}$/.test(np)) throw new Error("PIN-kod 4–8 ta raqamdan iborat bo'lsin."); var rq=await S.sb.rpc("uno_cashier_pin",{p_id:b.dataset.id,p_pin:np}); if(rq.error) throw new Error(cashErr(rq.error)); Bonus.cashPinFor=null; Bonus.msg="PIN-kod almashtirildi."; }
     else if(a==="pin"){ var pn=($("bnPin")||{}).value||""; if(!/^\d{4,8}$/.test(pn)) throw new Error("PIN-kod 4–8 ta raqamdan iborat bo'lsin."); var rp=await S.sb.rpc("uno_cashier_set_pin",{p_pin:pn}); if(rp.error) throw rp.error; Bonus.msg="Kassa PIN-kodi saqlandi. Kassirga faqat PIN-kodni ayting."; }
     else {
       var ph=keep.p.replace(/\D/g,"").slice(-9), sum=Math.round(+keep.s||0);
@@ -5416,7 +5437,7 @@ Stat.click=async function(e){ var b=e.target.closest("[data-st]"); if(!b) return
   if(b.dataset.st==="report"){ var r=await S.sb.rpc("uno_weekly_report_now"); Stat.msg=r.error?("Xato: "+(r.error.message||r.error)):"Hisobot Telegram guruhga yuborildi."; Stat.render(); return; }
   Stat.days=+b.dataset.st; Stat.rows=null; Stat.render(); Stat.load(); };
 /* ================= Kassa: the cashier's page (…/#kassa). A PIN set by the admin; only bonus and gift certificates ================= */
-var KS={el:null, pin:"", tab:"bonus", info:null, gift:null, msg:null, busy:false, fines:null, hist:null, open:{}, ask:""};
+var KS={el:null, pin:"", who:"", rot:null, att:null, tab:"bonus", info:null, gift:null, msg:null, busy:false, fines:null, hist:null, open:{}, ask:""};
 function ksDevice(){ return deviceMode()==="kassa"; }
 async function ksFines(action, args){ var r=await sbRpc("uno_kassa_fines", Object.assign({p_pin:KS.pin, p_action:action}, args||{})); if(r.error) throw r.error; return r.data; }
 function ksFineLine(f){ var d=String(f.day||"").split("-"); var dd=d.length===3?d[2]+"."+d[1]:f.day;
@@ -5434,15 +5455,49 @@ async function ksCall(action, args){ var r=await sbRpc("uno_kassa", Object.assig
 function ksOpen(){
   if(KS.el) return; var el=document.createElement("div"); el.className="kassa"; document.body.appendChild(el); KS.el=el;
   el.addEventListener("click",ksClick); el.addEventListener("keydown",function(e){ if(e.key==="Enter"){ var b=el.querySelector("[data-ks].dflt"); if(b) b.click(); } });
-  try{ KS.pin=(ksDevice()?localStorage.getItem("uno_kassa_pin_dev"):sessionStorage.getItem("uno_kassa_pin"))||""; }catch(_){} ksRender();
+  try{ KS.pin=(ksDevice()?localStorage.getItem("uno_kassa_pin_dev"):sessionStorage.getItem("uno_kassa_pin"))||""; KS.who=localStorage.getItem("uno_kassa_who")||""; }catch(_){} ksRender();
+}
+async function ksViewLoad(what){
+  KS[what]=null; ksRender();
+  try{ var r=await sbRpc("uno_kassa_view",{p_pin:KS.pin,p_what:what}); if(r.error) throw r.error; KS[what]=r.data||{}; }
+  catch(err){ var m=String((err&&err.message)||err||""); KS[what]={err:/uno_kassa_view|Could not find the function|schema cache/i.test(m)?"Bazani tayyorlang: kassa_staff.sql faylini Supabase'da ishga tushiring.":ksErr(err)}; }
+  if(KS.tab===what) ksRender();
+}
+function ksHM(t){ var d=new Date(new Date(t).getTime()+5*3600e3); return ("0"+d.getUTCHours()).slice(-2)+":"+("0"+d.getUTCMinutes()).slice(-2); }
+function ksViewHTML(){
+  var what=KS.tab, D=KS[what], dd=function(k){ return String(k||"").split("-").reverse().join("."); };
+  var h='<div class="kcard" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+(what==="rot"?"🔄 Bugungi rotatsiya":"🕒 Bugungi davomat")+(D&&D.day?' · '+dd(D.day):'')+'</b><button type="button" class="kbtn ghost" data-ks="vref" style="width:auto;height:38px;padding:0 14px;margin:0;font-size:14px">↻ Yangilash</button></div>';
+  if(!D) return h+'<div class="kcard"><p>Yuklanmoqda…</p></div>';
+  if(D.err) return h+'<div class="kmsg err">'+esc(D.err)+'</div>';
+  if(what==="rot"){
+    if(D.none||!(D.groups||[]).length) return h+'<div class="kcard"><p>Rotatsiya hali sozlanmagan (Admin panel → Davomat → Rotatsiya).</p></div>';
+    h+='<p style="margin:0 4px 10px;font-size:13px;color:rgba(255,255,255,.6)">'+(D.saved?'✅ Yakuniy taqsimot (davomat bo\'yicha).':'⏳ Soat 18:00 da kelmaganlarning stollari qayta taqsimlanadi. Hozir — kelganlar bo\'yicha holat.')+'</p>';
+    (D.groups||[]).forEach(function(g){
+      h+='<div class="kcard"><b style="color:#FFD27A">'+esc(g.group)+' · '+esc(g.zone)+' · '+g.kun+'-kun</b>'+(g.rows||[]).map(function(r){ var tb=r.tables||r.base;
+        return '<div class="krow" style="border-top:1px solid rgba(255,255,255,.08);padding-top:8px;margin-top:8px"><span'+(r.present?'':' style="text-decoration:line-through;color:#FF8A80"')+'>'+esc(r.name)+(r.present?'':' <small>· kelmadi</small>')+'</span><b'+(r.changed?' style="color:#FFB08A"':'')+'>'+esc(r.present?tb:r.base)+'</b></div>'; }).join("")+
+        (g.left?'<div class="kmsg err" style="margin-top:8px">Taqsimlanmagan: '+esc(g.left)+'</div>':'')+'</div>';
+    });
+    return h;
+  }
+  var st=D.staff||[], g=+D.grace||0, came=0, late=0, no=0;
+  var rows=st.map(function(x){ var s, c;
+    if(x["in"]){ came++; if((+x.late||0)>g){ late++; s="kechikdi "+x.late+" daq"; c="#FFB08A"; } else { s="vaqtida"; c="#8FE3B4"; } s=ksHM(x["in"])+" · "+s+(x.out?" · ketdi "+ksHM(x.out):""); }
+    else if(x.planned&&x.started){ no++; s="kelmadi"; c="#FF8A80"; }
+    else { s="smena "+x.start+" da"; c="rgba(255,255,255,.55)"; }
+    return '<div class="krow" style="border-top:1px solid rgba(255,255,255,.08);padding-top:8px;margin-top:8px;align-items:center"><span><b>'+esc(x.name)+'</b><br><small style="color:rgba(255,255,255,.55)">'+esc([x.role,x.team].filter(Boolean).join(" · "))+(x.start?' · '+x.start+'–'+x.end:'')+'</small></span><b style="color:'+c+';text-align:right;font-size:14px">'+esc(s)+'</b></div>'; });
+  h+='<div class="kcard"><div class="krow"><span>Keldi</span><b style="color:#8FE3B4">'+came+' / '+st.length+'</b></div><div class="krow"><span>Kechikdi</span><b style="color:#FFB08A">'+late+'</b></div><div class="krow"><span>Kelmadi</span><b style="color:#FF8A80">'+no+'</b></div></div>';
+  h+='<div class="kcard">'+(rows.join("")||'<p>Bugun smenada hech kim yo\'q.</p>')+'</div>';
+  return h;
 }
 function ksClose(){ if(KS.el){ KS.el.remove(); KS.el=null; } }
 function ksRender(){
-  if(!KS.el) return; var h='<div class="kwrap"><div class="khead"><b>✈️ UNO Kassa</b>'+(ksDevice()?'':'<button type="button" data-ks="exit">✕</button>')+'</div>';
+  if(!KS.el) return; var h='<div class="kwrap"><div class="khead"><b>✈️ UNO Kassa'+(KS.pin&&KS.who?' <small style="font-weight:600;color:rgba(255,255,255,.6)">· '+esc(KS.who)+'</small>':'')+'</b>'+(ksDevice()?'':'<button type="button" data-ks="exit">✕</button>')+'</div>';
   if(!KS.pin){
     h+='<div class="kcard" style="text-align:center"><p>Kassir PIN-kodini kiriting</p><input id="ksPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" style="text-align:center;font-size:26px;letter-spacing:8px"><button class="kbtn dflt" type="button" data-ks="login">Kirish</button></div>';
   } else {
-    h+='<div class="ktabs"><button type="button" data-ks="tab" data-v="bonus" class="'+(KS.tab==="bonus"?"on":"")+'">💳 Bonus</button><button type="button" data-ks="tab" data-v="gift" class="'+(KS.tab==="gift"?"on":"")+'">🎁 Sertifikat</button><button type="button" data-ks="tab" data-v="fines" class="'+(KS.tab==="fines"?"on":"")+'">⚠️ Jarimalar</button></div>';
+    h+='<div class="ktabs"><button type="button" data-ks="tab" data-v="bonus" class="'+(KS.tab==="bonus"?"on":"")+'">💳 Bonus</button><button type="button" data-ks="tab" data-v="gift" class="'+(KS.tab==="gift"?"on":"")+'">🎁 Sertifikat</button><button type="button" data-ks="tab" data-v="fines" class="'+(KS.tab==="fines"?"on":"")+'">⚠️ Jarimalar</button><button type="button" data-ks="tab" data-v="rot" class="'+(KS.tab==="rot"?"on":"")+'">🔄 Rotatsiya</button><button type="button" data-ks="tab" data-v="att" class="'+(KS.tab==="att"?"on":"")+'">🕒 Davomat</button></div>';
+    if(KS.tab==="rot"||KS.tab==="att") h+=ksViewHTML();
+    else
     if(KS.tab==="fines"){
       if(!KS.fines) h+='<div class="kcard"><p>Yuklanmoqda…</p></div>';
       else {
@@ -5484,7 +5539,8 @@ async function ksClick(e){
   var b=e.target.closest("[data-ks]"); if(!b||KS.busy) return; var a=b.dataset.ks;
   if(a==="exit"){ location.hash="#menyu"; return; }
   if(a==="admin"){ location.hash="#admin"; return; }
-  if(a==="tab"){ KS.tab=b.dataset.v; KS.msg=null; KS.ask=""; ksRender(); if(KS.tab==="fines"){ KS.fines=null; KS.hist=null; ksRender(); try{ KS.fines=await ksFines("list"); }catch(err){ KS.fines=[]; KS.msg=["err",esc(ksFErr(err))]; } ksRender(); } return; }
+  if(a==="tab"){ KS.tab=b.dataset.v; KS.msg=null; KS.ask=""; ksRender(); if(KS.tab==="fines"){ KS.fines=null; KS.hist=null; ksRender(); try{ KS.fines=await ksFines("list"); }catch(err){ KS.fines=[]; KS.msg=["err",esc(ksFErr(err))]; } ksRender(); } if(KS.tab==="rot"||KS.tab==="att") ksViewLoad(KS.tab); return; }
+  if(a==="vref"){ ksViewLoad(KS.tab); return; }
   if(a==="fopen"){ KS.open[b.dataset.id]=!KS.open[b.dataset.id]; KS.ask=""; ksRender(); return; }
   if(a==="fded"||a==="fall"){
     var key=(a==="fded"?"f":"a")+b.dataset.id;
@@ -5495,11 +5551,11 @@ async function ksClick(e){
     catch(err){ KS.msg=["err",esc(ksFErr(err))]; }
     KS.busy=false; ksRender(); return; }
   if(a==="fhist"){ if(KS.hist){ KS.hist=null; ksRender(); return; } try{ KS.hist=await ksFines("history"); }catch(err){ KS.msg=["err",esc(ksFErr(err))]; } ksRender(); return; }
-  if(a==="logout"){ KS.pin=""; try{ sessionStorage.removeItem("uno_kassa_pin"); localStorage.removeItem("uno_kassa_pin_dev"); }catch(_){} KS.info=KS.gift=KS.msg=KS.fines=KS.hist=null; ksRender(); return; }
+  if(a==="logout"){ KS.pin=""; try{ sessionStorage.removeItem("uno_kassa_pin"); localStorage.removeItem("uno_kassa_pin_dev"); }catch(_){} KS.info=KS.gift=KS.msg=KS.fines=KS.hist=KS.rot=KS.att=null; KS.who=""; try{ localStorage.removeItem("uno_kassa_who"); }catch(_){} ksRender(); return; }
   var keep={}; KS.el.querySelectorAll("input").forEach(function(i){ keep[i.id]=i.value; });
   KS.busy=true; KS.msg=null; b.disabled=true;
   try{
-    if(a==="login"){ KS.pin=String(keep.ksPin||""); await ksCall("login"); try{ if(ksDevice()) localStorage.setItem("uno_kassa_pin_dev",KS.pin); else sessionStorage.setItem("uno_kassa_pin",KS.pin); }catch(_){} keep={}; }
+    if(a==="login"){ KS.pin=String(keep.ksPin||""); var lg=await ksCall("login"); KS.who=(lg&&lg.name)||""; try{ if(ksDevice()) localStorage.setItem("uno_kassa_pin_dev",KS.pin); else sessionStorage.setItem("uno_kassa_pin",KS.pin); localStorage.setItem("uno_kassa_who",KS.who); }catch(_){} keep={}; }
     var ph=String(keep.ksPhone||""), sum=Math.round(+keep.ksSum||0), code=String(keep.ksCode||""), gs=Math.round(+keep.ksGSum||0);
     if(a==="info"){ KS.info=await ksCall("info",{p_phone:ph}); }
     if(a==="earn"){ var r=await ksCall("earn",{p_phone:ph,p_sum:sum}); KS.msg=["ok","Bonus yozildi: <b>+"+ksFmt(r.amount)+"</b> ("+r.pct+"%). Balans: <b>"+ksFmt(r.balance)+"</b>"+(r.up?"<br>🎉 Mehmon yangi darajaga chiqdi: <b>"+({business:"Business",first:"First Class"}[r.tier]||r.tier)+"</b>":"")+(r.ref&&r.ref_bonus?"<br>Taklif qilgan do'stga ham "+ksFmt(r.ref_bonus)+" yozildi.":"")]; KS.info=await ksCall("info",{p_phone:ph}); keep.ksSum=""; }
@@ -6377,7 +6433,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v171";
+var APP_V="uno-v172";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };

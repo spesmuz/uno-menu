@@ -53,6 +53,7 @@ struct RootView: View {
     }()
     @ObservedObject private var news = NewsModel.shared
     @ObservedObject private var lang = LangStore.shared
+    @ObservedObject private var chrome = ChromeStore.shared
     @Environment(\.scenePhase) private var phase
     var body: some View {
         GeometryReader { geo in
@@ -64,11 +65,13 @@ struct RootView: View {
                 page(2) { AboutView().id(lang.lang).environment(\.locale, L.locale).safeAreaInset(edge: .bottom) { Color.clear.frame(height: UNOBar.height(land)) } }
                 page(3) { ProfileView().id(lang.lang).environment(\.locale, L.locale).safeAreaInset(edge: .bottom) { Color.clear.frame(height: UNOBar.height(land)) } }
                 /* our own floating bar: bigger buttons, nothing behind it, the menu background runs to the very bottom */
-                UNOTabBar(tab: $tab, landscape: land, lang: lang.lang, dot: news.unseen && tab != 3 ? 3 : nil)
-                    .padding(.bottom, UNOBar.bottomPad(land, safe: safeB))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .ignoresSafeArea(.all, edges: .bottom)
-                    .ignoresSafeArea(.keyboard, edges: .bottom)   /* stays down behind the keyboard instead of riding on top of it */
+                if !(chrome.staff && tab == 0) {   /* admin / kassa pages in the menu tab bring their own bar */
+                    UNOTabBar(tab: $tab, landscape: land, lang: lang.lang, dot: news.unseen && tab != 3 ? 3 : nil)
+                        .padding(.bottom, UNOBar.bottomPad(land, safe: safeB))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                        .ignoresSafeArea(.all, edges: .bottom)
+                        .ignoresSafeArea(.keyboard, edges: .bottom)   /* stays down behind the keyboard instead of riding on top of it */
+                }
             }
         }
         .background(Config.bg.ignoresSafeArea())
