@@ -1432,11 +1432,13 @@ try{ fetch("media/opt.json",{cache:"no-cache"}).then(function(r){ return r.ok?r.
 /* weak devices (cheap tablets, ≤3 GB memory or ≤4 cores, the restaurant's kiosk tablets) play the light 540×540 video copy */
 var LIGHT_MEDIA=(function(){ try{ var dm=navigator.deviceMemory||0, hc=navigator.hardwareConcurrency||0, kiosk=false;
   try{ kiosk=!!(window.UnoKiosk && UnoKiosk.kioskOn && UnoKiosk.kioskOn()); }catch(_){}
-  return kiosk || (dm && dm<=3) || (hc && hc<=4) || /[?&]light=1/.test(location.search); }catch(_){ return false; } })();
+  /* iPhone / iPad Safari reports a reduced core count for privacy, so the core rule only applies to other devices */
+  var apple=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent||"") || window.UNO_INSETS!==undefined;
+  return kiosk || (dm && dm<=2) || (!apple && hc && hc<=4) || /[?&]light=1/.test(location.search); }catch(_){ return false; } })();
 /* every Android device gets the light design (before: only phone-sized screens, so tablets ran the full heavy one);
    weak devices also drop the soft shadows and fades that make swiping stutter */
 try{ if(/Android/i.test(navigator.userAgent||"")) document.documentElement.classList.add("and"); if(LIGHT_MEDIA) document.documentElement.classList.add("lite"); }catch(_){}
-function vblob(id){ return id && LIGHT_MEDIA && VOPT[id+"@s"] ? VOPT[id+"@s"] : blob(id); }
+function vblob(id){ if(!id||!LIGHT_MEDIA) return blob(id); return VOPT[id+"@m"]||VOPT[id+"@s"]||blob(id); }
 function blob(id){ if(!id) return ""; if(VOPT[id]) return VOPT[id]; if(/^(https?:|data:|blob:)/.test(id)||id.indexOf("/")>=0) return id; return SB_URL+"/storage/v1/object/public/"+SB_BUCKET+"/"+encodeURIComponent(id); }
 function cats(){ return (S.settings.cats||[]).slice(); }
 function catLabel(id){ var c=cats().find(function(x){return x.id===id;}); return c?c.label:""; }
@@ -6752,7 +6754,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v178";
+var APP_V="uno-v179";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };

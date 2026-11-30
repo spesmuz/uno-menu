@@ -80,7 +80,7 @@ object Repo {
     fun media(id: String, video: Boolean = false, card: Boolean = false): String {
         if (id.isBlank()) return ""
         if (video) {
-            val order = if (light) listOf("$id@s", "$id@m") else if (tabletMode) listOf("$id@m") else emptyList()
+            val order = if (light && !tabletMode) listOf("$id@m", "$id@s") /* weak phones: 720 first, sharper than 540 */ else if (light) listOf("$id@s", "$id@m") else if (tabletMode) listOf("$id@m") else emptyList()
             for (k in order) vopt.optString(k).takeIf { it.isNotBlank() }?.let { return BuildConfig.SITE_URL + it }
         }
         vopt.optString(id).takeIf { it.isNotBlank() }?.let { return BuildConfig.SITE_URL + it }

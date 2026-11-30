@@ -7,7 +7,7 @@ import json, os, re, subprocess, urllib.request
 U="https://eaxavnixuqgwashplnhz.supabase.co"; K="sb_publishable_gILXDU_L8vepyEbsF87Tcg_hYyMpril"
 H={"apikey":K,"Authorization":"Bearer "+K}
 TAG="-c6"   # photos: bump to rebuild every photo copy with new settings
-VTAG="-v7"  # videos: three sizes (1080 detail / 720 card / 540 light), 1-second keyframes, capped bitrate
+VTAG="-v8"  # videos: three sizes (1080 phones / 720 tablets / 540 light), 1-second keyframes, capped bitrate; v8: sharper 1080
 VCOL="unsharp=5:5:0.35"
 PCOL="unsharp=5:5:0.3"
 rows=json.load(urllib.request.urlopen(urllib.request.Request(U+"/rest/v1/uno_docs?select=path,data",headers=H),timeout=60))
@@ -54,7 +54,7 @@ for r in rows:
                 ff("-i",src,"-vf",crop+f"scale='min({size},min(iw,ih))':'min({size},min(iw,ih))':flags=lanczos,fps={fps},"+ex+VCOL,
                    "-c:v","libx264","-preset","slow","-crf",str(crf),"-maxrate",cap,"-bufsize",str(int(cap[:-1])*2)+"k",
                    "-g",str(fps),"-keyint_min",str(fps),"-sc_threshold","0","-profile:v",prof,"-level",lvl,"-pix_fmt","yuv420p","-movflags","+faststart","-an",dst)
-            venc(out, 1080, 30, 23, "3500k", "high", "4.0")                  # detail view
+            venc(out, 1080, 30, 19, "7000k", "high", "4.1")                  # phones and detail view (v8: crf 19, up to 7 Mbit/s)
             for suf, size, fps, crf, cap, lvl in (("@m", 720, 30, 24, "1800k", "3.1"), ("@s", 540, 25, 26, "900k", "3.0")):
                 dst="media/v/"+base+VTAG+("m" if suf=="@m" else "s")+".mp4"
                 venc(dst, size, fps, crf, cap, "main", lvl)                 # @m: menu card, @s: weak devices
