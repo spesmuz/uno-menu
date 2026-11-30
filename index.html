@@ -1438,7 +1438,9 @@ var LIGHT_MEDIA=(function(){ try{ var dm=navigator.deviceMemory||0, hc=navigator
 /* every Android device gets the light design (before: only phone-sized screens, so tablets ran the full heavy one);
    weak devices also drop the soft shadows and fades that make swiping stutter */
 try{ if(/Android/i.test(navigator.userAgent||"")) document.documentElement.classList.add("and"); if(LIGHT_MEDIA) document.documentElement.classList.add("lite"); }catch(_){}
-function vblob(id){ if(!id||!LIGHT_MEDIA) return blob(id); return VOPT[id+"@m"]||VOPT[id+"@s"]||blob(id); }
+/* iPhone / iPad: the 1440 HEVC copy (sharper, hardware-decoded); weak devices: 720, then 540 */
+var APPLE_HQ=(function(){ try{ var v=document.createElement("video"); return (/iPhone|iPad|iPod/.test(navigator.userAgent||"")||(/Macintosh/.test(navigator.userAgent||"")&&navigator.maxTouchPoints>1)||window.UNO_INSETS!==undefined) && !!v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"')!==""; }catch(_){ return false; } })();
+function vblob(id){ if(!id) return blob(id); if(APPLE_HQ&&!LIGHT_MEDIA&&VOPT[id+"@l"]) return VOPT[id+"@l"]; if(!LIGHT_MEDIA) return blob(id); return VOPT[id+"@m"]||VOPT[id+"@s"]||blob(id); }
 function blob(id){ if(!id) return ""; if(VOPT[id]) return VOPT[id]; if(/^(https?:|data:|blob:)/.test(id)||id.indexOf("/")>=0) return id; return SB_URL+"/storage/v1/object/public/"+SB_BUCKET+"/"+encodeURIComponent(id); }
 function cats(){ return (S.settings.cats||[]).slice(); }
 function catLabel(id){ var c=cats().find(function(x){return x.id===id;}); return c?c.label:""; }
@@ -6754,7 +6756,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v179";
+var APP_V="uno-v180";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };

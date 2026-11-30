@@ -7,7 +7,7 @@ import json, os, re, subprocess, urllib.request
 U="https://eaxavnixuqgwashplnhz.supabase.co"; K="sb_publishable_gILXDU_L8vepyEbsF87Tcg_hYyMpril"
 H={"apikey":K,"Authorization":"Bearer "+K}
 TAG="-c6"   # photos: bump to rebuild every photo copy with new settings
-VTAG="-v8"  # videos: three sizes (1080 phones / 720 tablets / 540 light), 1-second keyframes, capped bitrate; v8: sharper 1080
+VTAG="-v9"  # videos: 1440 HEVC (iPhone/iPad) / 1080 phones / 720 tablets / 540 light, 1-second keyframes, capped bitrate
 VCOL="unsharp=5:5:0.35"
 PCOL="unsharp=5:5:0.3"
 rows=json.load(urllib.request.urlopen(urllib.request.Request(U+"/rest/v1/uno_docs?select=path,data",headers=H),timeout=60))
@@ -54,7 +54,17 @@ for r in rows:
                 ff("-i",src,"-vf",crop+f"scale='min({size},min(iw,ih))':'min({size},min(iw,ih))':flags=lanczos,fps={fps},"+ex+VCOL,
                    "-c:v","libx264","-preset","slow","-crf",str(crf),"-maxrate",cap,"-bufsize",str(int(cap[:-1])*2)+"k",
                    "-g",str(fps),"-keyint_min",str(fps),"-sc_threshold","0","-profile:v",prof,"-level",lvl,"-pix_fmt","yuv420p","-movflags","+faststart","-an",dst)
-            venc(out, 1080, 30, 19, "7000k", "high", "4.1")                  # phones and detail view (v8: crf 19, up to 7 Mbit/s)
+            venc(out, 1080, 30, 19, "7000k", "high", "4.1")                  # phones and detail view (crf 19, up to 7 Mbit/s)
+            # "@l": 1440x1440 HEVC for iPhone / iPad (hardware decoding, about half the size of H.264 at the same look);
+            # the 4K originals are 2160 tall, so this keeps far more detail than the 1080 copy
+            dstl="media/v/"+base+VTAG+"l.mp4"
+            ff("-i",src,"-vf",crop+"scale='min(1440,min(iw,ih))':'min(1440,min(iw,ih))':flags=lanczos,fps=30,"+ex+VCOL,
+               "-c:v","libx265","-preset","medium","-crf","20","-maxrate","10000k","-bufsize","20000k",
+               "-x265-params","keyint=30:min-keyint=30:scenecut=0:log-level=error","-tag:v","hvc1","-pix_fmt","yuv420p","-movflags","+faststart","-an",dstl)
+            oldl=opt.get(mid+"@l")
+            if oldl and oldl!=dstl and os.path.exists(oldl): os.remove(oldl)
+            opt[mid+"@l"]=dstl
+            print("   @l copy", round(os.path.getsize(dstl)/1e6,2),"MB")
             for suf, size, fps, crf, cap, lvl in (("@m", 720, 30, 24, "1800k", "3.1"), ("@s", 540, 25, 26, "900k", "3.0")):
                 dst="media/v/"+base+VTAG+("m" if suf=="@m" else "s")+".mp4"
                 venc(dst, size, fps, crf, cap, "main", lvl)                 # @m: menu card, @s: weak devices
