@@ -475,6 +475,10 @@ html.and .rot{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(
 /* ---- B1+ admin home & bottom bar ---- */
 #adminView.navd .adm-dots,#adminView.navd .adm-tabs{display:none}
 html.nat-nobar{--appB:0px!important}
+/* no sideways swiping between sections: only the bottom bar / "Ko'proq" switch them */
+#adminView.navd .adm-pager{overflow-x:hidden}
+#adminView.navd .adm-page{transition:none}
+#adminView.navd .adm-page:not(.cur){visibility:hidden}
 #adminView.navd .adm-page{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
 html.ag-fab #adminView.navd .adm-page{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
 .adm-nav{position:fixed;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));bottom:calc(var(--appB,0px) + max(12px,env(safe-area-inset-bottom)));z-index:880;height:68px;border-radius:26px;background:rgba(12,16,30,.94);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 40px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:space-around;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
@@ -4318,7 +4322,7 @@ function admPager(keep){
   }
   function goTo(i, smooth){ var p=pages[i]; if(!p) return; pager.scrollTo({left:p.offsetLeft-(pager.clientWidth-p.offsetWidth)/2, behavior:smooth?"smooth":"auto"}); mark(i); }
   var raf=0; pager.addEventListener("scroll",function(){ if(raf) return; raf=requestAnimationFrame(function(){ raf=0; var i=idxNow(); if(!pages[i].classList.contains("cur")){ mark(i); try{ SFX.tick(); }catch(_){} } }); },{passive:true});
-  tabs.addEventListener("click",function(e){ var b=e.target.closest("button"); if(b) goTo(+b.dataset.i, true); });
+  tabs.addEventListener("click",function(e){ var b=e.target.closest("button"); if(b) goTo(+b.dataset.i, !A.classList.contains("navd")); });
   /* back to the same card and scroll position after the panel re-renders */
   var start=Math.max(0, pages.findIndex(function(p){ return p.dataset.k===S.admPage; }));
   if(keep&&keep.tops) pages.forEach(function(p){ if(keep.tops[p.dataset.k]) p.scrollTop=keep.tops[p.dataset.k]; });
@@ -6498,7 +6502,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v173";
+var APP_V="uno-v174";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
