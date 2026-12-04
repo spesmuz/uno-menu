@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
         intent?.getStringExtra("uno_theme")?.let { Th.force = it; Th.set(it) }
         if (!Prefs.kiosk || Prefs.deviceMode == "waiter") {
             NewsJob.schedule(this); NewsJob.kick(this)
+            Push.init(this)
             /* Android 13+: ask once so new dishes / news (and a waiter's rotation) can appear as notifications */
             val pp = getSharedPreferences("uno_news", MODE_PRIVATE)
             if (android.os.Build.VERSION.SDK_INT >= 33 && !pp.getBoolean("askedNotif", false) &&

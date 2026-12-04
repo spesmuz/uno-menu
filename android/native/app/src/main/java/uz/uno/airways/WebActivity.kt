@@ -129,7 +129,9 @@ class WebActivity : Activity() {
         web.evaluateJavascript("(function(){try{var s=localStorage;return JSON.stringify({m:s.getItem('uno_device_mode')||'',t:s.getItem('uno_table')||'',l:s.getItem('uno_lang')||''});}catch(e){return '{}'}})()") { r ->
             try {
                 val o = JSONObject(JSONArray("[$r]").getString(0))
-                Prefs.deviceMode = o.optString("m"); Prefs.table = o.optString("t")
+                val newMode = o.optString("m"); val changed = newMode != Prefs.deviceMode
+                Prefs.deviceMode = newMode; Prefs.table = o.optString("t")
+                if (changed) Push.init(this@WebActivity)   // tell the server: guest ↔ waiter ↔ tablet
                 o.optString("l").takeIf { it in setOf("uz", "ru", "en") }?.let { Prefs.lang = it }
             } catch (_: Exception) {}
             val path = Uri.parse(url)
@@ -167,6 +169,7 @@ class WebActivity : Activity() {
             getSharedPreferences("uno", MODE_PRIVATE).edit().putString("waiterToken", t ?: "").apply()
             if (!t.isNullOrBlank()) {
                 NewsJob.schedule(this@WebActivity); NewsJob.kick(this@WebActivity)
+                Push.init(this@WebActivity)
                 if (Build.VERSION.SDK_INT >= 33 && !has("android.permission.POST_NOTIFICATIONS")) ui { requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 21) }
             }
         }

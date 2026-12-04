@@ -7,12 +7,32 @@ plugins {
 /* versionCode stays above the old WebView app (1.<run>) so this installs over it with all settings kept */
 val run = (System.getenv("VERSION") ?: "1").toIntOrNull() ?: 1
 val site = (System.getenv("SITE_URL") ?: "https://spesmuz.github.io/uno-menu/").lowercase()
+val appId = System.getenv("APP_ID")?.takeIf { it.isNotBlank() } ?: "uz.uno.airways"
+
+/* Firebase push: values from app/google-services.json (not a secret). No file → push stays on the 15-minute check only. */
+val fcm: Map<String, String> = run {
+    val f = file("google-services.json")
+    if (!f.exists()) return@run emptyMap()
+    @Suppress("UNCHECKED_CAST")
+    val j = groovy.json.JsonSlurper().parse(f) as Map<String, Any?>
+    val info = j["project_info"] as Map<String, Any?>
+    val clients = (j["client"] as List<Map<String, Any?>>)
+    val c = clients.firstOrNull { ((it["client_info"] as Map<String, Any?>)["android_client_info"] as Map<String, Any?>)["package_name"] == appId }
+        ?: return@run emptyMap()
+    mapOf(
+        "APP" to ((c["client_info"] as Map<String, Any?>)["mobilesdk_app_id"] as String),
+        "KEY" to (((c["api_key"] as List<Map<String, Any?>>).first())["current_key"] as String),
+        "PROJECT" to (info["project_id"] as String),
+        "SENDER" to (info["project_number"] as String),
+    )
+}
 
 android {
     namespace = "uz.uno.airways"
     compileSdk = 35
     defaultConfig {
-        applicationId = "uz.uno.airways"
+        // Play Market build uses its own id (uz.uno.airways is taken on Google Play); the sideloaded APK keeps uz.uno.airways
+        applicationId = appId
         minSdk = 23
         targetSdk = 35
         versionCode = 2000 + run
@@ -20,6 +40,10 @@ android {
         buildConfigField("String", "SITE_URL", "\"$site\"")
         buildConfigField("String", "SB_URL", "\"https://eaxavnixuqgwashplnhz.supabase.co\"")
         buildConfigField("String", "SB_KEY", "\"sb_publishable_gILXDU_L8vepyEbsF87Tcg_hYyMpril\"")
+        buildConfigField("String", "FCM_APP", "\"${fcm["APP"] ?: ""}\"")
+        buildConfigField("String", "FCM_KEY", "\"${fcm["KEY"] ?: ""}\"")
+        buildConfigField("String", "FCM_PROJECT", "\"${fcm["PROJECT"] ?: ""}\"")
+        buildConfigField("String", "FCM_SENDER", "\"${fcm["SENDER"] ?: ""}\"")
     }
     signingConfigs {
         create("rel") {
@@ -60,4 +84,5 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("com.google.firebase:firebase-messaging:24.0.3")
 }
