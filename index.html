@@ -4841,7 +4841,9 @@ function makeGemini(){
       var ac=new AbortController(), timedOut=false, wd=null;
       function arm(ms){ clearTimeout(wd); wd=setTimeout(function(){ timedOut=true; ac.abort(); },ms); }
       if(opt.signal){ if(opt.signal.aborted) throw {code:"cancelled"}; opt.signal.addEventListener("abort",function(){ ac.abort(); },{once:true}); }
-      arm(opt.timeout||(stream?25000:60000));
+      /* photos / voice make the first answer slower (evening load can pass 25 s): give them longer before trying the next model */
+      var heavy=JSON.stringify(body.contents||[]).indexOf('"inline_data"')>=0;
+      arm(opt.timeout||(stream?(heavy?70000:35000):(heavy?90000:60000)));
       try{ res=await fetch(GEM_BASE+"/models/"+model+(stream?":streamGenerateContent?alt=sse":":generateContent"),{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":k},body:JSON.stringify(bodyFor(model)),signal:ac.signal}); }
       catch(e){
         clearTimeout(wd);
@@ -6756,7 +6758,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v181";
+var APP_V="uno-v182";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
@@ -7066,7 +7068,10 @@ async function agSend(m){
     if(last && last.role==="user") last.parts=last.parts.concat(parts); else AG.hist.push({role:"user",parts:parts});
     AG._voiceTurn=m.audio?AG.hist.length-1:-1; AG._ub=ub;
     await agLoop();
-  }catch(e){ agTyping(false); agSay("ai",typeof aiErr==="function"?aiErr(e):"Xatolik: "+((e&&e.message)||e)); AG.hist=AG.hist.slice(0,-1); }
+  }catch(e){ agTyping(false); agSay("ai",typeof aiErr==="function"?aiErr(e):"Xatolik: "+((e&&e.message)||e)); AG.hist=AG.hist.slice(0,-1);
+    /* nothing reached the AI: put the photos back on the bar, so "qayta urinib ko'r" sends them again */
+    newAtts.forEach(function(a){ a.sent=false; }); try{ agAttsUI(); }catch(_){}
+    if(m.text&&!m.audio){ var inp0=$("agIn"); if(inp0&&!inp0.value){ inp0.value=m.text; try{ agBarState(); }catch(_){} } } }
   AG.busy=false; agTyping(false); agBarState();
 }
 async function agLoop(){
