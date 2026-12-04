@@ -1,0 +1,12 @@
+name: Key check (qaysi AuthKey App Store uchun)
+# Faqat solishtiradi: ASC_KEY_ID qaysi faylga mos. Kalitning o'zi chiqarilmaydi.
+on: { workflow_dispatch: {} }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env: { K: "${{ secrets.ASC_KEY_ID }}" }
+    steps:
+      - run: |
+          for id in BZKSB6755R KF6D2NYJN7; do
+            if [ "$K" = "$id" ]; then echo "::notice title=key::$id = App Store yuklash kaliti (push uchun EMAS)"; else echo "::notice title=key::$id = App Store kaliti emas"; fi
+          done
