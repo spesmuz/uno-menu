@@ -66,7 +66,8 @@ begin
   if p is null then return out; end if;
   for g in select * from jsonb_array_elements(p->'groups') loop
     for r in select * from jsonb_array_elements(g->'rows') loop
-      out := out || jsonb_build_object('staff_id', r->>'staff_id', 'name', r->>'name', 'zone', g->>'zone', 'group', g->>'group',
+      out := out || jsonb_build_object('staff_id', coalesce(nullif(r->>'staff_id', ''), public.uno_rot_sid(r->>'name')::text),
+        'name', r->>'name', 'zone', g->>'zone', 'group', g->>'group',
         'present', coalesce((r->>'present')::boolean, true),
         'tables', case when coalesce((r->>'present')::boolean, true) then coalesce(r->>'tables', r->>'base') end,
         'final', coalesce((p->>'final')::boolean, false));

@@ -21,6 +21,42 @@ $$;
 -- PDF'dagi asosiy ro'yxat (bir marta); ismlar xodimlarga avtomatik bog'lanadi, qolganini admin paneldan tanlaysiz
 insert into public.uno_rot(id, cfg) values (1, $J${"anchor": "2026-11-26", "biznes_first": 0, "groups": [{"name": "1-guruh", "members": ["Asadbek", "Abdulaziz", "Sarvarbek", "Xusanbo'y", "Islomjon", "O'g'iloy", "Jasur", "Durdona", "Egamberdi", "Axliyor"], "zones": {"Biznes": ["1,2,3", "4,5,6", "7,8,9", "10,11,12", "13,14,15", "16,17,18", "19,20", "21,22", "23,24", "Konferensiya, VIP 1 va VIP 2"], "Comfort": ["1,2,3", "4,5,6", "7,8,9", "10,11", "12,13", "14,15", "16,17", "18,19", "Balkon", "Family"]}}, {"name": "2-guruh", "members": ["Asliddin", "Shoxruz", "Murodjon", "Farjona", "Xasanboy", "Azizbek", "Diyorbek", "Qodirxon", "Shaxrizoda", "Baxrom", "Bobur"], "zones": {"Biznes": ["1,2,3", "4,5,6", "7,8,9", "10,11,12", "13,14", "15,16", "17,18", "19,20", "21,22", "23,24", "Konferensiya, VIP 1 va VIP 2"], "Comfort": ["1,2,3", "4,5", "6,7", "8,9", "10,11", "12,13", "14,15", "16,17", "18,19", "Balkon", "Family"]}}], "map": {}}$J$::jsonb) on conflict (id) do nothing;
 
+-- rotatsiyadagi ism → xodim id (admin qo'lda tanlagani ustun; topilmasa ism bo'yicha)
+create or replace function public.uno_rot_sid(p_name text) returns uuid
+language plpgsql stable security definer set search_path = public as $$
+declare n text := public.uno_rot_norm(p_name); mp text; sid uuid; cnt int;
+begin
+  if n = '' then return null; end if;
+  select cfg->'map'->>p_name into mp from public.uno_rot where id = 1;
+  if mp is not null then
+    begin
+      select id into sid from public.uno_staff where id = mp::uuid and active;
+      if sid is not null then return sid; end if;
+    exception when others then null; end;
+  end if;
+  -- 1) to'liq ism bir xil
+  select count(*), min(id::text)::uuid into cnt, sid from public.uno_staff where active and public.uno_rot_norm(name) = n;
+  if cnt = 1 then return sid; end if;
+  -- 2) birinchi so'z (ism) bir xil
+  select count(*), min(id::text)::uuid into cnt, sid from public.uno_staff
+   where active and public.uno_rot_norm(split_part(trim(name), ' ', 1)) = n;
+  if cnt = 1 then return sid; end if;
+  if cnt > 1 then  -- bir xil ismlilar ko'p bo'lsa — faqat ofitsiantlar orasidan
+    select count(*), min(id::text)::uuid into cnt, sid from public.uno_staff
+     where active and public.uno_rot_norm(split_part(trim(name), ' ', 1)) = n
+       and (role ilike '%ofits%' or role ilike '%afits%' or role ilike '%waiter%' or team ilike '%guruh%');
+    if cnt = 1 then return sid; end if;
+    return null;
+  end if;
+  -- 3) istalgan so'z ("Karimov Asadbek")
+  select count(*), min(st.id::text)::uuid into cnt, sid from public.uno_staff st
+   where st.active and exists (select 1 from regexp_split_to_table(trim(st.name), '\s+') w where public.uno_rot_norm(w) = n);
+  if cnt = 1 then return sid; end if;
+  return null;
+end $$;
+revoke all on function public.uno_rot_sid(text) from public, anon, authenticated;
+
+-- bog'lanishlarni saqlab qo'yadi (o'chirilgan/nofaol xodimga bog'langanlarini ham yangilaydi)
 create or replace function public.uno_rot_automap() returns void language plpgsql security definer set search_path = public as $$
 declare c jsonb; g jsonb; m text; sid uuid; mp jsonb;
 begin
@@ -28,13 +64,16 @@ begin
   mp := coalesce(c->'map', '{}'::jsonb);
   for g in select * from jsonb_array_elements(c->'groups') loop
     for m in select * from jsonb_array_elements_text(g->'members') loop
-      if mp ? m then continue; end if;
-      select id into sid from public.uno_staff where active and public.uno_rot_norm(name) = public.uno_rot_norm(m) limit 1;
-      if sid is not null then mp := mp || jsonb_build_object(m, sid::text); end if;
+      sid := public.uno_rot_sid(m);
+      if sid is not null then mp := mp || jsonb_build_object(m, sid::text);
+      elsif mp ? m then mp := mp - m; end if;
     end loop;
   end loop;
-  update public.uno_rot set cfg = jsonb_set(cfg, '{map}', mp) where id = 1;
+  if mp is distinct from coalesce(c->'map', '{}'::jsonb) then
+    update public.uno_rot set cfg = jsonb_set(cfg, '{map}', mp) where id = 1;
+  end if;
 end $$;
+revoke all on function public.uno_rot_automap() from public, anon, authenticated;
 select public.uno_rot_automap();
 
 -- smena kuni: tun yarmidan keyin 06:00 gacha — oldingi kun (14:00–02:00 smena = 1 kun)
@@ -158,6 +197,7 @@ begin
   if not exists (select 1 from public.uno_rot) then return; end if;
   if loc < dday + time '18:00' then return; end if;
   if exists (select 1 from public.uno_rot_day where day = dday) then return; end if;
+  begin perform public.uno_rot_automap(); exception when others then null; end;
   p := public.uno_rot_plan(dday, true);
   insert into public.uno_rot_day(day, plan, sent) values (dday, p, true) on conflict (day) do nothing;
   begin perform public.uno_att_tg(public.uno_rot_text(p)); exception when others then null; end;
@@ -220,7 +260,7 @@ begin
   if p is null then return null; end if;
   for g in select * from jsonb_array_elements(p->'groups') loop
     for r in select * from jsonb_array_elements(g->'rows') loop
-      if r->>'staff_id' = p_staff::text then
+      if coalesce(nullif(r->>'staff_id',''), public.uno_rot_sid(r->>'name')::text) = p_staff::text then
         return (g->>'zone') || ' · stollar: ' || coalesce(r->>'tables', r->>'base');
       end if;
     end loop;
