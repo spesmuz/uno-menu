@@ -6758,7 +6758,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v182";
+var APP_V="uno-v183";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
@@ -6782,7 +6782,7 @@ var AG_TOOLS=[
    ingr:{type:"STRING",description:"ingredients, comma separated, Uzbek"}, ingr_ru:{type:"STRING"}, ingr_en:{type:"STRING"},
    weight:{type:"STRING",description:"portion, e.g. '350 g' or '0.5 l'"}, time:{type:"INTEGER",description:"cooking minutes"},
    kcal:{type:"INTEGER"}, prot:{type:"INTEGER",description:"protein g"}, fat:{type:"INTEGER",description:"fat g"}, carb:{type:"INTEGER",description:"carbs g"},
-   photo:{type:"STRING",description:"attachment id of the photo, e.g. att1"}, video:{type:"STRING",description:"attachment id of the video"}},
+   photo:{type:"STRING",description:"attachment id of the photo, e.g. att1"}, video:{type:"STRING",description:"attachment id of the video — ALWAYS pass it when the admin attached a video (it plays in the menu)"}},
    required:["name","cat","price"]}},
  {name:"update_dish", description:"Change an existing dish. Send only the fields that change. To replace media give photo/video attachment ids; remove_photo/remove_video to delete them.",
   parameters:{type:"OBJECT", properties:{
@@ -6952,6 +6952,8 @@ function agFrames(a){
   });
   return a._fp;
 }
+/* an attachment of the current message the AI did not name (it often passes only the photo and forgets the video) */
+function agAutoAtt(kind){ return (AG.turnAtts||[]).find(function(a){ return a.kind===kind && !a.used; }); }
 function agAtt(id){ return AG.atts.find(function(a){ return a.id===String(id||"").trim(); }); }
 
 /* ---------- voice: record 16 kHz mono WAV (works on iPhone and Android without extra libraries) ---------- */
@@ -7050,6 +7052,7 @@ async function agSend(m){
   if(newAtts.length) bub+='<div class="ag-thumbs">'+newAtts.map(function(a){ return a.kind==="video"?'<video src="'+a.url+'" muted playsinline></video>':'<img src="'+a.url+'" alt="">'; }).join("")+'</div>';
   var ub=agSay("me",bub,true);
   newAtts.forEach(function(a){ a.sent=true; }); agAttsUI();
+  AG.turnAtts=newAtts.slice();   /* photos / videos of this message: used even if the AI forgets to name them */
   AG.busy=true; agBarState(); agTyping(true);
   try{
     var parts=[];
@@ -7488,6 +7491,8 @@ async function agRunWrite(c){ AG._wrote=true;
     var pa=agAtt(a.photo), va=agAtt(a.video);
     if(va&&va.kind!=="video"){ pa=pa||va; va=null; }
     if(pa&&pa.kind==="video"&&!va) va=pa;
+    if(!va) va=agAutoAtt("video"); if(!pa||pa.kind==="video") pa=agAutoAtt("image")||pa;
+    [pa,va].forEach(function(x){ if(x) x.used=true; });
     if(va) data.videoId=await agUpload(va,"video");
     if(pa||va) data.imgId=await agUpload(pa||va,"image");
     var ref=S.db.collection("dishes").doc();
@@ -7505,6 +7510,8 @@ async function agRunWrite(c){ AG._wrote=true;
     var oldImg=d.imgId, oldVid=d.videoId;
     var pa2=agAtt(a.photo), va2=agAtt(a.video);
     if(va2&&va2.kind!=="video"){ pa2=pa2||va2; va2=null; }
+    if(!a.remove_video&&!va2) va2=agAutoAtt("video"); if(!a.remove_photo&&!pa2) pa2=agAutoAtt("image");
+    [pa2,va2].forEach(function(x){ if(x) x.used=true; });
     if(va2) patch.videoId=await agUpload(va2,"video");
     if(pa2) patch.imgId=await agUpload(pa2,"image"); else if(va2&&!d.imgId) patch.imgId=await agUpload(va2,"image");
     if(a.remove_photo) patch.imgId=""; if(a.remove_video) patch.videoId="";
