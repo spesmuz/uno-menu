@@ -20,7 +20,11 @@ enum Config {
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        PushManager.shared.start(application)
         return true
+    }
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        PushManager.shared.setAPNs(deviceToken)
     }
     /* show the booking reminder even while the app is open */
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,

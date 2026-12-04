@@ -130,6 +130,7 @@
     if (app && app.setToken) try { app.setToken(token() || ""); } catch (_) {}
     /* UNO ilovasi (Android): fonda rotatsiya push xabarini olish uchun */
     try { if (window.UnoKiosk && window.UnoKiosk.setWaiterToken) window.UnoKiosk.setWaiterToken(token() || ""); } catch (_) {}
+    try { if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.unoWaiter) window.webkit.messageHandlers.unoWaiter.postMessage(token() || ""); } catch (_) {}
   }
 
   /* ---- PIN login (the same PIN as Davomat) ---- */

@@ -179,7 +179,8 @@ struct WebView: UIViewRepresentable {
         let loc = LocationBridge()
         c.userContentController.add(loc, name: "unoLocate")
         c.userContentController.add(LangBridge(), name: "unoLang")   /* the menu tells the app which language was chosen */
-        c.userContentController.add(ChromeBridge(), name: "unoChrome")   /* admin / kassa pages: hide the guest tab bar */
+        c.userContentController.add(ChromeBridge(), name: "unoChrome")
+        c.userContentController.add(WaiterBridge(), name: "unoWaiter")   /* waiter page: its session, so the rotation push reaches this phone */   /* admin / kassa pages: hide the guest tab bar */
         let w = InsetWebView(frame: .zero, configuration: c)
         loc.web = w
         model.loc = loc
@@ -218,6 +219,13 @@ final class ChromeBridge: NSObject, WKScriptMessageHandler {
             /* tell the page the bar is gone, so it stops leaving room for it */
             message.webView?.evaluateJavaScript("document.documentElement.classList.toggle('nat-nobar',\(staff))", completionHandler: nil)
         }
+    }
+}
+/* window.webkit.messageHandlers.unoWaiter.postMessage(token | "") */
+final class WaiterBridge: NSObject, WKScriptMessageHandler {
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        let t = (message.body as? String) ?? ""
+        DispatchQueue.main.async { PushManager.shared.setWaiter(t) }
     }
 }
 /* window.webkit.messageHandlers.unoLang.postMessage("uz" | "ru" | "en") */

@@ -53,6 +53,13 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ../build \
             CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../out/build-full.log | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" | tee ../out/build.log
 
+      - name: Push Notifications capability (App ID)
+        if: ${{ env.ASC_KEY_P8 != '' }}
+        continue-on-error: true
+        run: |
+          python3 -m pip install --quiet --break-system-packages pyjwt cryptography requests 2>/dev/null || python3 -m pip install --quiet pyjwt cryptography requests
+          python3 tools/asc_push_cap.py | tee -a $GITHUB_STEP_SUMMARY
+
       - name: Release to App Store Connect (TestFlight)
         if: ${{ env.ASC_KEY_P8 != '' && env.APPLE_TEAM_ID != '' }}
         timeout-minutes: 30
@@ -67,6 +74,8 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath ../build/UNO.xcarchive \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive 2>&1 | tee ../out/archive-full.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" | tee ../out/archive.log
+          # the archive is unsigned: give the app its entitlements (push) so the App Store signing keeps them
+          codesign -f -s - --entitlements Sources/UNOAirways.entitlements ../build/UNO.xcarchive/Products/Applications/*.app
           cat > ../build/export.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
