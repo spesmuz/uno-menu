@@ -16,6 +16,11 @@ $$;
 revoke all on function public.uno_staff_kitchen(uuid) from public, anon, authenticated;
 revoke all on function public.uno_staff_waiter(uuid) from public, anon, authenticated;
 
+-- ism kaliti: qo'sh harflar bitta (Asliddin → aslidin)
+create or replace function public.uno_rot_key(s text) returns text language sql immutable as $$
+  select regexp_replace(public.uno_rot_norm(s), '(.)\1+', '\1', 'g');
+$$;
+
 -- rotatsiyadagi ism → xodim id (admin qo'lda tanlagani ustun; topilmasa ism bo'yicha).
 -- Oshxona xodimlari (oshpaz/povar) hech qachon tanlanmaydi; bir xil ismlilar ko'p bo'lsa ofitsiant ustun.
 create or replace function public.uno_rot_sid(p_name text) returns uuid
@@ -30,8 +35,9 @@ begin
       if sid is not null then return sid; end if;
     exception when others then null; end;
   end if;
-  -- 1) to'liq ism, 2) birinchi so'z (ism), 3) istalgan so'z ("Karimov Asadbek")
-  for step in 1..3 loop
+  -- 1) to'liq ism, 2) birinchi so'z (ism), 3) istalgan so'z ("Karimov Asadbek"),
+  -- 4) qo'sh harflarsiz bir xil ("Asliddin" = "Aslidin"), 5) qo'shimcha bilan ("Farjona" = "Farjonaxon", "Durdona" = "Durdonaxon")
+  for step in 1..5 loop
     for w in 0..1 loop   -- avval faqat ofitsiantlar, keyin oshxonadan boshqa hamma
       select count(*), min(st.id::text)::uuid into cnt, sid from public.uno_staff st
        where st.active and not public.uno_staff_kitchen(st.id)
@@ -39,7 +45,10 @@ begin
          and case step
            when 1 then public.uno_rot_norm(st.name) = n and st.name !~ '[0-9]'   -- "Asadbek 2" ≠ "Asadbek"
            when 2 then public.uno_rot_norm(split_part(trim(st.name), ' ', 1)) = n
-           else exists (select 1 from regexp_split_to_table(trim(st.name), '\s+') x where public.uno_rot_norm(x) = n) end;
+           when 3 then exists (select 1 from regexp_split_to_table(trim(st.name), '\s+') x where public.uno_rot_norm(x) = n)
+           when 4 then public.uno_rot_key(split_part(trim(st.name), ' ', 1)) = public.uno_rot_key(p_name)
+           else length(n) >= 4 and (public.uno_rot_key(split_part(trim(st.name), ' ', 1)) like public.uno_rot_key(p_name) || '%'
+                                 or public.uno_rot_key(p_name) like public.uno_rot_key(split_part(trim(st.name), ' ', 1)) || '%') end;
       if cnt = 1 then return sid; end if;
       if cnt > 1 then exit; end if;   -- bir nechta mos — taxmin qilmaymiz
     end loop;
