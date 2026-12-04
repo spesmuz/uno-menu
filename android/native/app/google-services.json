@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "95985315164",
+    "project_id": "uno-airways",
+    "storage_bucket": "uno-airways.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:95985315164:android:4833dd61e9d4ba6765a599",
+        "android_client_info": {
+          "package_name": "uz.uno.airways"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBc7k3WA5Nss-3W1yXjEwHRVXpnIvVC_7I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
