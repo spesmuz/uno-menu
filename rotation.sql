@@ -21,37 +21,47 @@ $$;
 -- PDF'dagi asosiy ro'yxat (bir marta); ismlar xodimlarga avtomatik bog'lanadi, qolganini admin paneldan tanlaysiz
 insert into public.uno_rot(id, cfg) values (1, $J${"anchor": "2026-11-26", "biznes_first": 0, "groups": [{"name": "1-guruh", "members": ["Asadbek", "Abdulaziz", "Sarvarbek", "Xusanbo'y", "Islomjon", "O'g'iloy", "Jasur", "Durdona", "Egamberdi", "Axliyor"], "zones": {"Biznes": ["1,2,3", "4,5,6", "7,8,9", "10,11,12", "13,14,15", "16,17,18", "19,20", "21,22", "23,24", "Konferensiya, VIP 1 va VIP 2"], "Comfort": ["1,2,3", "4,5,6", "7,8,9", "10,11", "12,13", "14,15", "16,17", "18,19", "Balkon", "Family"]}}, {"name": "2-guruh", "members": ["Asliddin", "Shoxruz", "Murodjon", "Farjona", "Xasanboy", "Azizbek", "Diyorbek", "Qodirxon", "Shaxrizoda", "Baxrom", "Bobur"], "zones": {"Biznes": ["1,2,3", "4,5,6", "7,8,9", "10,11,12", "13,14", "15,16", "17,18", "19,20", "21,22", "23,24", "Konferensiya, VIP 1 va VIP 2"], "Comfort": ["1,2,3", "4,5", "6,7", "8,9", "10,11", "12,13", "14,15", "16,17", "18,19", "Balkon", "Family"]}}], "map": {}}$J$::jsonb) on conflict (id) do nothing;
 
--- rotatsiyadagi ism → xodim id (admin qo'lda tanlagani ustun; topilmasa ism bo'yicha)
+-- xodim oshxonadanmi / ofitsiantmi (lavozim, bo'lim yoki ismdagi belgi bo'yicha)
+create or replace function public.uno_staff_kitchen(p_id uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select concat_ws(' ', role, team, name) ~* '(oshpaz|ошпаз|povar|повар|oshxona|ошхона|kuxn|кухн|kitchen|cook|shef|шеф|chef)'
+    from public.uno_staff where id = p_id), false);
+$$;
+create or replace function public.uno_staff_waiter(p_id uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select concat_ws(' ', role, team, name) ~* '(ofits|afits|офиц|официант|waiter|guruh|гурух)'
+    from public.uno_staff where id = p_id), false);
+$$;
+revoke all on function public.uno_staff_kitchen(uuid) from public, anon, authenticated;
+revoke all on function public.uno_staff_waiter(uuid) from public, anon, authenticated;
+
+-- rotatsiyadagi ism → xodim id (admin qo'lda tanlagani ustun; topilmasa ism bo'yicha).
+-- Oshxona xodimlari (oshpaz/povar) hech qachon tanlanmaydi; bir xil ismlilar ko'p bo'lsa ofitsiant ustun.
 create or replace function public.uno_rot_sid(p_name text) returns uuid
 language plpgsql stable security definer set search_path = public as $$
-declare n text := public.uno_rot_norm(p_name); mp text; sid uuid; cnt int;
+declare n text := public.uno_rot_norm(p_name); mp text; sid uuid; cnt int; step int; w int;
 begin
   if n = '' then return null; end if;
   select cfg->'map'->>p_name into mp from public.uno_rot where id = 1;
   if mp is not null then
     begin
-      select id into sid from public.uno_staff where id = mp::uuid and active;
+      select id into sid from public.uno_staff where id = mp::uuid and active and not public.uno_staff_kitchen(id);
       if sid is not null then return sid; end if;
     exception when others then null; end;
   end if;
-  -- 1) to'liq ism bir xil
-  select count(*), min(id::text)::uuid into cnt, sid from public.uno_staff where active and public.uno_rot_norm(name) = n;
-  if cnt = 1 then return sid; end if;
-  -- 2) birinchi so'z (ism) bir xil
-  select count(*), min(id::text)::uuid into cnt, sid from public.uno_staff
-   where active and public.uno_rot_norm(split_part(trim(name), ' ', 1)) = n;
-  if cnt = 1 then return sid; end if;
-  if cnt > 1 then  -- bir xil ismlilar ko'p bo'lsa — faqat ofitsiantlar orasidan
-    select count(*), min(id::text)::uuid into cnt, sid from public.uno_staff
-     where active and public.uno_rot_norm(split_part(trim(name), ' ', 1)) = n
-       and (role ilike '%ofits%' or role ilike '%afits%' or role ilike '%waiter%' or team ilike '%guruh%');
-    if cnt = 1 then return sid; end if;
-    return null;
-  end if;
-  -- 3) istalgan so'z ("Karimov Asadbek")
-  select count(*), min(st.id::text)::uuid into cnt, sid from public.uno_staff st
-   where st.active and exists (select 1 from regexp_split_to_table(trim(st.name), '\s+') w where public.uno_rot_norm(w) = n);
-  if cnt = 1 then return sid; end if;
+  -- 1) to'liq ism, 2) birinchi so'z (ism), 3) istalgan so'z ("Karimov Asadbek")
+  for step in 1..3 loop
+    for w in 0..1 loop   -- avval faqat ofitsiantlar, keyin oshxonadan boshqa hamma
+      select count(*), min(st.id::text)::uuid into cnt, sid from public.uno_staff st
+       where st.active and not public.uno_staff_kitchen(st.id)
+         and (w = 1 or public.uno_staff_waiter(st.id))
+         and case step
+           when 1 then public.uno_rot_norm(st.name) = n and st.name !~ '[0-9]'   -- "Asadbek 2" ≠ "Asadbek"
+           when 2 then public.uno_rot_norm(split_part(trim(st.name), ' ', 1)) = n
+           else exists (select 1 from regexp_split_to_table(trim(st.name), '\s+') x where public.uno_rot_norm(x) = n) end;
+      if cnt = 1 then return sid; end if;
+      if cnt > 1 then exit; end if;   -- bir nechta mos — taxmin qilmaymiz
+    end loop;
+    if cnt > 1 then return null; end if;
+  end loop;
   return null;
 end $$;
 revoke all on function public.uno_rot_sid(text) from public, anon, authenticated;
