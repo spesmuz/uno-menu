@@ -162,6 +162,14 @@ class WebActivity : Activity() {
                 }
             }
         } catch (_: Exception) { "err" }
+        /* waiter phone: the waiter's session token, so the background check can bring this waiter's rotation */
+        @JavascriptInterface fun setWaiterToken(t: String?) {
+            getSharedPreferences("uno", MODE_PRIVATE).edit().putString("waiterToken", t ?: "").apply()
+            if (!t.isNullOrBlank()) {
+                NewsJob.schedule(this@WebActivity); NewsJob.kick(this@WebActivity)
+                if (Build.VERSION.SDK_INT >= 33 && !has("android.permission.POST_NOTIFICATIONS")) ui { requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 21) }
+            }
+        }
         @JavascriptInterface fun cancelRemind(id: String?) { if (id != null) RemindReceiver.cancel(this@WebActivity, "b$id") }
         @JavascriptInterface fun haptic(kind: String?) = ui {
             val k = when {

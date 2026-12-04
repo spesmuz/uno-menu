@@ -75,8 +75,8 @@ object Kiosk {
     fun set(a: Activity, on: Boolean) {
         Prefs.kiosk = on
         screenOn(a)
-        /* guests' phones check for news about every 30 min; kiosk tablets don't */
-        if (on) NewsJob.cancel(a) else NewsJob.schedule(a)
+        /* phones check for push messages about every 15 min; kiosk tablets don't (a waiter phone does: it gets the rotation) */
+        if (on && Prefs.deviceMode != "waiter") NewsJob.cancel(a) else NewsJob.schedule(a)
         homeAlias(a, on)
         if (on) { exiting = false; lastPin = 0; setupOwner(a); pin(a) }
         else {

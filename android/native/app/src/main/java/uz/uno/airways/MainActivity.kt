@@ -47,7 +47,16 @@ class MainActivity : ComponentActivity() {
         Kiosk.screenOn(this); Kiosk.setupOwner(this)
         if (intent?.getStringExtra("tab") == "profile") AppNav.tab = 3
         intent?.getStringExtra("uno_theme")?.let { Th.force = it; Th.set(it) }
-        if (!Prefs.kiosk) NewsJob.schedule(this)
+        if (!Prefs.kiosk || Prefs.deviceMode == "waiter") {
+            NewsJob.schedule(this); NewsJob.kick(this)
+            /* Android 13+: ask once so new dishes / news (and a waiter's rotation) can appear as notifications */
+            val pp = getSharedPreferences("uno_news", MODE_PRIVATE)
+            if (android.os.Build.VERSION.SDK_INT >= 33 && !pp.getBoolean("askedNotif", false) &&
+                checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                pp.edit().putBoolean("askedNotif", true).apply()
+                requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 22)
+            }
+        }
         kioskState.value = Prefs.kiosk; tableState.value = Prefs.table
         Reviews.init()
         Sfx.init(this)
