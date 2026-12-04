@@ -21,12 +21,12 @@ jobs:
           T: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           if [ -z "$T" ]; then echo "::warning::SUPABASE_ACCESS_TOKEN secret yo'q — joylanmadi"; echo "ok=0" >> "$GITHUB_OUTPUT"; else echo "ok=1" >> "$GITHUB_OUTPUT"; fi
-      - uses: supabase/setup-cli@v1
+      - uses: actions/setup-node@v4
         if: steps.tok.outputs.ok == '1'
         with:
-          version: latest
+          node-version: '20'
       - name: Deploy uno-push
         if: steps.tok.outputs.ok == '1'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy uno-push --project-ref eaxavnixuqgwashplnhz --no-verify-jwt
+        run: npx -y supabase@latest functions deploy uno-push --project-ref eaxavnixuqgwashplnhz --no-verify-jwt --use-api
