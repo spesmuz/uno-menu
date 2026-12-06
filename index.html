@@ -5637,17 +5637,28 @@ WM.pdf=async function(){
   doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(110); doc.text(T("Farg'ona sh., S. Temur ko'chasi, 30  ·  +998 91 881 69 79"),W-M,y,{align:"right"}); doc.setTextColor(0);
   y+=7; doc.setFont("helvetica","bold"); doc.setFontSize(11.5); doc.text(T("XODIM ANKETASI VA MAJBURIYATNOMA"),M,y); y+=2.5;
   doc.setDrawColor(200); doc.line(M,y,W-M,y); y+=5;
-  var top=y, leftW=col-78, imgX=W-M-74, imgW=74;
+  /* ma'lumotlar tepada, ostida pasport suratlari katta qilib (varaqning bo'sh joyini to'ldiradi), keyin majburiyatnoma va imzo */
   var rows=[["F.I.Sh.",P.full_name],["Lavozim",P.position||D.staff.role],["Tug'ilgan sana",P.birth_date?String(P.birth_date).split("-").reverse().join("."):"-"],["Telefon",P.phone],["Pasport (ID)",P.passport_no],["Manzil",P.address||"-"],["Imzolangan",P.agreed_at?new Date(P.agreed_at).toLocaleString("uz"):"-"],["Holati",{submitted:"Tekshirilmoqda",approved:"Tasdiqlangan"+(P.approved_at?" ("+new Date(P.approved_at).toLocaleDateString("uz")+")":""),returned:"Qaytarilgan",draft:"Qoralama"}[P.status]||P.status]];
   doc.setFontSize(9.5);
-  rows.forEach(function(r){ doc.setFont("helvetica","normal"); doc.setTextColor(105); doc.text(T(r[0]),M,y); doc.setTextColor(0); doc.setFont("helvetica","bold"); var v=doc.splitTextToSize(T(r[1]||"-"),leftW-30); doc.text(v,M+30,y); y+=Math.max(5.4,v.length*4.4); });
-  var leftEnd=y, iy=top-3.5, imgs=[P.passport_front,P.passport_back].filter(Boolean);
-  for(var i=0;i<imgs.length;i++){
-    var sz=await WM.imgSize(imgs[i]), maxH=imgs.length>1?24:46, w=imgW, h=w*sz.h/sz.w; if(h>maxH){ h=maxH; w=h*sz.w/sz.h; }
-    doc.addImage(imgs[i],/^data:image\/png/.test(imgs[i])?"PNG":"JPEG",imgX+(imgW-w)/2,iy,w,h); iy+=h+2;
-  }
-  y=Math.max(leftEnd,iy)+3;
+  var first=rows.shift();   // F.I.Sh. to'liq kenglikda, qolganlari ikki ustunda
+  doc.setFont("helvetica","normal"); doc.setTextColor(105); doc.text(T(first[0]),M,y); doc.setTextColor(0); doc.setFont("helvetica","bold"); doc.text(T(first[1]||"-"),M+28,y); y+=5.6;
+  var half=Math.ceil(rows.length/2), cw=col/2;
+  rows.forEach(function(r,i){ var x=M+(i<half?0:cw), yy=y+(i%half)*5.6; doc.setFont("helvetica","normal"); doc.setTextColor(105); doc.text(T(r[0]),x,yy); doc.setTextColor(0); doc.setFont("helvetica","bold"); doc.text(doc.splitTextToSize(T(r[1]||"-"),cw-30)[0]||"",x+28,yy); });
+  y+=half*5.6+1;
   var tt=String(P.terms_text||"").split("\n\n"), title=tt.shift(), body=tt.join("\n\n");
+  var termsH=function(fs){ doc.setFont("helvetica","bold"); doc.setFontSize(fs+0.8); var n=doc.splitTextToSize(T(title),col).length; doc.setFont("helvetica","normal"); doc.setFontSize(fs); var h=n*(fs+0.8)*0.45+2, lh=fs*0.43; body.split("\n").forEach(function(par){ h+=par.trim()?doc.splitTextToSize(T(par),col).length*lh:lh*0.45; }); return h; };
+  var sigBlock=30, foot=8, imgs=[P.passport_front,P.passport_back].filter(Boolean), sizes=[];
+  for(var i=0;i<imgs.length;i++) sizes.push(await WM.imgSize(imgs[i]));
+  if(imgs.length){
+    var gap=6, bw=imgs.length>1?(col-gap)/2:col*0.7;
+    var natH=Math.max.apply(null,sizes.map(function(s){ return bw*s.h/s.w; }));
+    var room=H-foot-sigBlock-termsH(9.2)-y-6;          // shu joyni suratlar egallaydi
+    var bh=Math.max(38,Math.min(natH,room,95));
+    var totalW=0, ws=sizes.map(function(s){ var w=Math.min(bw,bh*s.w/s.h); totalW+=w; return w; });
+    var x=M+(col-totalW-(imgs.length-1)*gap)/2;
+    imgs.forEach(function(src,i){ var w=ws[i], h=w*sizes[i].h/sizes[i].w; doc.addImage(src,/^data:image\/png/.test(src)?"PNG":"JPEG",x,y+(bh-h)/2,w,h); doc.setDrawColor(220); doc.rect(x,y+(bh-h)/2,w,h); x+=w+gap; });
+    y+=bh+5;
+  }
   var sigBlock=30, foot=8, avail=H-foot-sigBlock-y, fs=9.2, lh, lines;
   for(;fs>=6.8;fs-=0.2){
     doc.setFont("helvetica","bold"); doc.setFontSize(fs+0.8); var tl=doc.splitTextToSize(T(title),col);
@@ -6989,7 +7000,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v192";
+var APP_V="uno-v193";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
