@@ -5626,6 +5626,30 @@ WM.profHTML=function(t){
     '<div class="a-row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn gold" data-wm="pfpdf">📄 PDF (A4)</button>'+(P.status!=="approved"?'<button type="button" class="btn" data-wm="pfok">✅ Tasdiqlash</button>':'')+'<button type="button" class="btn danger" data-wm="pfret">↩️ Qaytarish</button></div></div>';
   return h;
 };
+/* ID-karta suratini kesish: atrofdagi bir xil rangli (oq) fonni olib tashlaydi va kartaning o'zini 85,6×54 mm nisbatdagi bir xil o'lchamli rasmga joylaydi */
+function unoCardify(img, outW){
+  outW=outW||1280; var R=85.6/54;
+  var W0=img.naturalWidth||img.width, H0=img.naturalHeight||img.height;
+  var k=Math.min(1,420/Math.max(W0,H0)), w=Math.max(1,Math.round(W0*k)), h=Math.max(1,Math.round(H0*k));
+  var c=document.createElement("canvas"); c.width=w; c.height=h; var g=c.getContext("2d"); g.drawImage(img,0,0,w,h);
+  var box={x:0,y:0,w:W0,h:H0};
+  try{
+    var d=g.getImageData(0,0,w,h).data, br=0,bg=0,bb=0,n=0, x, y, i;
+    var add=function(x,y){ var j=(y*w+x)*4; br+=d[j]; bg+=d[j+1]; bb+=d[j+2]; n++; };
+    for(x=0;x<w;x++){ add(x,0); add(x,1); add(x,h-1); add(x,h-2); } for(y=0;y<h;y++){ add(0,y); add(1,y); add(w-1,y); add(w-2,y); }
+    br/=n; bg/=n; bb/=n;
+    var rows=new Array(h).fill(0), cols=new Array(w).fill(0);
+    for(y=0;y<h;y++) for(x=0;x<w;x++){ i=(y*w+x)*4; if(Math.max(Math.abs(d[i]-br),Math.abs(d[i+1]-bg),Math.abs(d[i+2]-bb))>30){ rows[y]++; cols[x]++; } }
+    var t=0,b=h-1,l=0,r=w-1, mr=w*0.06, mc=h*0.06;
+    while(t<h&&rows[t]<mr) t++; while(b>t&&rows[b]<mr) b--; while(l<w&&cols[l]<mc) l++; while(r>l&&cols[r]<mc) r--;
+    if(b-t>h*0.2&&r-l>w*0.2){ var p=2; t=Math.max(0,t-p); l=Math.max(0,l-p); b=Math.min(h-1,b+p); r=Math.min(w-1,r+p); box={x:l/k,y:t/k,w:(r-l+1)/k,h:(b-t+1)/k}; }
+  }catch(_){}
+  var o=document.createElement("canvas"), oh=Math.round(outW/R); o.width=outW; o.height=oh;
+  var q=o.getContext("2d"); q.fillStyle="#ffffff"; q.fillRect(0,0,outW,oh);
+  var s=Math.min(outW/box.w, oh/box.h), dw=box.w*s, dh=box.h*s;   // butunligicha, kesib yubormasdan
+  q.imageSmoothingQuality="high"; q.drawImage(img,box.x,box.y,box.w,box.h,(outW-dw)/2,(oh-dh)/2,dw,dh);
+  return o.toDataURL("image/jpeg",0.86);
+}
 WM.loadJsPDF=function(){ return new Promise(function(res,rej){ if(window.jspdf) return res(window.jspdf); var sc=document.createElement("script"); sc.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"; sc.onload=function(){ res(window.jspdf); }; sc.onerror=function(){ rej(new Error("PDF kutubxonasi yuklanmadi (internetni tekshiring)")); }; document.head.appendChild(sc); }); };
 WM.pdfText=function(s){ return String(s==null?"":s).replace(/[ʻʼ‘’`]/g,"'").replace(/[“”«»]/g,'"').replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ–—•]/g,""); };
 WM.imgSize=function(src){ return new Promise(function(res){ var i=new Image(); i.onload=function(){ res({w:i.naturalWidth||1,h:i.naturalHeight||1}); }; i.onerror=function(){ res({w:4,h:3}); }; i.src=src; }); };
@@ -5650,13 +5674,12 @@ WM.pdf=async function(){
   var sigBlock=30, foot=8, imgs=[P.passport_front,P.passport_back].filter(Boolean), sizes=[];
   for(var i=0;i<imgs.length;i++) sizes.push(await WM.imgSize(imgs[i]));
   if(imgs.length){
-    var gap=6, bw=imgs.length>1?(col-gap)/2:col*0.7;
-    var natH=Math.max.apply(null,sizes.map(function(s){ return bw*s.h/s.w; }));
-    var room=H-foot-sigBlock-termsH(9.2)-y-6;          // shu joyni suratlar egallaydi
-    var bh=Math.max(38,Math.min(natH,room,95));
-    var totalW=0, ws=sizes.map(function(s){ var w=Math.min(bw,bh*s.w/s.h); totalW+=w; return w; });
-    var x=M+(col-totalW-(imgs.length-1)*gap)/2;
-    imgs.forEach(function(src,i){ var w=ws[i], h=w*sizes[i].h/sizes[i].w; doc.addImage(src,/^data:image\/png/.test(src)?"PNG":"JPEG",x,y+(bh-h)/2,w,h); doc.setDrawColor(220); doc.rect(x,y+(bh-h)/2,w,h); x+=w+gap; });
+    /* ikkala tomon bir xil o'lchamda: har biri kesib olinadi (faqat kartaning o'zi) va 85,6×54 nisbatdagi bir xil qutiga joylanadi */
+    var cards=[]; for(var ci=0;ci<imgs.length;ci++){ cards.push(await new Promise(function(res){ var im=new Image(); im.onload=function(){ try{ res(unoCardify(im,1280)); }catch(_){ res(imgs[ci]); } }; im.onerror=function(){ res(imgs[ci]); }; im.src=imgs[ci]; })); }
+    var gap=6, R=85.6/54, bw=imgs.length>1?(col-gap)/2:col*0.6, bh=bw/R;
+    var room=H-foot-sigBlock-termsH(9.2)-y-6; if(bh>room&&room>30){ bh=room; bw=bh*R; }
+    var x=M+(col-bw*imgs.length-gap*(imgs.length-1))/2;
+    cards.forEach(function(src){ doc.addImage(src,"JPEG",x,y,bw,bh); doc.setDrawColor(215); doc.rect(x,y,bw,bh); x+=bw+gap; });
     y+=bh+5;
   }
   var sigBlock=30, foot=8, avail=H-foot-sigBlock-y, fs=9.2, lh, lines;
@@ -7000,7 +7023,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v193";
+var APP_V="uno-v194";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };

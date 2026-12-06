@@ -501,13 +501,39 @@
     $("profBd").style.display = !st || st === "returned" || st === "draft" ? "block" : "none";
     if (tab === "prof") profRender();
   }
+/* ID-karta suratini kesish: atrofdagi bir xil rangli (oq) fonni olib tashlaydi va kartaning o'zini 85,6×54 mm nisbatdagi bir xil o'lchamli rasmga joylaydi */
+  function unoCardify(img, outW){
+  outW=outW||1280; var R=85.6/54;
+  var W0=img.naturalWidth||img.width, H0=img.naturalHeight||img.height;
+  var k=Math.min(1,420/Math.max(W0,H0)), w=Math.max(1,Math.round(W0*k)), h=Math.max(1,Math.round(H0*k));
+  var c=document.createElement("canvas"); c.width=w; c.height=h; var g=c.getContext("2d"); g.drawImage(img,0,0,w,h);
+  var box={x:0,y:0,w:W0,h:H0};
+  try{
+    var d=g.getImageData(0,0,w,h).data, br=0,bg=0,bb=0,n=0, x, y, i;
+    var add=function(x,y){ var j=(y*w+x)*4; br+=d[j]; bg+=d[j+1]; bb+=d[j+2]; n++; };
+    for(x=0;x<w;x++){ add(x,0); add(x,1); add(x,h-1); add(x,h-2); } for(y=0;y<h;y++){ add(0,y); add(1,y); add(w-1,y); add(w-2,y); }
+    br/=n; bg/=n; bb/=n;
+    var rows=new Array(h).fill(0), cols=new Array(w).fill(0);
+    for(y=0;y<h;y++) for(x=0;x<w;x++){ i=(y*w+x)*4; if(Math.max(Math.abs(d[i]-br),Math.abs(d[i+1]-bg),Math.abs(d[i+2]-bb))>30){ rows[y]++; cols[x]++; } }
+    var t=0,b=h-1,l=0,r=w-1, mr=w*0.06, mc=h*0.06;
+    while(t<h&&rows[t]<mr) t++; while(b>t&&rows[b]<mr) b--; while(l<w&&cols[l]<mc) l++; while(r>l&&cols[r]<mc) r--;
+    if(b-t>h*0.2&&r-l>w*0.2){ var p=2; t=Math.max(0,t-p); l=Math.max(0,l-p); b=Math.min(h-1,b+p); r=Math.min(w-1,r+p); box={x:l/k,y:t/k,w:(r-l+1)/k,h:(b-t+1)/k}; }
+  }catch(_){}
+  var o=document.createElement("canvas"), oh=Math.round(outW/R); o.width=outW; o.height=oh;
+  var q=o.getContext("2d"); q.fillStyle="#ffffff"; q.fillRect(0,0,outW,oh);
+  var s=Math.min(outW/box.w, oh/box.h), dw=box.w*s, dh=box.h*s;   // butunligicha, kesib yubormasdan
+  q.imageSmoothingQuality="high"; q.drawImage(img,box.x,box.y,box.w,box.h,(outW-dw)/2,(oh-dh)/2,dw,dh);
+  return o.toDataURL("image/jpeg",0.86);
+}
   function compress(file, max) {
     return new Promise(function (res, rej) {
       var img = new Image(), url = URL.createObjectURL(file);
       img.onload = function () {
         var k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
         c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        URL.revokeObjectURL(url);
+        try { res(unoCardify(img, 1280)); return; } catch (_) {}   // faqat kartaning o'zi, bir xil o'lchamda
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
         res(c.toDataURL("image/jpeg", 0.82));
       };
       img.onerror = function () { URL.revokeObjectURL(url); rej(new Error("surat ochilmadi")); };
