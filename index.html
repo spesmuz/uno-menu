@@ -6877,7 +6877,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v185";
+var APP_V="uno-v186";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
@@ -6937,7 +6937,11 @@ var AG_TOOLS=[
  {name:"add_attendance", description:"Add a check-in or check-out by hand (e.g. someone forgot to use the terminal). at = 'YYYY-MM-DD HH:MM' Tashkent time.", parameters:{type:"OBJECT", properties:{staff_id:{type:"STRING"}, kind:{type:"STRING",description:"in or out"}, at:{type:"STRING"}}, required:["staff_id","kind","at"]}},
  {name:"update_attendance", description:"Change the time and/or kind of one attendance record (record_id from get_attendance with a date).", parameters:{type:"OBJECT", properties:{record_id:{type:"INTEGER"}, at:{type:"STRING",description:"YYYY-MM-DD HH:MM"}, kind:{type:"STRING"}}, required:["record_id"]}},
  {name:"get_news", description:"List the news / announcements (Yangiliklar) shown to customers in the iPhone app's Profil tab and in the menu.", parameters:{type:"OBJECT", properties:{}}},
- {name:"add_news", description:"Publish a news post / announcement (e'lon) in the Yangiliklar section. If the admin gives only a photo, write a short catchy title and 1–3 sentence text yourself from what the photo shows (Uzbek), plus Russian and English versions. photo = attachment id.", parameters:{type:"OBJECT", properties:{title:{type:"STRING"}, text:{type:"STRING"}, title_ru:{type:"STRING"}, text_ru:{type:"STRING"}, title_en:{type:"STRING"}, text_en:{type:"STRING"}, photo:{type:"STRING"}}}},
+ {name:"waiter_announce", description:"(«ofitsiantlarga e'lon», «xodimlarga e'lon», «ofitsiant telefoniga yubor») Send an announcement to ALL waiters' phones (waiter app → Chat, plus a push notification). Only waiters see it — NOT customers. Use this, not add_news, whenever the admin addresses waiters / staff. photo = attachment id.", parameters:{type:"OBJECT", properties:{text:{type:"STRING"}, photo:{type:"STRING"}}, required:["text"]}},
+ {name:"waiter_message", description:"Send a private chat message to ONE waiter's phone (waiter app → Chat + push). staff_id from get_staff, or the waiter's name.", parameters:{type:"OBJECT", properties:{staff_id:{type:"STRING"}, text:{type:"STRING"}, photo:{type:"STRING"}}, required:["staff_id","text"]}},
+ {name:"waiter_fine", description:"(«jarima qo'y / yoz») Fine ONE waiter for a service mistake: amount in so'm, the reason (what went wrong), optional table number and photo. It is added to their debt and sent to their phone with the reason and photo.", parameters:{type:"OBJECT", properties:{staff_id:{type:"STRING"}, amount:{type:"INTEGER"}, reason:{type:"STRING"}, table:{type:"STRING"}, photo:{type:"STRING"}}, required:["staff_id","amount","reason"]}},
+ {name:"get_waiter_chat", description:"Read the waiter chat: without staff_id — every waiter with unread messages, last message and debt; with staff_id (or name) — that waiter's conversation and service fines.", parameters:{type:"OBJECT", properties:{staff_id:{type:"STRING"}}}},
+ {name:"add_news", description:"For CUSTOMERS only (iPhone app Profil). If the admin speaks about waiters / staff (ofitsiant, xodim), use waiter_announce instead. Publish a news post / announcement (e'lon) in the Yangiliklar section. If the admin gives only a photo, write a short catchy title and 1–3 sentence text yourself from what the photo shows (Uzbek), plus Russian and English versions. photo = attachment id.", parameters:{type:"OBJECT", properties:{title:{type:"STRING"}, text:{type:"STRING"}, title_ru:{type:"STRING"}, text_ru:{type:"STRING"}, title_en:{type:"STRING"}, text_en:{type:"STRING"}, photo:{type:"STRING"}}}},
  {name:"update_news", description:"Change a news post (only the fields that change); hidden=true hides it from customers.", parameters:{type:"OBJECT", properties:{news_id:{type:"STRING"}, title:{type:"STRING"}, text:{type:"STRING"}, title_ru:{type:"STRING"}, text_ru:{type:"STRING"}, title_en:{type:"STRING"}, text_en:{type:"STRING"}, hidden:{type:"BOOLEAN"}, photo:{type:"STRING"}}, required:["news_id"]}},
  {name:"delete_news", description:"Delete a news post permanently.", parameters:{type:"OBJECT", properties:{news_id:{type:"STRING"}}, required:["news_id"]}},
  {name:"get_rotation", description:"(«rotatsiyani ko'rsat / ber / qani», «kimga qaysi stol», «bugun kim qayerda») Call this whenever the admin wants to SEE the rotation — it is shown as a card in the chat; do NOT open a section for it. Waiters' table rotation (rotatsiya) for a day: each group's zone (Biznes/Comfort), rotation day, each waiter's tables, who did not come and who got their tables. date YYYY-MM-DD (shift day), default today.", parameters:{type:"OBJECT", properties:{date:{type:"STRING"}}}},
@@ -6949,7 +6953,7 @@ var AG_TOOLS=[
  {name:"forget_guest_ai", description:"Remove a fact previously passed to the customer-facing UNO AI.", parameters:{type:"OBJECT", properties:{note_id:{type:"STRING"}}, required:["note_id"]}},
  {name:"open_section", description:"Open a section of the admin panel only when the admin asks to open / go to it. To see data («ko'rsat», «ber») call the matching get_* tool instead (rotation → get_rotation, attendance → get_attendance).", parameters:{type:"OBJECT", properties:{section:{type:"STRING",description:"one of: Taomlar, Kategoriyalar, AI, Davomat, Baholar, Stollar va QR, Telegram, Restoran, Oflayn, Planshet, Parol"}}, required:["section"]}}
 ];
-var AG_WRITE={add_dish:1,update_dish:1,delete_dish:1,add_category:1,rename_category:1,update_settings:1,set_review_hidden:1,delete_reviews:1,delete_category:1,add_staff:1,update_staff:1,delete_staff:1,delete_attendance:1,redo_rotation:1,add_news:1,update_news:1,delete_news:1,delete_fines:1,decide_fines:1,mark_fines_paid:1,set_attendance_rules:1,add_attendance:1,update_attendance:1,update_booking:1,delete_bookings:1,teach_guest_ai:1,forget_guest_ai:1};
+var AG_WRITE={waiter_announce:1,waiter_message:1,waiter_fine:1,add_dish:1,update_dish:1,delete_dish:1,add_category:1,rename_category:1,update_settings:1,set_review_hidden:1,delete_reviews:1,delete_category:1,add_staff:1,update_staff:1,delete_staff:1,delete_attendance:1,redo_rotation:1,add_news:1,update_news:1,delete_news:1,delete_fines:1,decide_fines:1,mark_fines_paid:1,set_attendance_rules:1,add_attendance:1,update_attendance:1,update_booking:1,delete_bookings:1,teach_guest_ai:1,forget_guest_ai:1};
 
 function agToday(){ return new Date(Date.now()+5*3600e3).toISOString().slice(0,10); }
 /* rotation as a card in the AI chat: group → each waiter and their tables */
@@ -6982,6 +6986,7 @@ function agSystem(){
    "Attachments are named att1, att2 … in the order the admin sent them; pass these ids in photo/video. For a video only, pass it as video (the app makes the cover photo from a frame).\n"+
    "Today is "+agToday()+" (Asia/Tashkent).\n\n"+
    "RESTAURANT SETTINGS: name="+(st.name||"UNO Airways")+"; service="+svcPct(st)+"%; soundOn="+(st.soundOn!==false)+"; callsOn="+!!st.callsOn+"; zonePick="+!!st.zonePick+"; theme="+(st.theme||"classic")+"\n\n"+
+   "WAITERS: announcements / messages / fines for waiters go to their phones with waiter_announce, waiter_message, waiter_fine (never add_news — that is for customers). Waiter chat section: Ekipaj → Ofitsiant chati (label Chat).\n"+
    "ADMIN PANEL SECTIONS: Taomlar, Kategoriyalar, AI, Davomat, Yetkazish (delivery orders), Yangiliklar (news / announcements = e'lonlar, shown to customers in the iPhone app), Mijozlar, Baholar, Stollar va QR, Telegram, Restoran, Oflayn, Parol. News: get_news, add_news, update_news, delete_news — «e'lon joyla», «yangilik qo'sh» means add_news.\n"+
    "ROTATION (rotatsiya): two waiter groups swap zones Biznes/Comfort every day; each waiter's tables shift daily by the base list; at 18:00, if someone is missing, all numbered tables of that group are re-split equally and consecutively among the waiters who came (that day only). get_rotation shows it, redo_rotation re-splits now.\n"+
    "ATTENDANCE: you manage all of it with tools — read (get_attendance, get_fines, get_staff), staff (add/update/delete_staff), records (add_attendance, update_attendance, delete_attendance), fines (decide_fines, mark_fines_paid, delete_fines) and rules (set_attendance_rules). Fines stay as the staff member's debt until marked paid. «Hammasini yangidan boshlash» / start from zero = delete_attendance with all=true AND delete_fines with all=true (call both at once). After a delete, say how many records were actually deleted (the tool result's count); never say everything is cleared if the count was 0 or only one day was deleted.\n"+
@@ -7370,8 +7375,26 @@ function agFineQuery(a, sel){ var q=S.sb.from("uno_att_fines").select(sel).limit
   if(/^\d{4}-\d{2}-\d{2}$/.test(a.from||"")) q=q.gte("day",a.from); if(/^\d{4}-\d{2}-\d{2}$/.test(a.to||"")) q=q.lte("day",a.to);
   return q; }
 function agAt(t){ var m=/^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})/.exec(String(t||"")); if(!m) return null; return new Date(Date.parse(m[1]+"T"+("0"+m[2]).slice(-2)+":"+m[3]+":00+05:00")); }
+/* waiter by id or by name (AI may pass either) */
+function agWaiterLabel(v){ var p=(AG.staff||[]).find(function(x){ return x.id===v; }); if(p) return p.name; var t=(typeof WM!=="undefined"&&WM.threads||[]).find(function(x){ return x.id===v; }); return t?t.name:String(v||""); }
+async function agWaiterId(v){
+  v=String(v||"").trim(); if(!v) return null;
+  if(/^[0-9a-f-]{36}$/i.test(v)) return v;
+  if(!AG.staff) try{ await agLoadStaff(); }catch(_){}
+  var L=(AG.staff||[]).filter(function(p){ return p.active!==false; }), n=v.toLowerCase().replace(/[ʻʼ'‘’`]/g,"");
+  function nm(p){ return String(p.name||"").toLowerCase().replace(/[ʻʼ'‘’`]/g,""); }
+  var hit=L.filter(function(p){ return nm(p)===n; }); if(hit.length===1) return hit[0].id;
+  hit=L.filter(function(p){ return nm(p).indexOf(n)===0||n.indexOf(nm(p).split(" ")[0])===0; });
+  if(hit.length>1) hit=hit.filter(function(p){ return /ofits|afits|waiter/i.test(p.role||""); });
+  return hit.length===1?hit[0].id:null;
+}
 function agDescribe2(c){
   var a=c.args||{}, R;
+  if(c.name==="waiter_announce"||c.name==="waiter_message"||c.name==="waiter_fine"){
+    var wat=a.photo&&agAtt(a.photo), who=c.name==="waiter_announce"?"Hamma ofitsiantlarga":esc(agWaiterLabel(a.staff_id));
+    return '<div class="ag-act'+(c.name==="waiter_fine"?' del':' add')+'">'+(wat&&wat.kind!=="video"?'<img src="'+wat.url+'" alt="">':'')+'<div><em>'+(c.name==="waiter_announce"?"Ofitsiantlarga e\'lon":c.name==="waiter_fine"?"Jarima":"Ofitsiantga xabar")+' · '+who+'</em>'+
+      (c.name==="waiter_fine"?'<b>'+fmtUZ(Math.round(+a.amount||0))+(a.table?' · '+esc(a.table)+'-stol':'')+'</b><p class="sm">'+esc(a.reason||"")+'</p>':'<b>'+esc(a.text||"")+'</b>')+'<p class="sm muted">Ofitsiant telefoniga boradi (Chat + xabar)</p></div></div>';
+  }
   if(c.name==="add_news"||c.name==="update_news"){ var nat=a.photo&&agAtt(a.photo), old0=c.name==="update_news"?((typeof News!=="undefined"&&News.rows)||[]).find(function(x){ return x.id===a.news_id; }):null;
     return '<div class="ag-act add">'+(nat?(nat.kind==="video"?'<video src="'+nat.url+'" muted playsinline autoplay loop></video>':'<img src="'+nat.url+'" alt="">'):'')+'<div><em>'+(c.name==="add_news"?"Yangi e\'lon (Yangiliklar)":"E\'lonni o\'zgartirish")+'</em><b>'+esc(a.title||(old0&&old0.title)||"")+'</b>'+(a.text?'<p class="sm">'+esc(a.text)+'</p>':'')+(a.hidden!==undefined?'<p class="sm">'+(a.hidden?"Yashiriladi":"Ko\'rsatiladi")+'</p>':'')+(a.title_ru?'<p class="sm muted">RU: '+esc(a.title_ru)+'</p>':'')+'</div></div>'; }
   if(c.name==="redo_rotation"){ return '<div class="ag-act"><div><em>Rotatsiya</em><b>Bugungi stollarni qayta taqsimlash</b><p class="sm">Davomat bo\'yicha · Telegramga yuboriladi</p></div></div>'; }
@@ -7399,6 +7422,12 @@ function agDescribe2(c){
 /* ---------- extra tools: reads ---------- */
 async function agRunRead2(c){
   var a=c.args||{};
+  if(c.name==="get_waiter_chat"){
+    if(!a.staff_id){ var tr=await S.sb.rpc("uno_wmsg_threads"); if(tr.error) throw tr.error; return {ok:true, waiters:(tr.data||[]).map(function(t){ return {staff_id:t.id,name:t.name,unread:t.unread,last:t.last,debt:t.debt,online:t.online,push:t.app}; })}; }
+    var wid=await agWaiterId(a.staff_id); if(!wid) return {ok:false,error:"ofitsiant topilmadi"};
+    var th=await S.sb.rpc("uno_wmsg_thread",{p_staff:wid}); if(th.error) throw th.error; var T=th.data||{};
+    return {ok:true, debt:T.debt, messages:(T.items||[]).slice(-30).map(function(m){ return {from:m.mine?"waiter":"admin",kind:m.kind,text:m.text,amount:m.amount||undefined,at:String(m.at).slice(0,16)}; }), fines:(T.fines||[]).map(function(f){ return {amount:f.amount,reason:f.reason,table:f.table,at:String(f.at).slice(0,16),paid:f.paid,status:f.status}; })};
+  }
   if(c.name==="get_staff"){ await agLoadStaff(); return {ok:true, staff:(AG.staff||[]).map(function(p){ return {id:p.id,name:p.name,team:p.team,role:p.role,pin:p.pin,shift:String(p.shift_start).slice(0,5)+"–"+String(p.shift_end).slice(0,5),days:p.days,active:p.active}; })}; }
   if(c.name==="get_attendance" && (a.from||a.to)){
     var R=agRange(a); if(!AG.staff) await agLoadStaff();
@@ -7441,6 +7470,14 @@ async function agRunRead2(c){
 async function agRunWrite2(c){
   AG._wrote=true;
   var a=c.args||{}, r;
+  if(c.name==="waiter_announce"||c.name==="waiter_message"||c.name==="waiter_fine"){
+    var sid=null; if(c.name!=="waiter_announce"){ sid=await agWaiterId(a.staff_id); if(!sid) return {ok:false,error:"ofitsiant topilmadi: "+(a.staff_id||"")}; }
+    var ph=""; var pat=a.photo?agAtt(a.photo):agAutoAtt("image"); if(pat){ pat.used=true; try{ ph=await agUpload(pat,"image"); }catch(e){ return {ok:false,error:"surat yuklanmadi"}; } }
+    r=await S.sb.rpc("uno_wmsg_post",{p_staff:sid, p_kind:c.name==="waiter_announce"?"announce":c.name==="waiter_fine"?"fine":"chat", p_text:String(c.name==="waiter_fine"?a.reason||"":a.text||"").trim(), p_photo:ph, p_amount:c.name==="waiter_fine"?Math.round(+a.amount||0):0, p_table:String(a.table||"")});
+    if(r.error) return {ok:false,error:/uno_wmsg|Could not find/i.test(r.error.message)?"waiter_chat.sql ishga tushirilmagan":r.error.message};
+    try{ if(typeof WM!=="undefined"&&WM.el){ if(WM.cur) WM.open(WM.cur,true); else WM.load(); } }catch(_){}
+    return {ok:true, label:c.name==="waiter_announce"?"E'lon hamma ofitsiantlarga yuborildi":c.name==="waiter_fine"?"Jarima yozildi va yuborildi: "+agWaiterLabel(a.staff_id):"Xabar yuborildi: "+agWaiterLabel(a.staff_id)};
+  }
   if(c.name==="redo_rotation"){ r=await S.sb.rpc("uno_rot_redo",{p_send:true}); if(r.error) return {ok:false,error:r.error.message}; try{ if(typeof Att!=="undefined"){ Att.rot.plan=null; if(Att.el) Att.render(); } }catch(_){} return {ok:true,label:"Rotatsiya qayta taqsimlandi va yuborildi"}; }
   if(c.name==="add_news"||c.name==="update_news"||c.name==="delete_news"){
     var nd={}; ["title","text","title_ru","text_ru","title_en","text_en"].forEach(function(k){ if(a[k]!==undefined) nd[k]=String(a[k]).trim(); });
