@@ -1326,7 +1326,8 @@ html.web-tabs.wt-pg #menuView *{animation-play-state:paused!important}
 .gxpv p{margin:0;color:rgba(255,255,255,.85);font-size:14px;line-height:1.45;text-align:center}
 .gxpv .gxacts{display:flex;gap:10px;width:100%}.gxpv .gxacts .btn{flex:1;justify-content:center}
 .kassa{position:fixed;inset:0;z-index:2147483100;background:linear-gradient(180deg,#0b1022,#05070f);color:#fff;overflow:auto;-webkit-overflow-scrolling:touch;font-family:var(--sans,system-ui)}
-.kassa .kwrap{max-width:520px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 40px}
+.kassa .kwrap{max-width:520px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(120px + env(safe-area-inset-bottom,0px))}
+.kassa .kacts{display:flex;gap:8px;align-items:center;flex:none}.kassa .khead button.kout{width:auto;height:40px;padding:0 16px;border-radius:999px;font-size:15px;font-weight:700;color:#ffb4a8;border-color:rgba(255,122,107,.5);background:rgba(255,122,107,.1)}
 .kassa .khead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.kassa .khead b{font:800 22px var(--sans,system-ui)}.kassa .khead button{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;font-size:18px}
 .kassa .kcard{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px;margin-bottom:12px}
 .kassa label{display:block;font-size:13px;color:rgba(255,255,255,.7)}.kassa input{display:block;width:100%;box-sizing:border-box;height:50px;margin-top:6px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#141a30;color:#fff;font-size:18px;padding:0 14px}
@@ -5938,7 +5939,7 @@ function ksViewHTML(){
 }
 function ksClose(){ if(KS.el){ KS.el.remove(); KS.el=null; } }
 function ksRender(){
-  if(!KS.el) return; var h='<div class="kwrap"><div class="khead"><b>✈️ UNO Kassa'+(KS.pin&&KS.who?' <small style="font-weight:600;color:rgba(255,255,255,.6)">· '+esc(KS.who)+'</small>':'')+'</b>'+(ksDevice()?'':'<button type="button" data-ks="exit">✕</button>')+'</div>';
+  if(!KS.el) return; var h='<div class="kwrap"><div class="khead"><b>✈️ UNO Kassa'+(KS.pin&&KS.who?' <small style="font-weight:600;color:rgba(255,255,255,.6)">· '+esc(KS.who)+'</small>':'')+'</b>'+'<span class="kacts">'+(KS.pin?'<button type="button" class="kout" data-ks="logout">Chiqish</button>':'')+(ksDevice()?'':'<button type="button" data-ks="exit" aria-label="Yopish">✕</button>')+'</span></div>';
   if(!KS.pin){
     h+='<div class="kcard" style="text-align:center"><p>Kassir PIN-kodini kiriting</p><input id="ksPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" style="text-align:center;font-size:26px;letter-spacing:8px"><button class="kbtn dflt" type="button" data-ks="login">Kirish</button></div>';
   } else {
@@ -6880,7 +6881,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v187";
+var APP_V="uno-v188";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
