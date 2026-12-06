@@ -583,18 +583,40 @@
     if (sig) sigRestore(sig);
   }
   var SG = { c: null, x: null, drawn: 0 };
+  var INK = "#1f3a93";   /* ko'k ruchka siyohi */
   function sigInit() {
     var c = $("pfSig"); if (!c) return; SG.c = c; SG.drawn = 0;
     var r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
-    var x = c.getContext("2d"); x.scale(dpr, dpr); x.lineWidth = 2.6; x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = "#1a1a2e"; SG.x = x;
-    var down = false, last = null;
-    function pt(e) { var b = c.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return { x: t.clientX - b.left, y: t.clientY - b.top }; }
-    function start(e) { e.preventDefault(); down = true; last = pt(e); }
-    function move(e) { if (!down) return; e.preventDefault(); var p = pt(e); x.beginPath(); x.moveTo(last.x, last.y); x.lineTo(p.x, p.y); x.stroke(); SG.drawn += Math.abs(p.x - last.x) + Math.abs(p.y - last.y); last = p; }
-    function end() { if (down) { down = false; PF.sigData = SG.drawn > 40 ? sigPng() : ""; } }
-    c.addEventListener("pointerdown", start); c.addEventListener("pointermove", move); window.addEventListener("pointerup", end);
-    c.addEventListener("touchstart", start, { passive: false }); c.addEventListener("touchmove", move, { passive: false }); c.addEventListener("touchend", end);
+    var x = c.getContext("2d"); x.scale(dpr, dpr); x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = x.fillStyle = INK; SG.x = x;
+    /* ruchka kabi: ko'k siyoh, egri chiziqlar silliqlanadi, tez yozilganda ingichka, sekin yozilganda qalinroq */
+    var down = false, pts = [], w = 2.0, lastT = 0, pid = null;
+    function pt(e) { var b = c.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return { x: t.clientX - b.left, y: t.clientY - b.top, p: (e.pointerType === "pen" && e.pressure) ? e.pressure : 0 }; }
+    function seg(a, ctl, z, w0, w1) {   // quadratic piece split into short steps so the width changes smoothly
+      var n = Math.max(2, Math.ceil((Math.abs(z.x - a.x) + Math.abs(z.y - a.y)) / 1.5)), px = a.x, py = a.y;
+      for (var i = 1; i <= n; i++) { var t = i / n, u = 1 - t, qx = u * u * a.x + 2 * u * t * ctl.x + t * t * z.x, qy = u * u * a.y + 2 * u * t * ctl.y + t * t * z.y;
+        x.lineWidth = w0 + (w1 - w0) * t; x.beginPath(); x.moveTo(px, py); x.lineTo(qx, qy); x.stroke(); px = qx; py = qy; }
+    }
+    function start(e) { if (e.cancelable) e.preventDefault(); if (e.pointerId != null) { pid = e.pointerId; try { c.setPointerCapture(pid); } catch (_) {} }
+      down = true; var p = pt(e); pts = [p]; w = 2.0; lastT = performance.now(); x.beginPath(); x.arc(p.x, p.y, 1.1, 0, 6.3); x.fill(); }
+    function move(e) {
+      if (!down) return; if (e.cancelable) e.preventDefault();
+      var p = pt(e), q = pts[pts.length - 1], d = Math.hypot(p.x - q.x, p.y - q.y); if (d < 1.2) return;
+      var now = performance.now(), v = d / Math.max(1, now - lastT); lastT = now;   // px per ms
+      var target = p.p ? 1 + p.p * 2.6 : Math.max(1.1, Math.min(2.9, 3.0 - v * 0.9));
+      var w0 = w; w = w * 0.65 + target * 0.35;
+      pts.push(p);
+      if (pts.length >= 3) { var a = pts[pts.length - 3], m = pts[pts.length - 2];
+        var s0 = pts.length === 3 ? a : { x: (a.x + m.x) / 2, y: (a.y + m.y) / 2 }, s1 = { x: (m.x + p.x) / 2, y: (m.y + p.y) / 2 };
+        seg(s0, m, s1, w0, w); }
+      SG.drawn += d;
+    }
+    function end() { if (!down) return; down = false;
+      if (pts.length >= 2) { var a = pts[pts.length - 2], z = pts[pts.length - 1]; seg({ x: (a.x + z.x) / 2, y: (a.y + z.y) / 2 }, z, z, w, Math.max(0.9, w * 0.5)); }
+      pts = []; PF.sigData = SG.drawn > 40 ? sigPng() : ""; }
+    if (window.PointerEvent) { c.addEventListener("pointerdown", start); c.addEventListener("pointermove", move); c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end); }
+    else { c.addEventListener("touchstart", start, { passive: false }); c.addEventListener("touchmove", move, { passive: false }); c.addEventListener("touchend", end); }
+    c.style.touchAction = "none";
   }
   function sigPng() {   // white background, so it prints well
     var c = SG.c, o = document.createElement("canvas"); o.width = c.width; o.height = c.height;

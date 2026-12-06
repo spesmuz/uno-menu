@@ -5672,6 +5672,12 @@ function unoCardify(img, outW){
   q.imageSmoothingQuality="high"; q.drawImage(img,box.x,box.y,box.w,box.h,(outW-dw)/2,(oh-dh)/2,dw,dh);
   return o.toDataURL("image/jpeg",0.86);
 }
+/* imzoni ko'k ruchka siyohi rangiga o'tkazadi (eski qora imzolar ham ruchkada yozilgandek chiqadi) */
+WM.ink=function(src){ return new Promise(function(res){ var im=new Image(); im.onload=function(){ try{
+  var c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight; var g=c.getContext("2d"); g.drawImage(im,0,0);
+  var d=g.getImageData(0,0,c.width,c.height), a=d.data;
+  for(var i=0;i<a.length;i+=4){ var k=1-(a[i]+a[i+1]+a[i+2])/765; a[i]=Math.round(255-k*(255-31)); a[i+1]=Math.round(255-k*(255-58)); a[i+2]=Math.round(255-k*(255-147)); }
+  g.putImageData(d,0,0); res(c.toDataURL("image/png")); }catch(_){ res(src); } }; im.onerror=function(){ res(src); }; im.src=src; }); };
 WM.BOSS="Tilovoldiyev Nodirbek Nematillo o'g'li";   /* PDF dagi rahbar */
 WM.loadJsPDF=function(){ return new Promise(function(res,rej){ if(window.jspdf) return res(window.jspdf); var sc=document.createElement("script"); sc.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"; sc.onload=function(){ res(window.jspdf); }; sc.onerror=function(){ rej(new Error("PDF kutubxonasi yuklanmadi (internetni tekshiring)")); }; document.head.appendChild(sc); }); };
 WM.pdfText=function(s){ return String(s==null?"":s).replace(/[ʻʼ‘’`]/g,"'").replace(/[“”«»]/g,'"').replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ–—•]/g,""); };
@@ -5723,7 +5729,7 @@ WM.pdf=async function(){
   doc.setFont("helvetica","bold"); doc.setFontSize(9.5); doc.text(T("Xodim:"),M,y); doc.text(T("Rahbar:"),RX,y);
   doc.setFont("helvetica","normal"); doc.text(doc.splitTextToSize(T(P.full_name),66),M+14,y); doc.text(doc.splitTextToSize(T(WM.BOSS),64),RX+15,y);
   var sy=y+3, sh=16;
-  if(P.signature){ var ss=await WM.imgSize(P.signature), sw=sh*ss.w/ss.h; if(sw>70){ sw=70; sh=sw*ss.h/ss.w; } doc.addImage(P.signature,"PNG",M,sy,sw,sh); }
+  if(P.signature){ var ss=await WM.imgSize(P.signature), sw=sh*ss.w/ss.h; if(sw>70){ sw=70; sh=sw*ss.h/ss.w; } doc.addImage(await WM.ink(P.signature),"PNG",M,sy,sw,sh); }
   var ly=sy+17; doc.setDrawColor(150); doc.line(M,ly,M+72,ly); doc.line(RX,ly,W-M,ly);
   doc.setFontSize(7.5); doc.setTextColor(110); doc.text(T("Elektron imzo · "+(P.agreed_at?new Date(P.agreed_at).toLocaleString("uz"):"")),M,ly+3.5); doc.text(T("imzo"),RX,ly+3.5);
   doc.setTextColor(0); doc.setFontSize(9.5); doc.text(T("M.O'."),W-M-14,ly+5);
@@ -7050,7 +7056,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v196";
+var APP_V="uno-v197";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
