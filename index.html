@@ -793,7 +793,8 @@ html.ag-fab #adminView.navd .adm-page{padding-bottom:calc(118px + env(safe-area-
 .wm-av i.on{position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#46c37b;border:2px solid #17181c}
 .wm-mid{flex:1;min-width:0}.wm-mid b{display:block;font-size:15px}.wm-mid em{font-style:normal;font-size:12px}.wm-mid small{display:block;color:#9aa0a6;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wm .red{color:#ff7a6b}.wm-bd{min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:#ff5b4d;color:#fff;font-size:13px;font-weight:700;line-height:24px;text-align:center}
-.wm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px}.wm-head .wm-call{color:#7fe0a8;border-color:rgba(47,179,107,.55);background:rgba(47,179,107,.12)}.wm-head b{font-size:16px;flex:1}
+.wm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px}.wm-ph{display:flex;gap:8px;align-items:flex-end;margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:#17181c;border:1px solid rgba(255,255,255,.08)}.wm-ph label{flex:1;font-size:13px;color:#9aa0a6}.wm-ph label small{font-size:11px}.wm-ph input{display:block;width:100%;box-sizing:border-box;margin-top:4px}.wm-head a.wm-call{text-decoration:none}
+.wm-head .wm-call{color:#7fe0a8;border-color:rgba(47,179,107,.55);background:rgba(47,179,107,.12)}.wm-head b{font-size:16px;flex:1}
 .wm-msgs{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto;padding:10px;border-radius:16px;background:#101114;border:1px solid rgba(255,255,255,.06)}
 .wm-b{max-width:82%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word;background:#1d1e23}
 .wm-b.me{align-self:flex-end;background:#2a2112;border:1px solid rgba(232,176,75,.35)}.wm-b.them{align-self:flex-start}
@@ -5526,6 +5527,7 @@ WM.mount=function(){ var slot=$("wmSlot"); if(!slot) return; WM.callInit();
   if(!WM.timer) WM.timer=setInterval(function(){ if(WM.el&&WM.el.isConnected&&!document.hidden){ if(WM.cur) WM.open(WM.cur,true); else WM.load(); } },20000);
 };
 WM.load=async function(){
+  if(WM.adminPhone===undefined){ WM.adminPhone=""; S.sb.rpc("uno_wcall_phones",{}).then(function(x){ if(x&&x.data){ WM.adminPhone=x.data.admin_phone||""; if(!WM.cur) WM.render(); } },function(){}); }
   try{ var r=await S.sb.rpc("uno_wmsg_threads"); if(r.error) throw r.error; WM.threads=r.data||[]; WM.err="";
     var prevU=WM.unread; WM.unread=WM.threads.reduce(function(s,t){ return s+(+t.unread||0); },0); try{ if(Hub.els["Ekipaj"]) Hub.crew(); if(prevU!==WM.unread&&Dash.el&&Dash.render) Dash.render(); }catch(_){} }
   catch(e){ WM.err=String(e&&e.message||e); WM.threads=WM.threads||[]; }
@@ -5547,6 +5549,7 @@ WM.render=function(){
   var h='<h2>Ofitsiant chati</h2>';
   if(!WM.cur){
     h+='<p class="help">Ofitsiantlarga e\'lon yuboring, har biri bilan yozishing va xizmatdagi kamchilik uchun jarima yozing (sabab va surat bilan). Hammasi ofitsiant telefonidagi <b>«Chat»</b> bo\'limida chiqadi va telefonga xabar bo\'lib boradi.</p>';
+    h+='<div class="wm-ph"><label>📱 Sizning raqamingiz <small>(ofitsiantlar shu raqamga qo\'ng\'iroq qiladi)</small><input id="wmAdmPh" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" value="'+esc(WM.adminPhone||"")+'"></label><button type="button" class="btn sm" data-wm="admph">Saqlash</button></div>';
     h+='<button type="button" class="wm-row wm-all" data-wm="open" data-id="all"><span class="wm-av">📢</span><span class="wm-mid"><b>Hammaga e\'lon</b><small>Barcha ofitsiantlarga bir vaqtda</small></span><span class="go">›</span></button>';
     if(WM.err) h+='<div class="msg err">'+WM.sqlMsg(WM.err)+'</div>';
     if(WM.threads===null) h+='<div class="msg">Yuklanmoqda…</div>';
@@ -5559,7 +5562,8 @@ WM.render=function(){
     WM.el.innerHTML=h; return;
   }
   var all=WM.cur==="all", t=(WM.threads||[]).find(function(x){ return x.id===WM.cur; })||{}, D=WM.data;
-  h+='<div class="wm-head"><button type="button" class="btn sm" data-wm="back">← Ro\'yxat</button><b>'+(all?'📢 Hammaga e\'lon':esc(t.name||"Ofitsiant"))+'</b>'+(!all&&D&&D.debt>0?'<span class="red">Qarz: '+fmtUZ(D.debt)+'</span>':'')+(!all?'<button type="button" class="btn sm wm-call" data-wm="call">📞 Qo\'ng\'iroq</button>':'')+'</div>';
+  h+='<div class="wm-head"><button type="button" class="btn sm" data-wm="back">← Ro\'yxat</button><b>'+(all?'📢 Hammaga e\'lon':esc(t.name||"Ofitsiant"))+'</b>'+(!all&&D&&D.debt>0?'<span class="red">Qarz: '+fmtUZ(D.debt)+'</span>':'')+(!all?(t.phone?'<a class="btn sm wm-call" href="tel:'+esc(t.phone)+'">📱 Telefon</a>':'')+'<button type="button" class="btn sm wm-call" data-wm="call">🌐 Internet</button><button type="button" class="btn sm" data-wm="phedit">'+(t.phone?'✎':'📱 Raqam qo\'shish')+'</button>':'')+'</div>'+
+    (!all&&WM.phEdit?'<div class="wm-ph"><label>'+esc(t.name||"")+' telefon raqami<input id="wmStPh" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" value="'+esc(t.phone||"")+'"></label><button type="button" class="btn sm" data-wm="stph">Saqlash</button></div>':'');
   if(WM.err) h+='<div class="msg err">'+WM.sqlMsg(WM.err)+'</div>';
   h+='<div class="wm-msgs">';
   if(!D) h+='<div class="msg">Yuklanmoqda…</div>';
@@ -5596,7 +5600,16 @@ WM.render=function(){
 WM.change=function(e){ if(e.target.id==="wmFile"){ WM.file=e.target.files&&e.target.files[0]||null; var k=WM.keepInputs(); WM.render(); WM.restore(k); } };
 WM.click=async function(e){
   var b=e.target.closest("[data-wm]"); if(!b||WM.busy) return; var a=b.dataset.wm;
-  if(a==="open"){ WM.open(b.dataset.id); return; }
+  if(a==="open"){ WM.phEdit=false; WM.open(b.dataset.id); return; }
+  if(a==="phedit"){ var k1=WM.keepInputs(); WM.phEdit=!WM.phEdit; WM.render(); WM.restore(k1); return; }
+  if(a==="stph"||a==="admph"){
+    var val=String(($(a==="stph"?"wmStPh":"wmAdmPh")||{}).value||"").trim();
+    try{ var pr=await S.sb.rpc("uno_wcall_phones",a==="stph"?{p_staff:WM.cur,p_phone:val}:{p_admin_phone:val}); if(pr.error) throw pr.error;
+      if(a==="admph"){ WM.adminPhone=pr.data.admin_phone||""; WM.msg="Raqamingiz saqlandi."; }
+      else { var tt=(WM.threads||[]).find(function(x){ return x.id===WM.cur; }); if(tt) tt.phone=val.replace(/[^0-9+]/g,""); WM.phEdit=false; WM.msg="Telefon raqami saqlandi."; }
+    }catch(err){ WM.err=String(err&&err.message||err); }
+    WM.render(); return;
+  }
   if(a==="call"){
     if(!window.UnoCall||!UnoCall.ok()){ WM.err="Bu brauzer internet qo'ng'iroqni qo'llamaydi."; WM.render(); return; }
     var tc=(WM.threads||[]).find(function(x){ return x.id===WM.cur; })||{};
@@ -6894,7 +6907,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v189";
+var APP_V="uno-v190";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };

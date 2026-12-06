@@ -112,6 +112,10 @@
   .compose { position: sticky; bottom: calc(80px + env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: flex-end; margin-top: 14px; padding: 8px 0; background: var(--bg, #0a0908); }
   .compose textarea { flex: 1; min-height: 48px; max-height: 140px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 16px; resize: none; }
   .compose button { height: 48px; padding: 0 18px; border-radius: 16px; border: 0; background: var(--gold); color: #1a1306; font-weight: 800; font-size: 15px; }
+  .callRow { display: flex; gap: 8px; margin: 0 0 12px; }
+  .callRow .callAdm { flex: 1; margin: 0; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  .callRow .callAdm.net { flex: 0 0 auto; padding: 0 14px; font-size: 14px; color: var(--muted); border-color: var(--line); background: var(--card); }
+  .callRow .callAdm.net:only-child, .callRow #callTel[style*="none"] + .net { flex: 1; color: #7fe0a8; border-color: rgba(47,179,107,.55); background: rgba(47,179,107,.12); font-size: 16px; }
   .callAdm { width: 100%; height: 54px; margin: 0 0 12px; border-radius: 16px; border: 1px solid rgba(47,179,107,.55); background: rgba(47,179,107,.12); color: #7fe0a8; font-size: 16px; font-weight: 800; }
   .empty { color: var(--muted); text-align: center; padding: 30px 10px; font-size: 14px; line-height: 1.5; }
   .toast { position: fixed; left: 12px; right: 12px; top: calc(70px + env(safe-area-inset-top)); z-index: 15; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--gold); box-shadow: 0 14px 40px rgba(0,0,0,.5); font-size: 14px; line-height: 1.4; }
@@ -150,7 +154,10 @@
     <div id="doneList"></div>
   </div>
   <div id="chatBox" style="display:none">
-    <button type="button" class="callAdm" id="callAdm" style="display:none">📞 Adminga qo'ng'iroq</button>
+    <div class="callRow" id="callRow" style="display:none">
+      <a class="callAdm" id="callTel" href="#" style="display:none">📞 Adminga qo'ng'iroq</a>
+      <button type="button" class="callAdm net" id="callAdm" style="display:none">🌐 Internet orqali</button>
+    </div>
     <div id="debtBox"></div>
     <div class="msgs" id="msgs"><div class="empty">Yuklanmoqda…</div></div>
     <div class="compose"><textarea id="chatIn" rows="1" maxlength="1000" placeholder="Adminga yozing…"></textarea><button type="button" id="chatSend">Yuborish</button></div>
@@ -413,8 +420,12 @@
       /* internet orqali qo'ng'iroq: shu ofitsiantning "qutisi" tinglanadi */
       if (r.data.me && window.UnoCall && UnoCall.ok()) {
         UnoCall.init(sb, { id: r.data.me, name: (data && data.name) || "Ofitsiant" }, { onIncoming: function () { try { if (K && K.wake) K.wake(); } catch (_) {} } });
-        $("callAdm").style.display = "block";
+        $("callAdm").style.display = "flex";
       }
+      /* oddiy telefon qo'ng'irog'i: admin o'z raqamini admin panelda kiritgan bo'lsa */
+      var ap = String(r.data.admin_phone || "");
+      $("callTel").style.display = ap ? "flex" : "none"; if (ap) $("callTel").href = "tel:" + ap;
+      $("callRow").style.display = (ap || $("callAdm").style.display === "flex") ? "flex" : "none";
       var incoming = fresh.filter(function (m) { return !m.mine; });
       if (chat.loaded && incoming.length && tab !== "chat") toast(incoming[incoming.length - 1]);
       chat.loaded = true;

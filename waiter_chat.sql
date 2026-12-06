@@ -20,6 +20,9 @@ create table if not exists public.uno_wmsg (
 create index if not exists uno_wmsg_staff on public.uno_wmsg(staff_id, id desc);
 alter table public.uno_wmsg enable row level security;   -- faqat funksiyalar orqali
 
+-- telefon raqamlari (oddiy qo'ng'iroq uchun): ofitsiantniki uno_staff.phone da, adminniki uno_private 'admin_call_phone' da
+alter table public.uno_staff add column if not exists phone text not null default '';
+
 -- e'lonlarni kim qayergacha o'qigani
 create table if not exists public.uno_wmsg_seen (staff_id uuid primary key references public.uno_staff(id) on delete cascade, last_id bigint not null default 0);
 alter table public.uno_wmsg_seen enable row level security;
@@ -90,7 +93,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'amount', f.amount, 'reason', f.reason, 'photo', f.photo, 'table', f.table_no,
            'at', f.created_at, 'paid', f.paid_at is not null) order by f.created_at desc), '[]'::jsonb)
     into fines from (select * from public.uno_service_fines where staff_id = sid and status <> 'excused' order by created_at desc limit 30) f;
-  return jsonb_build_object('ok', true, 'me', sid, 'items', items, 'unread', unread, 'debt', debt, 'fines', fines);
+  return jsonb_build_object('ok', true, 'me', sid, 'admin_phone', coalesce(public.uno_priv('admin_call_phone'), ''), 'items', items, 'unread', unread, 'debt', debt, 'fines', fines);
 end $$;
 revoke all on function public.uno_wmsg_feed(text, bigint) from public;
 grant execute on function public.uno_wmsg_feed(text, bigint) to anon, authenticated;
@@ -138,7 +141,7 @@ declare out jsonb;
 begin
   if not public.uno_is_admin() then raise exception 'not admin'; end if;
   select coalesce(jsonb_agg(x order by (x->>'unread')::int desc, x->>'last_at' desc nulls last, x->>'name'), '[]'::jsonb) into out from (
-    select jsonb_build_object('id', st.id, 'name', st.name, 'role', st.role,
+    select jsonb_build_object('id', st.id, 'name', st.name, 'role', st.role, 'phone', st.phone,
       'online', exists (select 1 from public.uno_waiter_sessions ws where ws.staff_id = st.id and ws.last_seen > now() - interval '10 minutes'),
       'app', exists (select 1 from public.uno_push_tokens pt where pt.staff_id = st.id),
       'unread', (select count(*) from public.uno_wmsg m where m.staff_id = st.id and m.from_staff and m.read_at is null),
@@ -222,6 +225,25 @@ begin
 end $$;
 revoke all on function public.uno_service_fine_set(bigint, text) from public, anon;
 grant execute on function public.uno_service_fine_set(bigint, text) to authenticated;
+
+-- ===== TELEFON RAQAMLARI =====
+create or replace function public.uno_wcall_phones(p_staff uuid default null, p_phone text default null, p_admin_phone text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare ph text;
+begin
+  if not public.uno_is_admin() then raise exception 'not admin'; end if;
+  if p_staff is not null and p_phone is not null then
+    ph := regexp_replace(p_phone, '[^0-9+]', '', 'g');
+    update public.uno_staff set phone = left(ph, 20) where id = p_staff;
+  end if;
+  if p_admin_phone is not null then
+    ph := left(regexp_replace(p_admin_phone, '[^0-9+]', '', 'g'), 20);
+    insert into public.uno_private(key, value) values ('admin_call_phone', ph) on conflict (key) do update set value = excluded.value;
+  end if;
+  return jsonb_build_object('ok', true, 'admin_phone', coalesce(public.uno_priv('admin_call_phone'), ''));
+end $$;
+revoke all on function public.uno_wcall_phones(uuid, text, text) from public, anon;
+grant execute on function public.uno_wcall_phones(uuid, text, text) to authenticated;
 
 -- ===== QO'NG'IROQ (internet orqali, call.js) =====
 -- admin ofitsiantga qo'ng'iroq qilganda: ilovasi yopiq bo'lsa ham telefoniga "qo'ng'iroq" xabari boradi (30 soniyada ko'pi bilan 1 marta)
