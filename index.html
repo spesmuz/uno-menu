@@ -5650,6 +5650,7 @@ function unoCardify(img, outW){
   q.imageSmoothingQuality="high"; q.drawImage(img,box.x,box.y,box.w,box.h,(outW-dw)/2,(oh-dh)/2,dw,dh);
   return o.toDataURL("image/jpeg",0.86);
 }
+WM.BOSS="Tilovoldiyev Nodirbek Nematillo o'g'li";   /* PDF dagi rahbar */
 WM.loadJsPDF=function(){ return new Promise(function(res,rej){ if(window.jspdf) return res(window.jspdf); var sc=document.createElement("script"); sc.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"; sc.onload=function(){ res(window.jspdf); }; sc.onerror=function(){ rej(new Error("PDF kutubxonasi yuklanmadi (internetni tekshiring)")); }; document.head.appendChild(sc); }); };
 WM.pdfText=function(s){ return String(s==null?"":s).replace(/[ʻʼ‘’`]/g,"'").replace(/[“”«»]/g,'"').replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ–—•]/g,""); };
 WM.imgSize=function(src){ return new Promise(function(res){ var i=new Image(); i.onload=function(){ res({w:i.naturalWidth||1,h:i.naturalHeight||1}); }; i.onerror=function(){ res({w:4,h:3}); }; i.src=src; }); };
@@ -5671,18 +5672,18 @@ WM.pdf=async function(){
   y+=half*5.6+1;
   var tt=String(P.terms_text||"").split("\n\n"), title=tt.shift(), body=tt.join("\n\n");
   var termsH=function(fs){ doc.setFont("helvetica","bold"); doc.setFontSize(fs+0.8); var n=doc.splitTextToSize(T(title),col).length; doc.setFont("helvetica","normal"); doc.setFontSize(fs); var h=n*(fs+0.8)*0.45+2, lh=fs*0.43; body.split("\n").forEach(function(par){ h+=par.trim()?doc.splitTextToSize(T(par),col).length*lh:lh*0.45; }); return h; };
-  var sigBlock=30, foot=8, imgs=[P.passport_front,P.passport_back].filter(Boolean), sizes=[];
+  var sigBlock=36, foot=8, imgs=[P.passport_front,P.passport_back].filter(Boolean), sizes=[];
   for(var i=0;i<imgs.length;i++) sizes.push(await WM.imgSize(imgs[i]));
   if(imgs.length){
     /* ikkala tomon bir xil o'lchamda: har biri kesib olinadi (faqat kartaning o'zi) va 85,6×54 nisbatdagi bir xil qutiga joylanadi */
     var cards=[]; for(var ci=0;ci<imgs.length;ci++){ cards.push(await new Promise(function(res){ var im=new Image(); im.onload=function(){ try{ res(unoCardify(im,1280)); }catch(_){ res(imgs[ci]); } }; im.onerror=function(){ res(imgs[ci]); }; im.src=imgs[ci]; })); }
     var gap=6, R=85.6/54, bw=imgs.length>1?(col-gap)/2:col*0.6, bh=bw/R;
-    var room=H-foot-sigBlock-termsH(9.2)-y-6; if(bh>room&&room>30){ bh=room; bw=bh*R; }
+    var room=H-foot-sigBlock-termsH(9.2)-y-12; if(bh>room&&room>30){ bh=room; bw=bh*R; }
     var x=M+(col-bw*imgs.length-gap*(imgs.length-1))/2;
     cards.forEach(function(src){ doc.addImage(src,"JPEG",x,y,bw,bh); doc.setDrawColor(215); doc.rect(x,y,bw,bh); x+=bw+gap; });
-    y+=bh+5;
+    y+=bh+8;
   }
-  var sigBlock=30, foot=8, avail=H-foot-sigBlock-y, fs=9.2, lh, lines;
+  var avail=H-foot-sigBlock-y-4, fs=9.2, lh, lines;
   for(;fs>=6.8;fs-=0.2){
     doc.setFont("helvetica","bold"); doc.setFontSize(fs+0.8); var tl=doc.splitTextToSize(T(title),col);
     doc.setFont("helvetica","normal"); doc.setFontSize(fs); lh=fs*0.43;
@@ -5694,12 +5695,16 @@ WM.pdf=async function(){
   doc.setFont("helvetica","bold"); doc.setFontSize(fs+0.8); var tl2=doc.splitTextToSize(T(title),col); doc.text(tl2,M,y); y+=tl2.length*(fs+0.8)*0.45+2;
   doc.setFont("helvetica","normal"); doc.setFontSize(fs);
   lines.forEach(function(l){ if(l===null){ y+=lh*0.45; return; } doc.text(l,M,y+lh*0.75); y+=lh; });
-  y+=4;
-  doc.setFont("helvetica","bold"); doc.setFontSize(9.5); doc.text(T("Xodim:"),M,y); doc.setFont("helvetica","normal"); doc.text(T(P.full_name),M+14,y);
-  doc.text(T("Rahbar: ______________________"),W-M-72,y); y+=2;
-  if(P.signature){ var ss=await WM.imgSize(P.signature), sh=16, sw=sh*ss.w/ss.h; if(sw>70){ sw=70; sh=sw*ss.h/ss.w; } doc.addImage(P.signature,"PNG",M,y,sw,sh); y+=sh+1; }
-  doc.setDrawColor(150); doc.line(M,y,M+72,y); doc.setFontSize(7.5); doc.setTextColor(110); doc.text(T("Elektron imzo · "+(P.agreed_at?new Date(P.agreed_at).toLocaleString("uz"):"")),M,y+3.5);
-  doc.setTextColor(0); doc.setFontSize(9.5); doc.text(T("M.O'."),W-M-72,y);
+  /* imzo qatorlari varaq pastida (bitta varaqdan chiqmaydi): chapda xodim, o'ngda rahbar */
+  y=Math.max(y+6,H-foot-sigBlock+2);
+  var RX=W-M-80;
+  doc.setFont("helvetica","bold"); doc.setFontSize(9.5); doc.text(T("Xodim:"),M,y); doc.text(T("Rahbar:"),RX,y);
+  doc.setFont("helvetica","normal"); doc.text(doc.splitTextToSize(T(P.full_name),66),M+14,y); doc.text(doc.splitTextToSize(T(WM.BOSS),64),RX+15,y);
+  var sy=y+3, sh=16;
+  if(P.signature){ var ss=await WM.imgSize(P.signature), sw=sh*ss.w/ss.h; if(sw>70){ sw=70; sh=sw*ss.h/ss.w; } doc.addImage(P.signature,"PNG",M,sy,sw,sh); }
+  var ly=sy+17; doc.setDrawColor(150); doc.line(M,ly,M+72,ly); doc.line(RX,ly,W-M,ly);
+  doc.setFontSize(7.5); doc.setTextColor(110); doc.text(T("Elektron imzo · "+(P.agreed_at?new Date(P.agreed_at).toLocaleString("uz"):"")),M,ly+3.5); doc.text(T("imzo"),RX,ly+3.5);
+  doc.setTextColor(0); doc.setFontSize(9.5); doc.text(T("M.O'."),W-M-14,ly+5);
   doc.setFontSize(6.8); doc.setTextColor(130); doc.text(T("Hujjat UNO Airways tizimida yaratildi: "+new Date().toLocaleString("uz")+(P.device?" · qurilma: "+String(P.device).slice(0,80):"")),M,H-6);
   var fname=T("UNO_anketa_"+String(P.full_name||"xodim").replace(/\s+/g,"_")+".pdf");
   var blob=doc.output("blob"), file;
@@ -7023,7 +7028,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v194";
+var APP_V="uno-v195";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
