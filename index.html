@@ -787,6 +787,9 @@ html.ag-fab #adminView.navd .adm-page{padding-bottom:calc(118px + env(safe-area-
 .ag-m.typing i:nth-child(2){animation-delay:.15s}.ag-m.typing i:nth-child(3){animation-delay:.3s}
 @keyframes agDot{50%{opacity:1;transform:translateY(-3px)}}
 .ag-card{background:#17181c;border:1px solid rgba(232,176,75,.35);border-radius:18px;overflow:hidden}
+.ag-rot-h{padding:14px 16px 10px;border-bottom:1px solid rgba(255,255,255,.08)}.ag-rot-h small{display:block;color:#e8b04b;font-size:11px;letter-spacing:.14em;font-weight:700}.ag-rot-h b{display:block;font-size:17px;margin:2px 0}.ag-rot-h span{color:#9aa0a6;font-size:13px}
+.ag-rot-g{padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.06)}.ag-rot-g:last-child{border-bottom:0}.ag-rot-gt{color:#e8b04b;font-size:13px;font-weight:600;margin-bottom:6px}
+.ag-rot-r{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:15px}.ag-rot-r em{font-style:normal;color:#f3e7c9;font-weight:600;text-align:right}.ag-rot-r.off span,.ag-rot-r.off em{color:#e57373}.ag-rot-n{color:#9aa0a6;font-size:12px;margin:-2px 0 4px}
 .ag-act{display:flex;gap:12px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
 .ag-act img,.ag-act video{width:86px;height:86px;flex:none;object-fit:cover;border-radius:14px;background:#000}
 .ag-act em{display:block;font-style:normal;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#E8B04B;font-weight:800}
@@ -6758,7 +6761,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v183";
+var APP_V="uno-v184";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
@@ -6821,18 +6824,32 @@ var AG_TOOLS=[
  {name:"add_news", description:"Publish a news post / announcement (e'lon) in the Yangiliklar section. If the admin gives only a photo, write a short catchy title and 1–3 sentence text yourself from what the photo shows (Uzbek), plus Russian and English versions. photo = attachment id.", parameters:{type:"OBJECT", properties:{title:{type:"STRING"}, text:{type:"STRING"}, title_ru:{type:"STRING"}, text_ru:{type:"STRING"}, title_en:{type:"STRING"}, text_en:{type:"STRING"}, photo:{type:"STRING"}}}},
  {name:"update_news", description:"Change a news post (only the fields that change); hidden=true hides it from customers.", parameters:{type:"OBJECT", properties:{news_id:{type:"STRING"}, title:{type:"STRING"}, text:{type:"STRING"}, title_ru:{type:"STRING"}, text_ru:{type:"STRING"}, title_en:{type:"STRING"}, text_en:{type:"STRING"}, hidden:{type:"BOOLEAN"}, photo:{type:"STRING"}}, required:["news_id"]}},
  {name:"delete_news", description:"Delete a news post permanently.", parameters:{type:"OBJECT", properties:{news_id:{type:"STRING"}}, required:["news_id"]}},
- {name:"get_rotation", description:"Waiters' table rotation (rotatsiya) for a day: each group's zone (Biznes/Comfort), rotation day, each waiter's tables, who did not come and who got their tables. date YYYY-MM-DD (shift day), default today.", parameters:{type:"OBJECT", properties:{date:{type:"STRING"}}}},
+ {name:"get_rotation", description:"(«rotatsiyani ko'rsat / ber / qani», «kimga qaysi stol», «bugun kim qayerda») Call this whenever the admin wants to SEE the rotation — it is shown as a card in the chat; do NOT open a section for it. Waiters' table rotation (rotatsiya) for a day: each group's zone (Biznes/Comfort), rotation day, each waiter's tables, who did not come and who got their tables. date YYYY-MM-DD (shift day), default today.", parameters:{type:"OBJECT", properties:{date:{type:"STRING"}}}},
  {name:"redo_rotation", description:"(«rotatsiyani qayta taqsimla / tushur / yubor», «stollarni qayta taqsimla») Re-split today's rotation right now by attendance (no-shows' tables to neighbours in their group) and send it to the Telegram group. Normally this happens automatically at 18:00.", parameters:{type:"OBJECT", properties:{}}},
  {name:"get_bookings", description:"Read table bookings made from the iPhone app (newest first).", parameters:{type:"OBJECT", properties:{from:{type:"STRING"}, to:{type:"STRING"}, status:{type:"STRING",description:"new, confirmed or cancelled"}}}},
  {name:"update_booking", description:"Set a booking's status.", parameters:{type:"OBJECT", properties:{booking_id:{type:"INTEGER"}, status:{type:"STRING",description:"new, confirmed or cancelled"}}, required:["booking_id","status"]}},
  {name:"delete_bookings", description:"Delete bookings permanently by ids, or all bookings before a date.", parameters:{type:"OBJECT", properties:{booking_ids:{type:"ARRAY",items:{type:"INTEGER"}}, before:{type:"STRING",description:"YYYY-MM-DD"}}}},
  {name:"teach_guest_ai", description:"Pass a fact to the CUSTOMER-facing UNO AI (the chat guests use inside the menu), so it can tell guests about it. Use when the admin asks to tell / pass / teach something to the guests' UNO AI («UNO AI ga yetkaz», «mijozlar AI'ga o'rgat», «mijozlarga shuni aytsin»). text: one short, self-contained fact in Uzbek Latin, written for guests, in the admin's meaning, max 300 characters. Several facts → several calls.", parameters:{type:"OBJECT", properties:{text:{type:"STRING"}}, required:["text"]}},
  {name:"forget_guest_ai", description:"Remove a fact previously passed to the customer-facing UNO AI.", parameters:{type:"OBJECT", properties:{note_id:{type:"STRING"}}, required:["note_id"]}},
- {name:"open_section", description:"Show a section of the admin panel on screen.", parameters:{type:"OBJECT", properties:{section:{type:"STRING",description:"one of: Taomlar, Kategoriyalar, AI, Davomat, Baholar, Stollar va QR, Telegram, Restoran, Oflayn, Planshet, Parol"}}, required:["section"]}}
+ {name:"open_section", description:"Open a section of the admin panel only when the admin asks to open / go to it. To see data («ko'rsat», «ber») call the matching get_* tool instead (rotation → get_rotation, attendance → get_attendance).", parameters:{type:"OBJECT", properties:{section:{type:"STRING",description:"one of: Taomlar, Kategoriyalar, AI, Davomat, Baholar, Stollar va QR, Telegram, Restoran, Oflayn, Planshet, Parol"}}, required:["section"]}}
 ];
 var AG_WRITE={add_dish:1,update_dish:1,delete_dish:1,add_category:1,rename_category:1,update_settings:1,set_review_hidden:1,delete_reviews:1,delete_category:1,add_staff:1,update_staff:1,delete_staff:1,delete_attendance:1,redo_rotation:1,add_news:1,update_news:1,delete_news:1,delete_fines:1,decide_fines:1,mark_fines_paid:1,set_attendance_rules:1,add_attendance:1,update_attendance:1,update_booking:1,delete_bookings:1,teach_guest_ai:1,forget_guest_ai:1};
 
 function agToday(){ return new Date(Date.now()+5*3600e3).toISOString().slice(0,10); }
+/* rotation as a card in the AI chat: group → each waiter and their tables */
+function agRotCard(P){
+  var h='<div class="ag-card ag-rot"><div class="ag-rot-h"><small>ROTATSIYA</small><b>'+esc(String(P.day||"").split("-").reverse().join("."))+'</b><span>'+(P.final?"Davomat bo'yicha":"Asosiy reja")+(P.saved?" · Telegramga yuborilgan":" · 18:00 da yakunlanadi")+'</span></div>';
+  (P.groups||[]).forEach(function(g){
+    h+='<div class="ag-rot-g"><div class="ag-rot-gt">'+esc(g.group||"")+' · '+esc(g.zone||"")+(g.kun?' · '+esc(String(g.kun))+'-kun':'')+'</div>';
+    (g.rows||[]).forEach(function(r){
+      h+='<div class="ag-rot-r'+(r.present?'':' off')+'"><span>'+(r.present?'':'❌ ')+esc(r.name||"")+'</span><em>'+(r.present?esc(String(r.tables||r.base||"—")):'kelmadi')+'</em></div>';
+      if(r.present&&r.changed) h+='<div class="ag-rot-n">asosiy: '+esc(String(r.base||""))+'</div>';
+    });
+    h+='</div>';
+  });
+  if(!(P.groups||[]).length) h+='<div class="ag-rot-g"><div class="ag-rot-n">Rotatsiya sozlanmagan.</div></div>';
+  return h+'</div>';
+}
 function agSystem(){
   var cs=cats().map(function(c){ return c.id+" = "+c.label+(c.label_ru?" / "+c.label_ru:""); }).join("\n");
   var ds=S.dishes.slice().sort(function(a,b){ return String(a.cat).localeCompare(String(b.cat))||(a.order||0)-(b.order||0); }).map(function(d){
@@ -7292,7 +7309,8 @@ async function agRunRead2(c){
     var P=gr.data||{}, lines=[(P.final?"Davomat bo'yicha":"Asosiy reja")+" · "+String(P.day||"").split("-").reverse().join(".")+(P.saved?" (yakuniy, Telegramga yuborilgan)":" (18:00 da yakunlanadi)")];
     (P.groups||[]).forEach(function(g){ lines.push(""); lines.push(g.group+" · "+g.zone+" · "+g.kun+"-kun");
       (g.rows||[]).forEach(function(r){ lines.push(r.present?(r.name+" — "+(r.tables||r.base)+(r.changed?" (asosiy: "+r.base+")":"")):("❌ "+r.name+" — kelmadi ("+r.base+")")); }); });
-    return {ok:true, text:lines.join("\n"), note:"Show this text to the admin as it is (one line per waiter)."}; }
+    try{ agSay("ai",agRotCard(P),true); }catch(_){}
+    return {ok:true, text:lines.join("\n"), note:"The rotation is already shown to the admin as a card. Reply with one short sentence (e.g. who did not come), do not repeat the list."}; }
   if(c.name==="get_news"){ var gn=await S.sb.from("uno_docs").select("path,data").like("path","news/%"); if(gn.error) throw gn.error;
     return {ok:true, news:(gn.data||[]).map(function(x){ var d=x.data||{}; return {news_id:x.path.slice(5), title:d.title||"", text:d.text||"", hidden:!!d.hidden, photo:!!d.imgId, at:String(d.at||"").slice(0,16)}; }).sort(function(p,q){ return q.at.localeCompare(p.at); })}; }
   if(c.name==="get_bookings"){
