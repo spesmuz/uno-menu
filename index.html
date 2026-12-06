@@ -5672,12 +5672,31 @@ function unoCardify(img, outW){
   q.imageSmoothingQuality="high"; q.drawImage(img,box.x,box.y,box.w,box.h,(outW-dw)/2,(oh-dh)/2,dw,dh);
   return o.toDataURL("image/jpeg",0.86);
 }
-/* imzoni ko'k ruchka siyohi rangiga o'tkazadi (eski qora imzolar ham ruchkada yozilgandek chiqadi) */
+/* imzoni ruchka siyohiga o'xshatadi: shakli o'zgarmaydi, faqat chizilishi: silliq qirralar, to'q ko'k siyoh, ozgina siyoh notekisligi, shaffof fon */
 WM.ink=function(src){ return new Promise(function(res){ var im=new Image(); im.onload=function(){ try{
-  var c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight; var g=c.getContext("2d"); g.drawImage(im,0,0);
-  var d=g.getImageData(0,0,c.width,c.height), a=d.data;
-  for(var i=0;i<a.length;i+=4){ var k=1-(a[i]+a[i+1]+a[i+2])/765; a[i]=Math.round(255-k*(255-31)); a[i+1]=Math.round(255-k*(255-58)); a[i+2]=Math.round(255-k*(255-147)); }
-  g.putImageData(d,0,0); res(c.toDataURL("image/png")); }catch(_){ res(src); } }; im.onerror=function(){ res(src); }; im.src=src; }); };
+  var nw=im.naturalWidth, nh=im.naturalHeight, S=Math.max(1,Math.min(3,1500/nw)), w=Math.round(nw*S), h=Math.round(nh*S);
+  var c=document.createElement("canvas"); c.width=w; c.height=h; var g=c.getContext("2d"); g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high";
+  g.fillStyle="#fff"; g.fillRect(0,0,w,h); g.drawImage(im,0,0,w,h);
+  var d=g.getImageData(0,0,w,h), p=d.data, n=w*h, A=new Float32Array(n), B=new Float32Array(n), i, x, y;
+  for(i=0;i<n;i++){ var q=i*4, lum=(p[q]*0.3+p[q+1]*0.59+p[q+2]*0.11)/255; A[i]=Math.max(0,Math.min(1,(1-lum)*1.3)); }
+  var r=Math.max(1,Math.round(S*0.8));
+  function blur(src,dst){ var acc,k; for(y=0;y<h;y++){ acc=0; var o=y*w; for(x=-r;x<=r;x++) acc+=src[o+Math.max(0,Math.min(w-1,x))];
+      for(x=0;x<w;x++){ dst[o+x]=acc/(2*r+1); acc+=src[o+Math.min(w-1,x+r+1)]-src[o+Math.max(0,x-r)]; } }
+    for(x=0;x<w;x++){ acc=0; for(y=-r;y<=r;y++) acc+=dst[Math.max(0,Math.min(h-1,y))*w+x]; var col=new Float32Array(h);
+      for(y=0;y<h;y++){ col[y]=acc/(2*r+1); acc+=dst[Math.min(h-1,y+r+1)*w+x]-dst[Math.max(0,y-r)*w+x]; } for(y=0;y<h;y++) src[y*w+x]=col[y]; } }
+  blur(A,B);   // A now holds the smoothed coverage
+  var G=Math.round(9*S), gw=Math.ceil(w/G)+2, gh=Math.ceil(h/G)+2, N=new Float32Array(gw*gh), seed=7;
+  for(i=0;i<N.length;i++){ seed=(seed*16807)%2147483647; N[i]=seed/2147483647; }
+  function noise(x,y){ var gx=x/G, gy=y/G, x0=gx|0, y0=gy|0, fx=gx-x0, fy=gy-y0; fx=fx*fx*(3-2*fx); fy=fy*fy*(3-2*fy);
+    var a=N[y0*gw+x0], b=N[y0*gw+x0+1], c2=N[(y0+1)*gw+x0], e=N[(y0+1)*gw+x0+1]; return (a+(b-a)*fx)*(1-fy)+(c2+(e-c2)*fx)*fy; }
+  for(y=0;y<h;y++) for(x=0;x<w;x++){ i=y*w+x; var lo=0.36+0.18*noise(x*0.22,y*0.22), t=(A[i]-lo)/(lo+0.26-lo); t=t<0?0:t>1?1:t; t=t*t*(3-2*t);
+    var q=i*4, f=0.86+0.14*noise(x,y);
+    p[q]=22; p[q+1]=40; p[q+2]=118; p[q+3]=Math.round(255*t*f); }
+  g.putImageData(d,0,0);
+  var x0=w,y0=h,x1=-1,y1=-1; for(y=0;y<h;y++) for(x=0;x<w;x++) if(p[(y*w+x)*4+3]>20){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  if(x1<0){ res(src); return; } var pad=Math.round(4*S); x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(w-1,x1+pad); y1=Math.min(h-1,y1+pad);
+  var o=document.createElement("canvas"); o.width=x1-x0+1; o.height=y1-y0+1; o.getContext("2d").drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);
+  res(o.toDataURL("image/png")); }catch(_){ res(src); } }; im.onerror=function(){ res(src); }; im.src=src; }); };
 WM.BOSS="Tilovoldiyev Nodirbek Nematillo o'g'li";   /* PDF dagi rahbar */
 WM.loadJsPDF=function(){ return new Promise(function(res,rej){ if(window.jspdf) return res(window.jspdf); var sc=document.createElement("script"); sc.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"; sc.onload=function(){ res(window.jspdf); }; sc.onerror=function(){ rej(new Error("PDF kutubxonasi yuklanmadi (internetni tekshiring)")); }; document.head.appendChild(sc); }); };
 WM.pdfText=function(s){ return String(s==null?"":s).replace(/[ʻʼ‘’`]/g,"'").replace(/[“”«»]/g,'"').replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ–—•]/g,""); };
@@ -5728,10 +5747,10 @@ WM.pdf=async function(){
   var RX=W-M-80;
   doc.setFont("helvetica","bold"); doc.setFontSize(9.5); doc.text(T("Xodim:"),M,y); doc.text(T("Rahbar:"),RX,y);
   doc.setFont("helvetica","normal"); doc.text(doc.splitTextToSize(T(P.full_name),66),M+14,y); doc.text(doc.splitTextToSize(T(WM.BOSS),64),RX+15,y);
-  var sy=y+3, sh=16;
-  if(P.signature){ var ss=await WM.imgSize(P.signature), sw=sh*ss.w/ss.h; if(sw>70){ sw=70; sh=sw*ss.h/ss.w; } doc.addImage(await WM.ink(P.signature),"PNG",M,sy,sw,sh); }
-  var ly=sy+17; doc.setDrawColor(150); doc.line(M,ly,M+72,ly); doc.line(RX,ly,W-M,ly);
-  doc.setFontSize(7.5); doc.setTextColor(110); doc.text(T("Elektron imzo · "+(P.agreed_at?new Date(P.agreed_at).toLocaleString("uz"):"")),M,ly+3.5); doc.text(T("imzo"),RX,ly+3.5);
+  var sy=y+2, ly=sy+17;
+  doc.setDrawColor(150); doc.line(M,ly,M+72,ly); doc.line(RX,ly,W-M,ly);   /* chiziq avval, imzo ustidan (ruchka chiziqni kesib o'tadi) */
+  if(P.signature){ var sg=await WM.ink(P.signature), ss=await WM.imgSize(sg), sh=15, sw=sh*ss.w/ss.h; if(sw>68){ sw=68; sh=sw*ss.h/ss.w; } doc.addImage(sg,"PNG",M+4,ly+2-sh,sw,sh); }
+  doc.setFontSize(7.5); doc.setTextColor(110); doc.text(T("Elektron imzo · "+(P.agreed_at?new Date(P.agreed_at).toLocaleString("uz"):"")),M,ly+4.6); doc.text(T("imzo"),RX,ly+4.6);
   doc.setTextColor(0); doc.setFontSize(9.5); doc.text(T("M.O'."),W-M-14,ly+5);
   doc.setFontSize(6.8); doc.setTextColor(130); doc.text(T("Hujjat UNO Airways tizimida yaratildi: "+new Date().toLocaleString("uz")+(P.device?" · qurilma: "+String(P.device).slice(0,80):"")),M,H-6);
   var fname=T("UNO_anketa_"+String(P.full_name||"xodim").replace(/\s+/g,"_")+".pdf");
@@ -7056,7 +7075,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v197";
+var APP_V="uno-v198";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
