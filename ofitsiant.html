@@ -83,6 +83,45 @@
   .tag.all { background: rgba(232,176,75,.15); color: var(--gold); }
   .tag.oth { background: rgba(255,255,255,.08); color: var(--muted); }
   .more { width: 100%; margin: 4px 0 10px; padding: 13px; border-radius: 14px; border: 1px dashed var(--line); background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; }
+  /* pastki tugmalar: Chaqiruvlar · Chat · Menyu */
+  body.in main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: none; gap: 6px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: rgba(10,9,8,.96); backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
+  body.in .tabs { display: flex; }
+  .tabs button { position: relative; flex: 1; height: 56px; border-radius: 16px; border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+  .tabs button i { font-style: normal; font-size: 20px; line-height: 1; }
+  .tabs button.on { background: var(--card); border-color: var(--line); color: var(--gold); }
+  .tabs .bd { position: absolute; top: 4px; right: calc(50% - 26px); min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--red); color: #fff; font-size: 12px; line-height: 20px; display: none; }
+  /* chat */
+  .debt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; margin: 0 0 12px; border-radius: 16px; background: rgba(255,122,107,.08); border: 1px solid rgba(255,122,107,.35); }
+  .debt b { color: var(--red); font-size: 18px; }
+  .debt span { color: var(--muted); font-size: 13px; }
+  .msgs { display: flex; flex-direction: column; gap: 10px; }
+  .bub { max-width: 84%; padding: 10px 13px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); font-size: 15px; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; }
+  .bub.me { align-self: flex-end; background: #2a2112; border-color: rgba(232,176,75,.45); }
+  .bub small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+  .bub img, .fine img { display: block; width: 100%; max-height: 260px; object-fit: cover; border-radius: 12px; margin: 6px 0 2px; }
+  .ann { align-self: stretch; padding: 14px 16px; border-radius: 18px; background: linear-gradient(160deg, #2a2112, #15120c); border: 1px solid rgba(232,176,75,.5); font-size: 15px; line-height: 1.45; white-space: pre-wrap; }
+  .ann > b { display: block; color: var(--gold); font-size: 12px; letter-spacing: .16em; margin-bottom: 6px; }
+  .ann small { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; }
+  .fine { align-self: stretch; padding: 14px 16px; border-radius: 18px; background: rgba(255,122,107,.08); border: 1px solid rgba(255,122,107,.45); font-size: 15px; line-height: 1.45; white-space: pre-wrap; }
+  .fine > b { display: block; color: var(--red); font-size: 12px; letter-spacing: .16em; }
+  .fine .sum { font-size: 22px; font-weight: 800; color: var(--red); margin: 4px 0 6px; }
+  .fine small { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; }
+  .day { align-self: center; color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+  .compose { position: sticky; bottom: calc(80px + env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: flex-end; margin-top: 14px; padding: 8px 0; background: var(--bg, #0a0908); }
+  .compose textarea { flex: 1; min-height: 48px; max-height: 140px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 16px; resize: none; }
+  .compose button { height: 48px; padding: 0 18px; border-radius: 16px; border: 0; background: var(--gold); color: #1a1306; font-weight: 800; font-size: 15px; }
+  .empty { color: var(--muted); text-align: center; padding: 30px 10px; font-size: 14px; line-height: 1.5; }
+  .toast { position: fixed; left: 12px; right: 12px; top: calc(70px + env(safe-area-inset-top)); z-index: 15; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--gold); box-shadow: 0 14px 40px rgba(0,0,0,.5); font-size: 14px; line-height: 1.4; }
+  .toast b { display: block; color: var(--gold); margin-bottom: 2px; }
+  .zoom { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.92); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .zoom img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+  /* menyu (faqat ko'rish) */
+  .wmenu { position: fixed; inset: 0; z-index: 25; display: flex; flex-direction: column; background: #000; }
+  .wmenu .bar { display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; background: rgba(10,9,8,.98); border-bottom: 1px solid var(--line); }
+  .wmenu .bar button { height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--gold); background: var(--gold); color: #1a1306; font-size: 16px; font-weight: 800; }
+  .wmenu .bar span { color: var(--muted); font-size: 13px; }
+  .wmenu iframe { flex: 1; width: 100%; border: 0; background: #000; }
 </style>
 </head>
 <body>
@@ -108,13 +147,24 @@
     <h2 id="doneH" style="display:none">QABUL QILINGAN</h2>
     <div id="doneList"></div>
   </div>
+  <div id="chatBox" style="display:none">
+    <div id="debtBox"></div>
+    <div class="msgs" id="msgs"><div class="empty">Yuklanmoqda…</div></div>
+    <div class="compose"><textarea id="chatIn" rows="1" maxlength="1000" placeholder="Adminga yozing…"></textarea><button type="button" id="chatSend">Yuborish</button></div>
+  </div>
 </main>
+<nav class="tabs" id="tabs">
+  <button type="button" class="on" data-tab="calls"><i>🛎</i>Chaqiruvlar</button>
+  <button type="button" data-tab="chat"><i>💬</i>Chat<span class="bd" id="chatBd"></span></button>
+  <button type="button" data-tab="menu"><i>📖</i>Menyu</button>
+</nav>
 <script>
 (function () {
   var SB_URL = "https://eaxavnixuqgwashplnhz.supabase.co", SB_KEY = "sb_publishable_gILXDU_L8vepyEbsF87Tcg_hYyMpril";
   var app = window.UnoWaiter || null;   // native app: it rings by itself
   var $ = function (id) { return document.getElementById(id); };
   var data = null, sb = null, busy = false, showOthers = false, pin = "";
+  var tab = "calls", chat = { items: [], last: 0, unread: 0, debt: 0, fines: [], loaded: false, busy: false };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function money(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm"; }
@@ -158,7 +208,9 @@
   function show() {
     var on = !!token();
     $("loginBox").style.display = on ? "none" : "block";
-    $("appBox").style.display = on ? "block" : "none";
+    $("appBox").style.display = on && tab === "calls" ? "block" : "none";
+    $("chatBox").style.display = on && tab === "chat" ? "block" : "none";
+    document.body.classList.toggle("in", on);
     $("who").style.display = on && !waiterPhone() ? "block" : "none";
     $("who").textContent = (store("uno_waiter_name") || "Ofitsiant") + " · Chiqish";
     if (!on) { pin = ""; pinDraw(); alarm(false); }
@@ -298,6 +350,96 @@
     } finally { busy = false; }
   }
 
+  /* ===== pastki tugmalar ===== */
+  function setTab(t) {
+    if (t === "menu") { openMenu(); return; }
+    tab = t;
+    document.querySelectorAll("#tabs [data-tab]").forEach(function (b) { b.classList.toggle("on", b.dataset.tab === t); });
+    show(); window.scrollTo(0, t === "chat" ? document.body.scrollHeight : 0);
+    if (t === "chat") { chatRender(); chatRead(); }
+  }
+  $("tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) { unlock(); setTab(b.dataset.tab); } });
+
+  /* ===== menyu: faqat ko'rish, katta "Orqaga" tugmasi; telefonning "orqaga" tugmasi ham yopadi ===== */
+  function openMenu() {
+    if ($("wmenu")) return;
+    var box = document.createElement("div"); box.className = "wmenu"; box.id = "wmenu";
+    box.innerHTML = '<div class="bar"><button type="button" id="wmBack">← Orqaga</button><span>Menyu · faqat ko\'rish</span></div><iframe src="index.html?view=menu" title="Menyu"></iframe>';
+    document.body.appendChild(box);
+    $("wmBack").onclick = function () { closeMenu(true); };
+    try { history.pushState({ wmenu: 1 }, ""); } catch (_) {}
+  }
+  function closeMenu(fromButton) {
+    var m = $("wmenu"); if (!m) return; m.remove();
+    if (fromButton) { try { if (history.state && history.state.wmenu) history.back(); } catch (_) {} }
+  }
+  window.addEventListener("popstate", function () { closeMenu(false); });
+
+  /* ===== chat: admin xabarlari, e'lonlar, jarimalar ===== */
+  function photoUrl(p) { return !p ? "" : /^(https?:|data:|blob:)/.test(p) ? p : SB_URL + "/storage/v1/object/public/uno-media/" + encodeURIComponent(p); }
+  function hm(ts) { var d = new Date(ts); return d.toLocaleDateString("uz", { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString("uz", { hour: "2-digit", minute: "2-digit" }); }
+  function badge() { var b = $("chatBd"); b.textContent = chat.unread > 99 ? "99+" : String(chat.unread); b.style.display = chat.unread > 0 && tab !== "chat" ? "block" : "none"; }
+  function chatRender() {
+    badge();
+    if (tab !== "chat") return;
+    $("debtBox").innerHTML = chat.debt > 0 ? '<div class="debt"><span>Jarimalar bo\'yicha qarzingiz</span><b>' + money(chat.debt) + '</b></div>' : "";
+    if (!chat.loaded) return;
+    if (!chat.items.length) { $("msgs").innerHTML = '<div class="empty">Hozircha xabar yo\'q.<br>Admin e\'lonlari, xabarlari va jarimalar shu yerda chiqadi. Pastdan adminga yozishingiz mumkin.</div>'; return; }
+    var h = "";
+    chat.items.forEach(function (m) {
+      var img = m.photo ? '<img src="' + esc(photoUrl(m.photo)) + '" alt="" data-zoom="' + esc(photoUrl(m.photo)) + '">' : "";
+      if (m.kind === "announce") h += '<div class="ann"><b>📢 E\'LON</b>' + esc(m.text) + img + '<small>' + hm(m.at) + '</small></div>';
+      else if (m.kind === "fine") h += '<div class="fine"><b>⚠️ JARIMA</b><div class="sum">' + money(m.amount) + '</div>' + esc(m.text) + img + '<small>' + hm(m.at) + '</small></div>';
+      else h += '<div class="bub' + (m.mine ? " me" : "") + '">' + (m.mine ? "" : '<b style="color:var(--gold);font-size:12px">Admin</b><br>') + esc(m.text) + img + '<small>' + hm(m.at) + (m.mine ? (m.read ? " · o\'qildi" : " · yuborildi") : "") + '</small></div>';
+    });
+    var atBottom = window.innerHeight + window.scrollY >= document.body.scrollHeight - 80;
+    $("msgs").innerHTML = h;
+    if (atBottom) window.scrollTo(0, document.body.scrollHeight);
+  }
+  async function chatLoad(initial) {
+    if (!sb || !token() || chat.busy) return; chat.busy = true;
+    try {
+      var r = await sb.rpc("uno_wmsg_feed", { p_token: token(), p_after: chat.last });
+      if (r.error || !r.data) return;   // waiter_chat.sql hali ishga tushirilmagan bo'lsa jim turadi
+      if (!r.data.ok) return;
+      var fresh = (r.data.items || []).filter(function (m) { return !chat.items.some(function (x) { return x.id === m.id; }); });
+      var prevUnread = chat.unread;
+      chat.items = chat.items.concat(fresh).sort(function (a, b) { return a.id - b.id; }).slice(-200);
+      if (chat.items.length) chat.last = chat.items[chat.items.length - 1].id;
+      chat.unread = r.data.unread || 0; chat.debt = r.data.debt || 0; chat.fines = r.data.fines || [];
+      var incoming = fresh.filter(function (m) { return !m.mine; });
+      if (chat.loaded && incoming.length && tab !== "chat") toast(incoming[incoming.length - 1]);
+      chat.loaded = true;
+      if (tab === "chat" && (incoming.length || chat.unread)) chatRead();
+      chatRender();
+    } finally { chat.busy = false; }
+  }
+  async function chatRead() { if (!sb || !token()) return; chat.unread = 0; badge(); try { await sb.rpc("uno_wmsg_read", { p_token: token() }); } catch (_) {} }
+  function toast(m) {
+    var old = document.querySelector(".toast"); if (old) old.remove();
+    var t = document.createElement("div"); t.className = "toast";
+    var head = m.kind === "fine" ? "⚠️ Jarima: " + money(m.amount) : m.kind === "announce" ? "📢 E'lon" : "💬 Admin";
+    t.innerHTML = "<b>" + esc(head) + "</b>" + esc(String(m.text || "📷 Surat").slice(0, 140));
+    t.onclick = function () { t.remove(); setTab("chat"); };
+    document.body.appendChild(t); setTimeout(function () { t.remove(); }, 8000);
+    try { if (K && K.haptic) K.haptic("ok"); else if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (_) {}
+    try { beep(); } catch (_) {}
+  }
+  $("chatSend").onclick = async function () {
+    var inp = $("chatIn"), t = inp.value.trim(); if (!t || !sb) return;
+    var b = $("chatSend"); b.disabled = true;
+    var r = await sb.rpc("uno_wmsg_send", { p_token: token(), p_text: t });
+    b.disabled = false;
+    if (r.error || !r.data || !r.data.ok) { b.textContent = r.data && r.data.err === "too_fast" ? "Sekinroq" : "Xato"; setTimeout(function () { b.textContent = "Yuborish"; }, 2000); return; }
+    inp.value = ""; inp.style.height = "auto";
+    chat.items.push(r.data.item); chat.last = Math.max(chat.last, r.data.item.id); chatRender(); window.scrollTo(0, document.body.scrollHeight);
+  };
+  $("chatIn").addEventListener("input", function () { this.style.height = "auto"; this.style.height = Math.min(140, this.scrollHeight) + "px"; });
+  document.addEventListener("click", function (e) {
+    var z = e.target.closest("[data-zoom]");
+    if (z) { var o = document.createElement("div"); o.className = "zoom"; o.innerHTML = '<img src="' + esc(z.dataset.zoom) + '" alt="">'; o.onclick = function () { o.remove(); }; document.body.appendChild(o); }
+  });
+
   /* hidden admin entry (waiter-phone mode is switched off there): hold the logo 3 s or tap it 7 times */
   (function () {
     var lg = $("logo"), holdT = null, taps = 0, tapT = null;
@@ -334,10 +476,11 @@
   if (token()) afterLogin();
   sb.channel("calls").on("postgres_changes", { event: "*", schema: "public", table: "uno_calls" }, function () { load(); })
     .subscribe(function (st) { if (st === "SUBSCRIBED") load(); });
-  load();
+  load(); chatLoad(true);
   setInterval(load, 15000);
+  setInterval(chatLoad, 15000);
   setInterval(render, 30000);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { load(); chatLoad(); } });
 })();
 </script>
 </body>
