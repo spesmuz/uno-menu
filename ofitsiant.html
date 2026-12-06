@@ -86,6 +86,14 @@
   .more { width: 100%; margin: 4px 0 10px; padding: 13px; border-radius: 14px; border: 1px dashed var(--line); background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; }
   /* profil (anketa) */
   .pf h3 { margin: 4px 0 4px; font-size: 20px; }
+  .pf .me { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 14px; margin: 0 0 14px; border: 1px solid var(--line); background: var(--card); }
+  .pf .me .av { position: relative; flex: none; width: 84px; height: 112px; border-radius: 12px; overflow: hidden; background: rgba(255,255,255,.06); display: flex; align-items: center; justify-content: center; font-size: 34px; color: #9aa0a6; }
+  .pf .me .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pf .me b { display: block; font-size: 16px; margin-bottom: 2px; }
+  .pf .me small { display: block; color: #9aa0a6; font-size: 13px; margin-bottom: 8px; }
+  .pf .me label.pick { display: inline-block; margin: 0; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(232,176,75,.55); color: #f3d79a; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .pf .me label.pick input { display: none; }
+  .pf .me button.rm { margin-left: 6px; background: none; border: 0; color: #9aa0a6; font-size: 13px; text-decoration: underline; padding: 8px 4px; }
   .pf .st { padding: 12px 14px; border-radius: 14px; margin: 0 0 14px; font-size: 14px; line-height: 1.45; border: 1px solid var(--line); background: var(--card); }
   .pf .st.ok { border-color: rgba(47,179,107,.55); background: rgba(47,179,107,.1); color: #9fe6bd; }
   .pf .st.wait { border-color: rgba(232,176,75,.5); background: rgba(232,176,75,.08); color: #f3d79a; }
@@ -492,11 +500,12 @@
   });
 
   /* ===== Profil: anketa, majburiyatnoma va imzo ===== */
-  var PF = { d: null, edit: false, front: "", back: "", busy: false, err: "" };
+  var PF = { d: null, edit: false, front: "", back: "", busy: false, err: "", photo: null, phBusy: false, phErr: "" };
   async function profLoad() {
     if (!sb || !token()) return;
     try { var r = await sb.rpc("uno_wprof_get", { p_token: token() }); if (r.error || !r.data || !r.data.ok) { if (!PF.d) $("profBox").innerHTML = '<div class="empty">Profil bo\'limi hali yoqilmagan (admin waiter_profile.sql ni ishga tushirishi kerak).</div>'; return; } PF.d = r.data; }
     catch (_) { return; }
+    try { var rp = await sb.rpc("uno_wprof_photo_get", { p_token: token() }); PF.photo = (!rp.error && rp.data && rp.data.ok) ? (rp.data.photo || "") : (PF.photo || ""); } catch (_) {}
     var st = PF.d.profile && PF.d.profile.status;
     $("profBd").style.display = !st || st === "returned" || st === "draft" ? "block" : "none";
     if (tab === "prof") profRender();
@@ -540,10 +549,45 @@
       img.src = url;
     });
   }
+  /* shaxsiy surat: 3:4 portret, yuz odatda yuqori qismda bo'lgani uchun kesish biroz tepaga suriladi */
+  function portrait(file) {
+    return new Promise(function (res, rej) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var W0 = img.naturalWidth, H0 = img.naturalHeight, R = 3 / 4, cw, ch, cx, cy;
+        if (W0 / H0 > R) { ch = H0; cw = H0 * R; cx = (W0 - cw) / 2; cy = 0; } else { cw = W0; ch = W0 / R; cx = 0; cy = (H0 - ch) * 0.3; }
+        function out(w, q) { var c = document.createElement("canvas"); c.width = w; c.height = Math.round(w / R); var g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(img, cx, cy, cw, ch, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", q); }
+        res({ photo: out(360, 0.85), thumb: out(96, 0.8) });
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error("surat ochilmadi")); };
+      img.src = url;
+    });
+  }
+  async function photoSave(file) {
+    PF.phErr = ""; PF.phBusy = true; keepRender();
+    try {
+      var o = file ? await portrait(file) : { photo: "", thumb: "" };
+      var r = await sb.rpc("uno_wprof_photo", { p_token: token(), p_photo: o.photo, p_thumb: o.thumb });
+      if (r.error || !r.data || !r.data.ok) PF.phErr = (r.data && r.data.err) || (r.error && (/uno_wprof_photo/.test(r.error.message) ? "Surat bo'limi hali yoqilmagan (admin staff_photo.sql ni ishga tushirishi kerak)." : r.error.message)) || "Saqlanmadi";
+      else PF.photo = o.photo;
+    } catch (e) { PF.phErr = "Surat ochilmadi"; }
+    PF.phBusy = false; keepRender();
+  }
+  function photoHTML(P, S0) {
+    return '<div class="me"><div class="av">' + (PF.photo ? '<img src="' + PF.photo + '" alt="Shaxsiy surat">' : '👤') + '</div><div>' +
+      '<b>' + esc(P.full_name || S0.name || "") + '</b><small>' + esc(P.position || S0.role || "") + '</small>' +
+      (PF.phBusy ? '<small>Saqlanmoqda…</small>' : '<label class="pick">' + (PF.photo ? 'Suratni almashtirish' : '📷 Shaxsiy surat qo\'yish') + '<input type="file" id="pfPhoto" accept="image/*"></label>' + (PF.photo ? '<button type="button" class="rm" id="pfPhotoRm">O\'chirish</button>' : '')) +
+      (PF.phErr ? '<small style="color:#ffb4a8;margin:6px 0 0">' + esc(PF.phErr) + '</small>' : '') + '</div></div>';
+  }
+  function photoBind() {
+    var i = $("pfPhoto"); if (i) i.onchange = function () { if (this.files[0]) photoSave(this.files[0]); };
+    var rm = $("pfPhotoRm"); if (rm) rm.onclick = function () { photoSave(null); };
+  }
   function profRender() {
     var D = PF.d; if (!D) return;
     var P = D.profile || {}, S0 = D.staff || {}, T = D.terms || {}, st = P.status || "";
-    var h = '<div class="pf"><h3>Shaxsiy ma\'lumotlar</h3>';
+    var h = '<div class="pf"><h3>Shaxsiy ma\'lumotlar</h3>' + photoHTML(P, S0);
     if (st === "approved") h += '<div class="st ok">✅ Anketangiz tasdiqlangan.</div>';
     else if (st === "submitted") h += '<div class="st wait">⏳ Anketa yuborildi, admin tekshirmoqda.</div>';
     else if (st === "returned") h += '<div class="st bad">↩️ Anketa qaytarildi' + (P.admin_note ? ': ' + esc(P.admin_note) : '') + '. Ma\'lumotlarni to\'g\'rilab, qayta imzolang.</div>';
@@ -552,7 +596,7 @@
       h += '<dl><dt>F.I.Sh.</dt><dd>' + esc(P.full_name) + '</dd><dt>Lavozim</dt><dd>' + esc(P.position || S0.role || "—") + '</dd><dt>Telefon</dt><dd>' + esc(P.phone) + '</dd><dt>Pasport</dt><dd>' + esc(P.passport_no) + '</dd>' +
         (P.birth_date ? '<dt>Tug\'ilgan sana</dt><dd>' + esc(String(P.birth_date).split("-").reverse().join(".")) + '</dd>' : '') + '<dt>Imzolangan</dt><dd>' + (P.agreed_at ? hm(P.agreed_at) : "—") + '</dd></dl>' +
         '<button type="button" class="edit" id="pfEdit">Ma\'lumotlarni o\'zgartirish</button></div>';
-      $("profBox").innerHTML = h; $("pfEdit").onclick = function () { PF.edit = true; profRender(); }; return;
+      $("profBox").innerHTML = h; photoBind(); $("pfEdit").onclick = function () { PF.edit = true; profRender(); }; return;
     }
     h += '<label>Familiya, ism, otasining ismi<input type="text" id="pfName" autocomplete="name" value="' + esc(P.full_name || "") + '" placeholder="Toshmatova Farjona Alisher qizi"></label>' +
       '<label>Lavozim<div class="ro">' + esc(S0.role || "—") + '</div></label>' +
@@ -568,7 +612,7 @@
       '<div class="sig"><label style="margin:0 0 6px">Imzo (barmog\'ingiz bilan chizing)</label><canvas id="pfSig"></canvas><div><span>Imzo shu maydonda</span><button type="button" id="pfClr">Tozalash</button></div></div>' +
       (PF.err ? '<div class="err">' + esc(PF.err) + '</div>' : '') +
       '<button type="button" class="send" id="pfSend"' + (PF.busy ? ' disabled' : '') + '>' + (PF.busy ? 'Yuborilmoqda…' : 'Imzolab yuborish') + '</button></div>';
-    $("profBox").innerHTML = h;
+    $("profBox").innerHTML = h; photoBind();
     PF.sigData = ""; sigInit();   // fresh empty canvas; keepRender puts the drawn signature back
     $("pfFront").onchange = async function () { if (this.files[0]) { try { PF.front = await compress(this.files[0], 1400); keepRender(); } catch (e) { PF.err = "Surat ochilmadi"; keepRender(); } } };
     $("pfBack").onchange = async function () { if (this.files[0]) { try { PF.back = await compress(this.files[0], 1400); keepRender(); } catch (e) {} } };

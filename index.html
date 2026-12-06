@@ -810,7 +810,7 @@ html.ag-fab #adminView.navd .adm-page{padding-bottom:calc(118px + env(safe-area-
 @keyframes agDot{50%{opacity:1;transform:translateY(-3px)}}
 .wm-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;margin-top:8px;border-radius:16px;border:1px solid rgba(255,255,255,.08);background:#17181c;color:inherit;text-align:left;font:inherit;cursor:pointer}
 .wm-row.wm-all{border-color:rgba(232,176,75,.45);background:linear-gradient(160deg,#2a2112,#17140e)}
-.wm-av{position:relative;flex:none;width:42px;height:42px;border-radius:50%;background:#26272d;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;color:#e8b04b}
+.wm-av{position:relative;flex:none;width:42px;height:42px;border-radius:50%;background:#26272d;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;color:#e8b04b}.wm-av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.wm-pf-top{display:flex;gap:14px;align-items:flex-start}.wm-pf-top dl{flex:1;min-width:0}.wm-pf-face{flex:none;width:120px;height:160px;border-radius:12px;overflow:hidden;background:#26272d;display:flex;align-items:center;justify-content:center;color:#9aa0a6;font-size:13px;text-align:center;margin-top:10px}.wm-pf-face img{width:100%;height:100%;object-fit:cover;display:block}@media(max-width:480px){.wm-pf-face{width:96px;height:128px}}
 .wm-av i.on{position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#46c37b;border:2px solid #17181c}
 .wm-mid{flex:1;min-width:0}.wm-mid b{display:block;font-size:15px}.wm-mid em{font-style:normal;font-size:12px}.wm-mid small{display:block;color:#9aa0a6;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wm .red{color:#ff7a6b}.wm-bd{min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:#ff5b4d;color:#fff;font-size:13px;font-weight:700;line-height:24px;text-align:center}
@@ -5552,6 +5552,7 @@ WM.mount=function(){ var slot=$("wmSlot"); if(!slot) return; WM.callInit();
 WM.load=async function(){
   if(WM.adminPhone===undefined){ WM.adminPhone=""; S.sb.rpc("uno_wcall_phones",{}).then(function(x){ if(x&&x.data){ WM.adminPhone=x.data.admin_phone||""; if(!WM.cur) WM.render(); } },function(){}); }
   S.sb.rpc("uno_wprof_list").then(function(x){ if(x&&x.data&&!x.error){ WM.pst=x.data; if(!WM.cur) WM.render(); } },function(){});
+  S.sb.rpc("uno_staff_thumbs").then(function(x){ if(x&&x.data&&!x.error){ WM.thumbs=x.data; if(!WM.cur) WM.render(); } },function(){});   /* xodimlarning shaxsiy suratlari (staff_photo.sql) */
   try{ var r=await S.sb.rpc("uno_wmsg_threads"); if(r.error) throw r.error; WM.threads=r.data||[]; WM.err="";
     var prevU=WM.unread; WM.unread=WM.threads.reduce(function(s,t){ return s+(+t.unread||0); },0); try{ if(Hub.els["Ekipaj"]) Hub.crew(); if(prevU!==WM.unread&&Dash.el&&Dash.render) Dash.render(); }catch(_){} }
   catch(e){ WM.err=String(e&&e.message||e); WM.threads=WM.threads||[]; }
@@ -5579,7 +5580,7 @@ WM.render=function(){
     if(WM.threads===null) h+='<div class="msg">Yuklanmoqda…</div>';
     else if(!WM.threads.length&&!WM.err) h+='<div class="msg">Ofitsiantlar topilmadi. Davomat → Xodimlar bo\'limida lavozimiga «Ofitsiant» deb yozing.</div>';
     (WM.threads||[]).forEach(function(t){
-      h+='<button type="button" class="wm-row" data-wm="open" data-id="'+esc(t.id)+'"><span class="wm-av">'+esc(String(t.name||"?").slice(0,1).toUpperCase())+(t.online?'<i class="on"></i>':'')+'</span>'+
+      h+='<button type="button" class="wm-row" data-wm="open" data-id="'+esc(t.id)+'"><span class="wm-av">'+(WM.thumbs&&/^data:image\/jpeg;base64,/.test(WM.thumbs[t.id]||"")?'<img src="'+WM.thumbs[t.id]+'" alt="">':esc(String(t.name||"?").slice(0,1).toUpperCase()))+(t.online?'<i class="on"></i>':'')+'</span>'+
         '<span class="wm-mid"><b>'+esc(t.name)+(t.app?' <em title="Ilovada push yoqilgan">📲</em>':'')+(WM.pst?(function(p){ return p?(p.status==="approved"?' <em title="Anketa tasdiqlangan">🪪✓</em>':p.status==="submitted"?' <em class="wm-new" title="Anketa tekshirilmoqda">🪪 yangi</em>':' <em title="Anketa qaytarilgan">🪪↩</em>'):' <em style="opacity:.45" title="Anketa to\'ldirilmagan">🪪—</em>'; })(WM.pst[t.id]):'')+'</b><small>'+(t.last?esc(t.last):'Xabar yo\'q')+(t.debt>0?' · <span class="red">qarz '+fmtUZ(t.debt)+'</span>':'')+'</small></span>'+
         (t.unread>0?'<span class="wm-bd">'+t.unread+'</span>':'<span class="go">›</span>')+'</button>';
     });
@@ -5625,7 +5626,8 @@ WM.render=function(){
 /* ---------- xodim anketasi (Ofitsiant chati → 🪪 Anketa): ko'rish, tasdiqlash, A4 PDF ---------- */
 WM.profOpen=async function(id){
   WM.view="prof"; WM.pf=null; WM.err=""; WM.msg=""; WM.render();
-  try{ var r=await S.sb.rpc("uno_wprof_admin",{p_staff:id}); if(r.error) throw r.error; WM.pf=r.data||{}; }
+  var ph=S.sb.rpc("uno_staff_photo_admin",{p_staff:id}).then(function(x){ return x&&!x.error&&x.data?x.data.photo||"":""; },function(){ return ""; });
+  try{ var r=await S.sb.rpc("uno_wprof_admin",{p_staff:id}); if(r.error) throw r.error; WM.pf=r.data||{}; WM.pf.photo=await ph; }
   catch(e){ WM.err=/uno_wprof|Could not find/i.test(String(e&&e.message||e))?"Bazani tayyorlang: Supabase → SQL Editor da waiter_profile.sql faylini bir marta ishga tushiring (Run).":String(e&&e.message||e); WM.pf={}; }
   if(WM.cur===id&&WM.view==="prof") WM.render();
 };
@@ -5636,11 +5638,11 @@ WM.profHTML=function(t){
   var P=D.profile;
   if(!P) return h+'<div class="msg">'+esc(t.name||"Xodim")+' hali anketani to\'ldirmagan. Ofitsiant telefonida pastdagi <b>«👤 Profil»</b> bo\'limida to\'ldiradi va imzolaydi.</div>';
   var stx={submitted:"⏳ Tekshirish kutilmoqda",approved:"✅ Tasdiqlangan",returned:"↩️ Qaytarilgan",draft:"Qoralama"}[P.status]||P.status;
-  var dt=function(x){ return x?WM.when(x):"—"; };
+  var dt=function(x){ return x?WM.when(x):"—"; }, face=/^data:image\/jpeg;base64,/.test(D.photo||"")?D.photo:"";
   h+='<div class="wm-pf"><div class="wm-pf-st '+esc(P.status)+'">'+stx+(P.admin_note?' · '+esc(P.admin_note):'')+'</div>'+
-    '<dl><dt>F.I.Sh.</dt><dd>'+esc(P.full_name)+'</dd><dt>Lavozim</dt><dd>'+esc(P.position||D.staff.role||"—")+'</dd><dt>Tug\'ilgan sana</dt><dd>'+(P.birth_date?esc(String(P.birth_date).split("-").reverse().join(".")):"—")+'</dd>'+
+    '<div class="wm-pf-top"><div class="wm-pf-face">'+(face?'<a href="'+face+'" target="_blank" rel="noopener"><img src="'+face+'" alt="Shaxsiy surat"></a>':'Shaxsiy surat<br>qo\'yilmagan')+'</div><dl><dt>F.I.Sh.</dt><dd>'+esc(P.full_name)+'</dd><dt>Lavozim</dt><dd>'+esc(P.position||D.staff.role||"—")+'</dd><dt>Tug\'ilgan sana</dt><dd>'+(P.birth_date?esc(String(P.birth_date).split("-").reverse().join(".")):"—")+'</dd>'+
     '<dt>Telefon</dt><dd>'+(P.phone?'<a href="tel:'+esc(P.phone)+'">'+esc(P.phone)+'</a>':'—')+'</dd><dt>Pasport</dt><dd>'+esc(P.passport_no)+'</dd><dt>Manzil</dt><dd>'+esc(P.address||"—")+'</dd>'+
-    '<dt>Imzolangan</dt><dd>'+dt(P.agreed_at)+' · '+esc(P.terms_version)+'-versiya</dd></dl>'+
+    '<dt>Imzolangan</dt><dd>'+dt(P.agreed_at)+' · '+esc(P.terms_version)+'-versiya</dd></dl></div>'+
     '<div class="wm-pf-ph">'+(P.passport_front?'<a href="'+P.passport_front+'" target="_blank" rel="noopener"><img src="'+P.passport_front+'" alt="Pasport old tomoni"></a>':'')+(P.passport_back?'<a href="'+P.passport_back+'" target="_blank" rel="noopener"><img src="'+P.passport_back+'" alt="Pasport orqa tomoni"></a>':'')+'</div>'+
     '<details><summary>Imzolangan majburiyatnoma matni</summary><div class="wm-pf-terms">'+esc(P.terms_text)+'</div></details>'+
     (P.signature?'<div class="wm-pf-sig"><span>Imzo:</span><img src="'+P.signature+'" alt="Imzo"></div>':'')+
@@ -7075,7 +7077,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v199";
+var APP_V="uno-v200";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
