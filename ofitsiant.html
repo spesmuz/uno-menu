@@ -599,17 +599,24 @@
     }
     function start(e) { if (e.cancelable) e.preventDefault(); if (e.pointerId != null) { pid = e.pointerId; try { c.setPointerCapture(pid); } catch (_) {} }
       down = true; var p = pt(e); pts = [p]; w = 2.0; lastT = performance.now(); x.beginPath(); x.arc(p.x, p.y, 1.1, 0, 6.3); x.fill(); }
-    function move(e) {
-      if (!down) return; if (e.cancelable) e.preventDefault();
-      var p = pt(e), q = pts[pts.length - 1], d = Math.hypot(p.x - q.x, p.y - q.y); if (d < 1.2) return;
-      var now = performance.now(), v = d / Math.max(1, now - lastT); lastT = now;   // px per ms
+    function add(p, now) {   // bitta nuqta qo'shadi va oldingi bo'lakni silliq egri chiziq bilan chizadi
+      var q = pts[pts.length - 1], d = Math.hypot(p.x - q.x, p.y - q.y); if (d < 0.8) return;
+      var v = d / Math.max(1, now - lastT); lastT = now;   // px per ms
       var target = p.p ? 1 + p.p * 2.6 : Math.max(1.1, Math.min(2.9, 3.0 - v * 0.9));
-      var w0 = w; w = w * 0.65 + target * 0.35;
+      var w0 = w; w = w * 0.7 + target * 0.3;
       pts.push(p);
       if (pts.length >= 3) { var a = pts[pts.length - 3], m = pts[pts.length - 2];
         var s0 = pts.length === 3 ? a : { x: (a.x + m.x) / 2, y: (a.y + m.y) / 2 }, s1 = { x: (m.x + p.x) / 2, y: (m.y + p.y) / 2 };
         seg(s0, m, s1, w0, w); }
       SG.drawn += d;
+    }
+    function move(e) {
+      if (!down) return; if (e.cancelable) e.preventDefault();
+      /* telefon har kadrda bitta hodisa beradi, lekin barmoq yo'lidagi barcha oraliq nuqtalar getCoalescedEvents ichida bo'ladi:
+         ularsiz tez yozilgan burilishlar qisqa to'g'ri chiziqlardan iborat bo'lib qoladi */
+      var list = (e.getCoalescedEvents && e.getCoalescedEvents()) || []; if (!list.length) list = [e];
+      var base = performance.now(), n = list.length;
+      for (var i = 0; i < n; i++) add(pt(list[i]), base - (n - 1 - i) * (16 / n));
     }
     function end() { if (!down) return; down = false;
       if (pts.length >= 2) { var a = pts[pts.length - 2], z = pts[pts.length - 1]; seg({ x: (a.x + z.x) / 2, y: (a.y + z.y) / 2 }, z, z, w, Math.max(0.9, w * 0.5)); }
