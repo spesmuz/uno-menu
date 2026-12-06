@@ -543,7 +543,7 @@
       (PF.err ? '<div class="err">' + esc(PF.err) + '</div>' : '') +
       '<button type="button" class="send" id="pfSend"' + (PF.busy ? ' disabled' : '') + '>' + (PF.busy ? 'Yuborilmoqda…' : 'Imzolab yuborish') + '</button></div>';
     $("profBox").innerHTML = h;
-    sigInit();
+    PF.sigData = ""; sigInit();   // fresh empty canvas; keepRender puts the drawn signature back
     $("pfFront").onchange = async function () { if (this.files[0]) { try { PF.front = await compress(this.files[0], 1400); keepRender(); } catch (e) { PF.err = "Surat ochilmadi"; keepRender(); } } };
     $("pfBack").onchange = async function () { if (this.files[0]) { try { PF.back = await compress(this.files[0], 1400); keepRender(); } catch (e) {} } };
     $("pfClr").onclick = function () { sigClear(); };
@@ -558,7 +558,7 @@
   }
   var SG = { c: null, x: null, drawn: 0 };
   function sigInit() {
-    var c = $("pfSig"); if (!c) return; SG.c = c; SG.drawn = 0; PF.sigData = "";
+    var c = $("pfSig"); if (!c) return; SG.c = c; SG.drawn = 0;
     var r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
     var x = c.getContext("2d"); x.scale(dpr, dpr); x.lineWidth = 2.6; x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = "#1a1a2e"; SG.x = x;
@@ -582,9 +582,10 @@
     PF.err = "";
     if (!$("pfAgree").checked) { PF.err = "Shartlarga rozilik belgisini qo'ying."; keepRender(); return; }
     if (!PF.sigData) { PF.err = "Pastdagi maydonga imzo qo'ying."; keepRender(); return; }
+    var sig = PF.sigData;   // keepRender redraws the form (and the canvas), so keep the signature first
     PF.busy = true; keepRender();
     var r = await sb.rpc("uno_wprof_save", { p_token: token(), p_full_name: v("pfName"), p_birth_date: v("pfBirth") || null, p_phone: v("pfPhone"), p_passport_no: v("pfPass"), p_address: v("pfAddr"),
-      p_front: PF.front || "", p_back: PF.back || "", p_signature: PF.sigData, p_agree: true, p_terms_version: (PF.d.terms || {}).version || 1, p_device: navigator.userAgent.slice(0, 180) });
+      p_front: PF.front || "", p_back: PF.back || "", p_signature: sig, p_agree: true, p_terms_version: (PF.d.terms || {}).version || 1, p_device: navigator.userAgent.slice(0, 180) });
     PF.busy = false;
     if (r.error || !r.data || !r.data.ok) { PF.err = (r.data && r.data.err) || (r.error && r.error.message) || "Yuborib bo'lmadi"; keepRender(); return; }
     PF.edit = false; PF.front = PF.back = ""; await profLoad(); window.scrollTo(0, 0);
