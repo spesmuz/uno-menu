@@ -57,7 +57,11 @@ Deno.serve(async (req) => {
       const data = { id: String(id), kind, title: x.title || "UNO Airways", body: x.body || "" };
       const message = x.platform === "ios"
         ? { token: x.token, notification: { title: data.title, body: data.body }, data,
-            apns: { payload: { aps: { sound: "default", ...(kind === "rot" ? { "interruption-level": "time-sensitive" } : {}) } } } }
+            apns: kind === "call"
+              /* stol chaqiruvi: darhol (priority 10), qulflangan ekranda ham ovoz va vibratsiya bilan, 30 daqiqadan keyin eskiradi */
+              ? { headers: { "apns-priority": "10", "apns-push-type": "alert", "apns-expiration": String(Math.floor(Date.now() / 1000) + 1800) },
+                  payload: { aps: { sound: "default", "interruption-level": "time-sensitive", "thread-id": "uno-call" } } }
+              : { payload: { aps: { sound: "default", ...(kind === "rot" ? { "interruption-level": "time-sensitive" } : {}) } } } }
         // Android: data-only, yuqori ustuvorlik — ilova o'zi ko'rsatadi (kanal: yangiliklar yoki rotatsiya)
         : { token: x.token, data, android: { priority: "high", ttl: kind === "rot" ? "21600s" : "172800s" } };
       const r = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" }, body: JSON.stringify({ message }) });
