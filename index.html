@@ -793,7 +793,8 @@ html.ag-fab #adminView.navd .adm-page{padding-bottom:calc(118px + env(safe-area-
 .wm-av i.on{position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#46c37b;border:2px solid #17181c}
 .wm-mid{flex:1;min-width:0}.wm-mid b{display:block;font-size:15px}.wm-mid em{font-style:normal;font-size:12px}.wm-mid small{display:block;color:#9aa0a6;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wm .red{color:#ff7a6b}.wm-bd{min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:#ff5b4d;color:#fff;font-size:13px;font-weight:700;line-height:24px;text-align:center}
-.wm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px}.wm-ph{display:flex;gap:8px;align-items:flex-end;margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:#17181c;border:1px solid rgba(255,255,255,.08)}.wm-ph label{flex:1;font-size:13px;color:#9aa0a6}.wm-ph label small{font-size:11px}.wm-ph input{display:block;width:100%;box-sizing:border-box;margin-top:4px}.wm-head a.wm-call{text-decoration:none}
+.wm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px}.wm-pf dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0;font-size:14px}.wm-pf dt{color:#9aa0a6}.wm-pf dd{margin:0}.wm-pf-st{padding:10px 12px;border-radius:12px;font-size:14px;background:#17181c;border:1px solid rgba(255,255,255,.1)}.wm-pf-st.approved{color:#9fe6bd;border-color:rgba(47,179,107,.5)}.wm-pf-st.submitted{color:#f3d79a;border-color:rgba(232,176,75,.5)}.wm-pf-st.returned{color:#ffb4a8;border-color:rgba(255,122,107,.5)}.wm-pf-ph{display:flex;gap:8px;margin:8px 0}.wm-pf-ph a{flex:1}.wm-pf-ph img{width:100%;max-height:180px;object-fit:cover;border-radius:10px;display:block}.wm-pf details{margin-top:8px;font-size:13px}.wm-pf summary{cursor:pointer;color:#e8b04b}.wm-pf-terms{white-space:pre-wrap;font-size:12.5px;line-height:1.5;color:#c9c2b0;margin-top:6px;max-height:260px;overflow:auto}.wm-pf-sig{display:flex;align-items:center;gap:10px;margin-top:10px}.wm-pf-sig img{height:70px;background:#fff;border-radius:8px}.wm-new{color:#e8b04b;font-style:normal}
+.wm-ph{display:flex;gap:8px;align-items:flex-end;margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:#17181c;border:1px solid rgba(255,255,255,.08)}.wm-ph label{flex:1;font-size:13px;color:#9aa0a6}.wm-ph label small{font-size:11px}.wm-ph input{display:block;width:100%;box-sizing:border-box;margin-top:4px}.wm-head a.wm-call{text-decoration:none}
 .wm-head .wm-call{color:#7fe0a8;border-color:rgba(47,179,107,.55);background:rgba(47,179,107,.12)}.wm-head b{font-size:16px;flex:1}
 .wm-msgs{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto;padding:10px;border-radius:16px;background:#101114;border:1px solid rgba(255,255,255,.06)}
 .wm-b{max-width:82%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word;background:#1d1e23}
@@ -5528,6 +5529,7 @@ WM.mount=function(){ var slot=$("wmSlot"); if(!slot) return; WM.callInit();
 };
 WM.load=async function(){
   if(WM.adminPhone===undefined){ WM.adminPhone=""; S.sb.rpc("uno_wcall_phones",{}).then(function(x){ if(x&&x.data){ WM.adminPhone=x.data.admin_phone||""; if(!WM.cur) WM.render(); } },function(){}); }
+  S.sb.rpc("uno_wprof_list").then(function(x){ if(x&&x.data&&!x.error){ WM.pst=x.data; if(!WM.cur) WM.render(); } },function(){});
   try{ var r=await S.sb.rpc("uno_wmsg_threads"); if(r.error) throw r.error; WM.threads=r.data||[]; WM.err="";
     var prevU=WM.unread; WM.unread=WM.threads.reduce(function(s,t){ return s+(+t.unread||0); },0); try{ if(Hub.els["Ekipaj"]) Hub.crew(); if(prevU!==WM.unread&&Dash.el&&Dash.render) Dash.render(); }catch(_){} }
   catch(e){ WM.err=String(e&&e.message||e); WM.threads=WM.threads||[]; }
@@ -5556,13 +5558,14 @@ WM.render=function(){
     else if(!WM.threads.length&&!WM.err) h+='<div class="msg">Ofitsiantlar topilmadi. Davomat → Xodimlar bo\'limida lavozimiga «Ofitsiant» deb yozing.</div>';
     (WM.threads||[]).forEach(function(t){
       h+='<button type="button" class="wm-row" data-wm="open" data-id="'+esc(t.id)+'"><span class="wm-av">'+esc(String(t.name||"?").slice(0,1).toUpperCase())+(t.online?'<i class="on"></i>':'')+'</span>'+
-        '<span class="wm-mid"><b>'+esc(t.name)+(t.app?' <em title="Ilovada push yoqilgan">📲</em>':'')+'</b><small>'+(t.last?esc(t.last):'Xabar yo\'q')+(t.debt>0?' · <span class="red">qarz '+fmtUZ(t.debt)+'</span>':'')+'</small></span>'+
+        '<span class="wm-mid"><b>'+esc(t.name)+(t.app?' <em title="Ilovada push yoqilgan">📲</em>':'')+(WM.pst?(function(p){ return p?(p.status==="approved"?' <em title="Anketa tasdiqlangan">🪪✓</em>':p.status==="submitted"?' <em class="wm-new" title="Anketa tekshirilmoqda">🪪 yangi</em>':' <em title="Anketa qaytarilgan">🪪↩</em>'):' <em style="opacity:.45" title="Anketa to\'ldirilmagan">🪪—</em>'; })(WM.pst[t.id]):'')+'</b><small>'+(t.last?esc(t.last):'Xabar yo\'q')+(t.debt>0?' · <span class="red">qarz '+fmtUZ(t.debt)+'</span>':'')+'</small></span>'+
         (t.unread>0?'<span class="wm-bd">'+t.unread+'</span>':'<span class="go">›</span>')+'</button>';
     });
     WM.el.innerHTML=h; return;
   }
   var all=WM.cur==="all", t=(WM.threads||[]).find(function(x){ return x.id===WM.cur; })||{}, D=WM.data;
-  h+='<div class="wm-head"><button type="button" class="btn sm" data-wm="back">← Ro\'yxat</button><b>'+(all?'📢 Hammaga e\'lon':esc(t.name||"Ofitsiant"))+'</b>'+(!all&&D&&D.debt>0?'<span class="red">Qarz: '+fmtUZ(D.debt)+'</span>':'')+(!all?(t.phone?'<a class="btn sm wm-call" href="tel:'+esc(t.phone)+'">📱 Telefon</a>':'')+'<button type="button" class="btn sm wm-call" data-wm="call">🌐 Internet</button><button type="button" class="btn sm" data-wm="phedit">'+(t.phone?'✎':'📱 Raqam qo\'shish')+'</button>':'')+'</div>'+
+  if(WM.view==="prof"&&!all){ WM.el.innerHTML=h+WM.profHTML(t); return; }
+  h+='<div class="wm-head"><button type="button" class="btn sm" data-wm="back">← Ro\'yxat</button><b>'+(all?'📢 Hammaga e\'lon':esc(t.name||"Ofitsiant"))+'</b>'+(!all&&D&&D.debt>0?'<span class="red">Qarz: '+fmtUZ(D.debt)+'</span>':'')+(!all?(t.phone?'<a class="btn sm wm-call" href="tel:'+esc(t.phone)+'">📱 Telefon</a>':'')+'<button type="button" class="btn sm wm-call" data-wm="call">🌐 Internet</button><button type="button" class="btn sm" data-wm="prof">🪪 Anketa</button><button type="button" class="btn sm" data-wm="phedit">'+(t.phone?'✎':'📱 Raqam qo\'shish')+'</button>':'')+'</div>'+
     (!all&&WM.phEdit?'<div class="wm-ph"><label>'+esc(t.name||"")+' telefon raqami<input id="wmStPh" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" value="'+esc(t.phone||"")+'"></label><button type="button" class="btn sm" data-wm="stph">Saqlash</button></div>':'');
   if(WM.err) h+='<div class="msg err">'+WM.sqlMsg(WM.err)+'</div>';
   h+='<div class="wm-msgs">';
@@ -5597,10 +5600,83 @@ WM.render=function(){
   }
   WM.el.innerHTML=h;
 };
+/* ---------- xodim anketasi (Ofitsiant chati → 🪪 Anketa): ko'rish, tasdiqlash, A4 PDF ---------- */
+WM.profOpen=async function(id){
+  WM.view="prof"; WM.pf=null; WM.err=""; WM.msg=""; WM.render();
+  try{ var r=await S.sb.rpc("uno_wprof_admin",{p_staff:id}); if(r.error) throw r.error; WM.pf=r.data||{}; }
+  catch(e){ WM.err=/uno_wprof|Could not find/i.test(String(e&&e.message||e))?"Bazani tayyorlang: Supabase → SQL Editor da waiter_profile.sql faylini bir marta ishga tushiring (Run).":String(e&&e.message||e); WM.pf={}; }
+  if(WM.cur===id&&WM.view==="prof") WM.render();
+};
+WM.profHTML=function(t){
+  var D=WM.pf, h='<div class="wm-head"><button type="button" class="btn sm" data-wm="profback">← Yozishma</button><b>🪪 '+esc(t.name||"Xodim")+' anketasi</b></div>';
+  if(WM.err) h+='<div class="msg err">'+esc(WM.err)+'</div>';
+  if(!D) return h+'<div class="msg">Yuklanmoqda…</div>';
+  var P=D.profile;
+  if(!P) return h+'<div class="msg">'+esc(t.name||"Xodim")+' hali anketani to\'ldirmagan. Ofitsiant telefonida pastdagi <b>«👤 Profil»</b> bo\'limida to\'ldiradi va imzolaydi.</div>';
+  var stx={submitted:"⏳ Tekshirish kutilmoqda",approved:"✅ Tasdiqlangan",returned:"↩️ Qaytarilgan",draft:"Qoralama"}[P.status]||P.status;
+  var dt=function(x){ return x?WM.when(x):"—"; };
+  h+='<div class="wm-pf"><div class="wm-pf-st '+esc(P.status)+'">'+stx+(P.admin_note?' · '+esc(P.admin_note):'')+'</div>'+
+    '<dl><dt>F.I.Sh.</dt><dd>'+esc(P.full_name)+'</dd><dt>Lavozim</dt><dd>'+esc(P.position||D.staff.role||"—")+'</dd><dt>Tug\'ilgan sana</dt><dd>'+(P.birth_date?esc(String(P.birth_date).split("-").reverse().join(".")):"—")+'</dd>'+
+    '<dt>Telefon</dt><dd>'+(P.phone?'<a href="tel:'+esc(P.phone)+'">'+esc(P.phone)+'</a>':'—')+'</dd><dt>Pasport</dt><dd>'+esc(P.passport_no)+'</dd><dt>Manzil</dt><dd>'+esc(P.address||"—")+'</dd>'+
+    '<dt>Imzolangan</dt><dd>'+dt(P.agreed_at)+' · '+esc(P.terms_version)+'-versiya</dd></dl>'+
+    '<div class="wm-pf-ph">'+(P.passport_front?'<a href="'+P.passport_front+'" target="_blank" rel="noopener"><img src="'+P.passport_front+'" alt="Pasport old tomoni"></a>':'')+(P.passport_back?'<a href="'+P.passport_back+'" target="_blank" rel="noopener"><img src="'+P.passport_back+'" alt="Pasport orqa tomoni"></a>':'')+'</div>'+
+    '<details><summary>Imzolangan majburiyatnoma matni</summary><div class="wm-pf-terms">'+esc(P.terms_text)+'</div></details>'+
+    (P.signature?'<div class="wm-pf-sig"><span>Imzo:</span><img src="'+P.signature+'" alt="Imzo"></div>':'')+
+    '<label style="display:block;margin-top:10px;font-size:13px;color:#9aa0a6">Qaytarish sababi (ixtiyoriy)<input id="wmPfNote" maxlength="300" placeholder="Masalan: pasport surati xira" style="display:block;width:100%;box-sizing:border-box;margin-top:4px"></label>'+
+    '<div class="a-row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn gold" data-wm="pfpdf">📄 PDF (A4)</button>'+(P.status!=="approved"?'<button type="button" class="btn" data-wm="pfok">✅ Tasdiqlash</button>':'')+'<button type="button" class="btn danger" data-wm="pfret">↩️ Qaytarish</button></div></div>';
+  return h;
+};
+WM.loadJsPDF=function(){ return new Promise(function(res,rej){ if(window.jspdf) return res(window.jspdf); var sc=document.createElement("script"); sc.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"; sc.onload=function(){ res(window.jspdf); }; sc.onerror=function(){ rej(new Error("PDF kutubxonasi yuklanmadi (internetni tekshiring)")); }; document.head.appendChild(sc); }); };
+WM.pdfText=function(s){ return String(s==null?"":s).replace(/[ʻʼ‘’`]/g,"'").replace(/[“”«»]/g,'"').replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ–—•]/g,""); };
+WM.imgSize=function(src){ return new Promise(function(res){ var i=new Image(); i.onload=function(){ res({w:i.naturalWidth||1,h:i.naturalHeight||1}); }; i.onerror=function(){ res({w:4,h:3}); }; i.src=src; }); };
+WM.pdf=async function(){
+  var D=WM.pf, P=D&&D.profile; if(!P) return;
+  var J=await WM.loadJsPDF(), doc=new J.jsPDF({unit:"mm",format:"a4"}), T=WM.pdfText, W=210, M=16, y=18, col=W-2*M;
+  var line=function(dy){ y+=dy||0; };
+  var newPage=function(){ doc.addPage(); y=18; };
+  var need=function(h){ if(y+h>285) newPage(); };
+  doc.setFont("helvetica","bold"); doc.setFontSize(15); doc.text("UNO Airways Restaurante",M,y); line(6);
+  doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(110); doc.text(T("Farg'ona sh., S. Temur ko'chasi, 30  ·  +998 91 881 69 79"),M,y); doc.setTextColor(0); line(9);
+  doc.setFont("helvetica","bold"); doc.setFontSize(13); doc.text(T("XODIM ANKETASI VA MAJBURIYATNOMA"),M,y); line(8);
+  doc.setFontSize(10.5);
+  var rows=[["Familiya, ism, otasining ismi",P.full_name],["Lavozim",P.position||D.staff.role],["Tug'ilgan sana",P.birth_date?String(P.birth_date).split("-").reverse().join("."):"-"],["Telefon",P.phone],["Pasport (ID) seriya va raqami",P.passport_no],["Yashash manzili",P.address||"-"],["Imzolangan sana",P.agreed_at?new Date(P.agreed_at).toLocaleString("uz"):"-"],["Holati",{submitted:"Tekshirilmoqda",approved:"Tasdiqlangan"+(P.approved_at?" ("+new Date(P.approved_at).toLocaleDateString("uz")+")":""),returned:"Qaytarilgan",draft:"Qoralama"}[P.status]||P.status]];
+  rows.forEach(function(r){ doc.setFont("helvetica","normal"); doc.setTextColor(100); doc.text(T(r[0]),M,y); doc.setTextColor(0); doc.setFont("helvetica","bold"); var v=doc.splitTextToSize(T(r[1]||"-"),col-62); doc.text(v,M+62,y); y+=Math.max(6.2,v.length*5); });
+  line(3);
+  var imgs=[P.passport_front,P.passport_back].filter(Boolean);
+  if(imgs.length){
+    doc.setFont("helvetica","bold"); doc.text(T("Pasport (ID-karta) surati"),M,y); line(3);
+    var bw=imgs.length>1?(col-6)/2:col*0.62, bh=0, sizes=[];
+    for(var i=0;i<imgs.length;i++){ var sz=await WM.imgSize(imgs[i]); sizes.push(sz); bh=Math.max(bh,bw*sz.h/sz.w); }
+    bh=Math.min(bh,78); need(bh+4);
+    imgs.forEach(function(src,i){ var sz=sizes[i], w=bw, h=w*sz.h/sz.w; if(h>bh){ h=bh; w=h*sz.w/sz.h; } doc.addImage(src,/^data:image\/png/.test(src)?"PNG":"JPEG",M+i*(bw+6),y,w,h); });
+    y+=bh+6;
+  }
+  need(20); doc.setFont("helvetica","bold"); doc.setFontSize(11); var tt=String(P.terms_text||"").split("\n\n"); var title=tt.shift();
+  var ttl=doc.splitTextToSize(T(title),col); doc.text(ttl,M,y); y+=ttl.length*5+2;
+  doc.setFont("helvetica","normal"); doc.setFontSize(9.6);
+  tt.join("\n\n").split("\n").forEach(function(par){ var ls=doc.splitTextToSize(T(par),col); if(!par.trim()){ y+=2; return; } ls.forEach(function(l){ need(5); doc.text(l,M,y); y+=4.4; }); });
+  line(4); need(48);
+  doc.setFont("helvetica","bold"); doc.setFontSize(10.5); doc.text(T("Xodim:"),M,y); doc.setFont("helvetica","normal"); doc.text(T(P.full_name),M+18,y); line(3);
+  if(P.signature){ var ss=await WM.imgSize(P.signature), sw=60, sh=Math.min(28,sw*ss.h/ss.w); doc.addImage(P.signature,"PNG",M,y,sh*ss.w/ss.h,sh); y+=sh+2; }
+  doc.setDrawColor(150); doc.line(M,y,M+70,y); doc.setFontSize(8.5); doc.setTextColor(110); doc.text(T("Elektron imzo · "+(P.agreed_at?new Date(P.agreed_at).toLocaleString("uz"):"")),M,y+4);
+  doc.setTextColor(0); doc.setFontSize(10.5); doc.text(T("Rahbar: ______________________"),W-M-80,y-2); doc.text(T("M.O'."),W-M-80,y+6);
+  doc.setFontSize(7.5); doc.setTextColor(130); doc.text(T("Hujjat UNO Airways tizimida yaratildi: "+new Date().toLocaleString("uz")+(P.device?" · qurilma: "+String(P.device).slice(0,70):"")),M,292);
+  var fname=T("UNO_anketa_"+String(P.full_name||"xodim").replace(/\s+/g,"_")+".pdf");
+  var blob=doc.output("blob"), file;
+  try{ file=new File([blob],fname,{type:"application/pdf"}); if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:fname}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
+  var url=URL.createObjectURL(blob), a=document.createElement("a"); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); },60000);
+};
 WM.change=function(e){ if(e.target.id==="wmFile"){ WM.file=e.target.files&&e.target.files[0]||null; var k=WM.keepInputs(); WM.render(); WM.restore(k); } };
 WM.click=async function(e){
   var b=e.target.closest("[data-wm]"); if(!b||WM.busy) return; var a=b.dataset.wm;
-  if(a==="open"){ WM.phEdit=false; WM.open(b.dataset.id); return; }
+  if(a==="open"){ WM.phEdit=false; WM.view=""; WM.open(b.dataset.id); return; }
+  if(a==="prof"){ WM.profOpen(WM.cur); return; }
+  if(a==="profback"){ WM.view=""; WM.render(); return; }
+  if(a==="pfpdf"){ b.disabled=true; b.textContent="PDF tayyorlanmoqda…"; try{ await WM.pdf(); }catch(err){ WM.err=String(err&&err.message||err); } WM.render(); return; }
+  if(a==="pfok"||a==="pfret"){ var note=String(($("wmPfNote")||{}).value||"").trim();
+    try{ var dr=await S.sb.rpc("uno_wprof_decide",{p_staff:WM.cur,p_approve:a==="pfok",p_note:note}); if(dr.error) throw dr.error; WM.load(); await WM.profOpen(WM.cur); WM.msg=a==="pfok"?"Anketa tasdiqlandi.":"Anketa qaytarildi, ofitsiantga xabar bordi."; }
+    catch(err){ WM.err=String(err&&err.message||err); WM.render(); } return; }
   if(a==="phedit"){ var k1=WM.keepInputs(); WM.phEdit=!WM.phEdit; WM.render(); WM.restore(k1); return; }
   if(a==="stph"||a==="admph"){
     var val=String(($(a==="stph"?"wmStPh":"wmAdmPh")||{}).value||"").trim();
@@ -5616,7 +5692,7 @@ WM.click=async function(e){
     try{ S.sb.rpc("uno_wcall_ring",{p_staff:WM.cur}).then(function(){},function(){}); }catch(_){}
     UnoCall.call(WM.cur, tc.name||"Ofitsiant"); return;
   }
-  if(a==="back"){ WM.cur=null; WM.data=null; WM.file=null; WM.fine=false; WM.msg=""; WM.err=""; WM.render(); WM.load(); return; }
+  if(a==="back"){ WM.view=""; WM.cur=null; WM.data=null; WM.file=null; WM.fine=false; WM.msg=""; WM.err=""; WM.render(); WM.load(); return; }
   if(a==="fineon"||a==="fineoff"){ var k0=WM.keepInputs(); WM.fine=a==="fineon"; WM.msg=""; WM.render(); WM.restore(k0); return; }
   if(/^f-/.test(a)){ try{ var rr=await S.sb.rpc("uno_service_fine_set",{p_id:+b.dataset.id,p_action:a.slice(2)}); if(rr.error) throw rr.error; }catch(err){ WM.err=String(err.message||err); } WM.open(WM.cur,true); return; }
   if(a==="send"||a==="fine"){
@@ -6907,7 +6983,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v190";
+var APP_V="uno-v191";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
