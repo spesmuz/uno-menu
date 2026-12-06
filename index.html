@@ -5714,11 +5714,14 @@ WM.pdf=async function(){
   /* ma'lumotlar tepada, ostida pasport suratlari katta qilib (varaqning bo'sh joyini to'ldiradi), keyin majburiyatnoma va imzo */
   var rows=[["F.I.Sh.",P.full_name],["Lavozim",P.position||D.staff.role],["Tug'ilgan sana",P.birth_date?String(P.birth_date).split("-").reverse().join("."):"-"],["Telefon",P.phone],["Pasport (ID)",P.passport_no],["Manzil",P.address||"-"],["Imzolangan",P.agreed_at?new Date(P.agreed_at).toLocaleString("uz"):"-"],["Holati",{submitted:"Tekshirilmoqda",approved:"Tasdiqlangan"+(P.approved_at?" ("+new Date(P.approved_at).toLocaleDateString("uz")+")":""),returned:"Qaytarilgan",draft:"Qoralama"}[P.status]||P.status]];
   doc.setFontSize(9.5);
+  /* shaxsiy surat 3×4 (30×40 mm) yuqori o'ng burchakda; ma'lumotlar uning chap tomonida */
+  var face=/^data:image\/jpeg;base64,/.test(D.photo||"")?D.photo:"", FW=30, FH=40, dw=face?col-FW-5:col, top=y-3.5;
+  if(face){ doc.addImage(face,"JPEG",W-M-FW,top,FW,FH); doc.setDrawColor(190); doc.rect(W-M-FW,top,FW,FH); }
   var first=rows.shift();   // F.I.Sh. to'liq kenglikda, qolganlari ikki ustunda
-  doc.setFont("helvetica","normal"); doc.setTextColor(105); doc.text(T(first[0]),M,y); doc.setTextColor(0); doc.setFont("helvetica","bold"); doc.text(T(first[1]||"-"),M+28,y); y+=5.6;
-  var half=Math.ceil(rows.length/2), cw=col/2;
+  doc.setFont("helvetica","normal"); doc.setTextColor(105); doc.text(T(first[0]),M,y); doc.setTextColor(0); doc.setFont("helvetica","bold"); doc.text(doc.splitTextToSize(T(first[1]||"-"),dw-28)[0]||"",M+28,y); y+=5.6;
+  var half=Math.ceil(rows.length/2), cw=dw/2;
   rows.forEach(function(r,i){ var x=M+(i<half?0:cw), yy=y+(i%half)*5.6; doc.setFont("helvetica","normal"); doc.setTextColor(105); doc.text(T(r[0]),x,yy); doc.setTextColor(0); doc.setFont("helvetica","bold"); doc.text(doc.splitTextToSize(T(r[1]||"-"),cw-30)[0]||"",x+28,yy); });
-  y+=half*5.6+1;
+  y+=half*5.6+1; if(face) y=Math.max(y,top+FH+5);
   var tt=String(P.terms_text||"").split("\n\n"), title=tt.shift(), body=tt.join("\n\n");
   var termsH=function(fs){ doc.setFont("helvetica","bold"); doc.setFontSize(fs+0.8); var n=doc.splitTextToSize(T(title),col).length; doc.setFont("helvetica","normal"); doc.setFontSize(fs); var h=n*(fs+0.8)*0.45+2, lh=fs*0.43; body.split("\n").forEach(function(par){ h+=par.trim()?doc.splitTextToSize(T(par),col).length*lh:lh*0.45; }); return h; };
   var sigBlock=36, foot=8, imgs=[P.passport_front,P.passport_back].filter(Boolean), sizes=[];
@@ -7077,7 +7080,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v200";
+var APP_V="uno-v201";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
