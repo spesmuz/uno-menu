@@ -5631,36 +5631,42 @@ WM.pdfText=function(s){ return String(s==null?"":s).replace(/[ʻʼ‘’`]/g,"'"
 WM.imgSize=function(src){ return new Promise(function(res){ var i=new Image(); i.onload=function(){ res({w:i.naturalWidth||1,h:i.naturalHeight||1}); }; i.onerror=function(){ res({w:4,h:3}); }; i.src=src; }); };
 WM.pdf=async function(){
   var D=WM.pf, P=D&&D.profile; if(!P) return;
-  var J=await WM.loadJsPDF(), doc=new J.jsPDF({unit:"mm",format:"a4"}), T=WM.pdfText, W=210, M=16, y=18, col=W-2*M;
-  var line=function(dy){ y+=dy||0; };
-  var newPage=function(){ doc.addPage(); y=18; };
-  var need=function(h){ if(y+h>285) newPage(); };
-  doc.setFont("helvetica","bold"); doc.setFontSize(15); doc.text("UNO Airways Restaurante",M,y); line(6);
-  doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(110); doc.text(T("Farg'ona sh., S. Temur ko'chasi, 30  ·  +998 91 881 69 79"),M,y); doc.setTextColor(0); line(9);
-  doc.setFont("helvetica","bold"); doc.setFontSize(13); doc.text(T("XODIM ANKETASI VA MAJBURIYATNOMA"),M,y); line(8);
-  doc.setFontSize(10.5);
-  var rows=[["Familiya, ism, otasining ismi",P.full_name],["Lavozim",P.position||D.staff.role],["Tug'ilgan sana",P.birth_date?String(P.birth_date).split("-").reverse().join("."):"-"],["Telefon",P.phone],["Pasport (ID) seriya va raqami",P.passport_no],["Yashash manzili",P.address||"-"],["Imzolangan sana",P.agreed_at?new Date(P.agreed_at).toLocaleString("uz"):"-"],["Holati",{submitted:"Tekshirilmoqda",approved:"Tasdiqlangan"+(P.approved_at?" ("+new Date(P.approved_at).toLocaleDateString("uz")+")":""),returned:"Qaytarilgan",draft:"Qoralama"}[P.status]||P.status]];
-  rows.forEach(function(r){ doc.setFont("helvetica","normal"); doc.setTextColor(100); doc.text(T(r[0]),M,y); doc.setTextColor(0); doc.setFont("helvetica","bold"); var v=doc.splitTextToSize(T(r[1]||"-"),col-62); doc.text(v,M+62,y); y+=Math.max(6.2,v.length*5); });
-  line(3);
-  var imgs=[P.passport_front,P.passport_back].filter(Boolean);
-  if(imgs.length){
-    doc.setFont("helvetica","bold"); doc.text(T("Pasport (ID-karta) surati"),M,y); line(3);
-    var bw=imgs.length>1?(col-6)/2:col*0.62, bh=0, sizes=[];
-    for(var i=0;i<imgs.length;i++){ var sz=await WM.imgSize(imgs[i]); sizes.push(sz); bh=Math.max(bh,bw*sz.h/sz.w); }
-    bh=Math.min(bh,78); need(bh+4);
-    imgs.forEach(function(src,i){ var sz=sizes[i], w=bw, h=w*sz.h/sz.w; if(h>bh){ h=bh; w=h*sz.w/sz.h; } doc.addImage(src,/^data:image\/png/.test(src)?"PNG":"JPEG",M+i*(bw+6),y,w,h); });
-    y+=bh+6;
+  var J=await WM.loadJsPDF(), doc=new J.jsPDF({unit:"mm",format:"a4"}), T=WM.pdfText, W=210, H=297, M=14, col=W-2*M, y=14;
+  /* hammasi bitta A4 varaqqa: ma'lumotlar chapda, pasport suratlari o'ngda, matn shrifti sig'guncha biroz kichrayadi */
+  doc.setFont("helvetica","bold"); doc.setFontSize(14); doc.text("UNO Airways Restaurante",M,y);
+  doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(110); doc.text(T("Farg'ona sh., S. Temur ko'chasi, 30  ·  +998 91 881 69 79"),W-M,y,{align:"right"}); doc.setTextColor(0);
+  y+=7; doc.setFont("helvetica","bold"); doc.setFontSize(11.5); doc.text(T("XODIM ANKETASI VA MAJBURIYATNOMA"),M,y); y+=2.5;
+  doc.setDrawColor(200); doc.line(M,y,W-M,y); y+=5;
+  var top=y, leftW=col-78, imgX=W-M-74, imgW=74;
+  var rows=[["F.I.Sh.",P.full_name],["Lavozim",P.position||D.staff.role],["Tug'ilgan sana",P.birth_date?String(P.birth_date).split("-").reverse().join("."):"-"],["Telefon",P.phone],["Pasport (ID)",P.passport_no],["Manzil",P.address||"-"],["Imzolangan",P.agreed_at?new Date(P.agreed_at).toLocaleString("uz"):"-"],["Holati",{submitted:"Tekshirilmoqda",approved:"Tasdiqlangan"+(P.approved_at?" ("+new Date(P.approved_at).toLocaleDateString("uz")+")":""),returned:"Qaytarilgan",draft:"Qoralama"}[P.status]||P.status]];
+  doc.setFontSize(9.5);
+  rows.forEach(function(r){ doc.setFont("helvetica","normal"); doc.setTextColor(105); doc.text(T(r[0]),M,y); doc.setTextColor(0); doc.setFont("helvetica","bold"); var v=doc.splitTextToSize(T(r[1]||"-"),leftW-30); doc.text(v,M+30,y); y+=Math.max(5.4,v.length*4.4); });
+  var leftEnd=y, iy=top-3.5, imgs=[P.passport_front,P.passport_back].filter(Boolean);
+  for(var i=0;i<imgs.length;i++){
+    var sz=await WM.imgSize(imgs[i]), maxH=imgs.length>1?24:46, w=imgW, h=w*sz.h/sz.w; if(h>maxH){ h=maxH; w=h*sz.w/sz.h; }
+    doc.addImage(imgs[i],/^data:image\/png/.test(imgs[i])?"PNG":"JPEG",imgX+(imgW-w)/2,iy,w,h); iy+=h+2;
   }
-  need(20); doc.setFont("helvetica","bold"); doc.setFontSize(11); var tt=String(P.terms_text||"").split("\n\n"); var title=tt.shift();
-  var ttl=doc.splitTextToSize(T(title),col); doc.text(ttl,M,y); y+=ttl.length*5+2;
-  doc.setFont("helvetica","normal"); doc.setFontSize(9.6);
-  tt.join("\n\n").split("\n").forEach(function(par){ var ls=doc.splitTextToSize(T(par),col); if(!par.trim()){ y+=2; return; } ls.forEach(function(l){ need(5); doc.text(l,M,y); y+=4.4; }); });
-  line(4); need(48);
-  doc.setFont("helvetica","bold"); doc.setFontSize(10.5); doc.text(T("Xodim:"),M,y); doc.setFont("helvetica","normal"); doc.text(T(P.full_name),M+18,y); line(3);
-  if(P.signature){ var ss=await WM.imgSize(P.signature), sw=60, sh=Math.min(28,sw*ss.h/ss.w); doc.addImage(P.signature,"PNG",M,y,sh*ss.w/ss.h,sh); y+=sh+2; }
-  doc.setDrawColor(150); doc.line(M,y,M+70,y); doc.setFontSize(8.5); doc.setTextColor(110); doc.text(T("Elektron imzo · "+(P.agreed_at?new Date(P.agreed_at).toLocaleString("uz"):"")),M,y+4);
-  doc.setTextColor(0); doc.setFontSize(10.5); doc.text(T("Rahbar: ______________________"),W-M-80,y-2); doc.text(T("M.O'."),W-M-80,y+6);
-  doc.setFontSize(7.5); doc.setTextColor(130); doc.text(T("Hujjat UNO Airways tizimida yaratildi: "+new Date().toLocaleString("uz")+(P.device?" · qurilma: "+String(P.device).slice(0,70):"")),M,292);
+  y=Math.max(leftEnd,iy)+3;
+  var tt=String(P.terms_text||"").split("\n\n"), title=tt.shift(), body=tt.join("\n\n");
+  var sigBlock=30, foot=8, avail=H-foot-sigBlock-y, fs=9.2, lh, lines;
+  for(;fs>=6.8;fs-=0.2){
+    doc.setFont("helvetica","bold"); doc.setFontSize(fs+0.8); var tl=doc.splitTextToSize(T(title),col);
+    doc.setFont("helvetica","normal"); doc.setFontSize(fs); lh=fs*0.43;
+    lines=[]; body.split("\n").forEach(function(par){ if(!par.trim()){ lines.push(null); return; } doc.splitTextToSize(T(par),col).forEach(function(l){ lines.push(l); }); });
+    var need=tl.length*(fs+0.8)*0.45+2+lines.reduce(function(s,l){ return s+(l===null?lh*0.45:lh); },0);
+    if(need<=avail) break;
+  }
+  if(fs<6.8){ fs=6.8; lh=fs*0.43; }
+  doc.setFont("helvetica","bold"); doc.setFontSize(fs+0.8); var tl2=doc.splitTextToSize(T(title),col); doc.text(tl2,M,y); y+=tl2.length*(fs+0.8)*0.45+2;
+  doc.setFont("helvetica","normal"); doc.setFontSize(fs);
+  lines.forEach(function(l){ if(l===null){ y+=lh*0.45; return; } doc.text(l,M,y+lh*0.75); y+=lh; });
+  y+=4;
+  doc.setFont("helvetica","bold"); doc.setFontSize(9.5); doc.text(T("Xodim:"),M,y); doc.setFont("helvetica","normal"); doc.text(T(P.full_name),M+14,y);
+  doc.text(T("Rahbar: ______________________"),W-M-72,y); y+=2;
+  if(P.signature){ var ss=await WM.imgSize(P.signature), sh=16, sw=sh*ss.w/ss.h; if(sw>70){ sw=70; sh=sw*ss.h/ss.w; } doc.addImage(P.signature,"PNG",M,y,sw,sh); y+=sh+1; }
+  doc.setDrawColor(150); doc.line(M,y,M+72,y); doc.setFontSize(7.5); doc.setTextColor(110); doc.text(T("Elektron imzo · "+(P.agreed_at?new Date(P.agreed_at).toLocaleString("uz"):"")),M,y+3.5);
+  doc.setTextColor(0); doc.setFontSize(9.5); doc.text(T("M.O'."),W-M-72,y);
+  doc.setFontSize(6.8); doc.setTextColor(130); doc.text(T("Hujjat UNO Airways tizimida yaratildi: "+new Date().toLocaleString("uz")+(P.device?" · qurilma: "+String(P.device).slice(0,80):"")),M,H-6);
   var fname=T("UNO_anketa_"+String(P.full_name||"xodim").replace(/\s+/g,"_")+".pdf");
   var blob=doc.output("blob"), file;
   try{ file=new File([blob],fname,{type:"application/pdf"}); if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:fname}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
@@ -6983,7 +6989,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v191";
+var APP_V="uno-v192";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
