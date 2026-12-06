@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="UNO Ofitsiant">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="call.js?v=1" charset="utf-8"></script>
 <style>
   :root { --bg:#0A0908; --card:#16140f; --line:#2c2617; --gold:#E8B04B; --text:#f4ead6; --muted:#9d927c; --red:#ff7a6b; --green:#7fd18a; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -111,6 +112,7 @@
   .compose { position: sticky; bottom: calc(80px + env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: flex-end; margin-top: 14px; padding: 8px 0; background: var(--bg, #0a0908); }
   .compose textarea { flex: 1; min-height: 48px; max-height: 140px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 16px; resize: none; }
   .compose button { height: 48px; padding: 0 18px; border-radius: 16px; border: 0; background: var(--gold); color: #1a1306; font-weight: 800; font-size: 15px; }
+  .callAdm { width: 100%; height: 54px; margin: 0 0 12px; border-radius: 16px; border: 1px solid rgba(47,179,107,.55); background: rgba(47,179,107,.12); color: #7fe0a8; font-size: 16px; font-weight: 800; }
   .empty { color: var(--muted); text-align: center; padding: 30px 10px; font-size: 14px; line-height: 1.5; }
   .toast { position: fixed; left: 12px; right: 12px; top: calc(70px + env(safe-area-inset-top)); z-index: 15; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--gold); box-shadow: 0 14px 40px rgba(0,0,0,.5); font-size: 14px; line-height: 1.4; }
   .toast b { display: block; color: var(--gold); margin-bottom: 2px; }
@@ -148,6 +150,7 @@
     <div id="doneList"></div>
   </div>
   <div id="chatBox" style="display:none">
+    <button type="button" class="callAdm" id="callAdm" style="display:none">📞 Adminga qo'ng'iroq</button>
     <div id="debtBox"></div>
     <div class="msgs" id="msgs"><div class="empty">Yuklanmoqda…</div></div>
     <div class="compose"><textarea id="chatIn" rows="1" maxlength="1000" placeholder="Adminga yozing…"></textarea><button type="button" id="chatSend">Yuborish</button></div>
@@ -407,6 +410,11 @@
       chat.items = chat.items.concat(fresh).sort(function (a, b) { return a.id - b.id; }).slice(-200);
       if (chat.items.length) chat.last = chat.items[chat.items.length - 1].id;
       chat.unread = r.data.unread || 0; chat.debt = r.data.debt || 0; chat.fines = r.data.fines || [];
+      /* internet orqali qo'ng'iroq: shu ofitsiantning "qutisi" tinglanadi */
+      if (r.data.me && window.UnoCall && UnoCall.ok()) {
+        UnoCall.init(sb, { id: r.data.me, name: (data && data.name) || "Ofitsiant" }, { onIncoming: function () { try { if (K && K.wake) K.wake(); } catch (_) {} } });
+        $("callAdm").style.display = "block";
+      }
       var incoming = fresh.filter(function (m) { return !m.mine; });
       if (chat.loaded && incoming.length && tab !== "chat") toast(incoming[incoming.length - 1]);
       chat.loaded = true;
@@ -425,6 +433,7 @@
     try { if (K && K.haptic) K.haptic("ok"); else if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (_) {}
     try { beep(); } catch (_) {}
   }
+  $("callAdm").onclick = function () { unlock(); if (window.UnoCall) UnoCall.call("admin", "Admin"); };
   $("chatSend").onclick = async function () {
     var inp = $("chatIn"), t = inp.value.trim(); if (!t || !sb) return;
     var b = $("chatSend"); b.disabled = true;

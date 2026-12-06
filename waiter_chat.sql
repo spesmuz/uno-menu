@@ -90,7 +90,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'amount', f.amount, 'reason', f.reason, 'photo', f.photo, 'table', f.table_no,
            'at', f.created_at, 'paid', f.paid_at is not null) order by f.created_at desc), '[]'::jsonb)
     into fines from (select * from public.uno_service_fines where staff_id = sid and status <> 'excused' order by created_at desc limit 30) f;
-  return jsonb_build_object('ok', true, 'items', items, 'unread', unread, 'debt', debt, 'fines', fines);
+  return jsonb_build_object('ok', true, 'me', sid, 'items', items, 'unread', unread, 'debt', debt, 'fines', fines);
 end $$;
 revoke all on function public.uno_wmsg_feed(text, bigint) from public;
 grant execute on function public.uno_wmsg_feed(text, bigint) to anon, authenticated;
@@ -222,6 +222,21 @@ begin
 end $$;
 revoke all on function public.uno_service_fine_set(bigint, text) from public, anon;
 grant execute on function public.uno_service_fine_set(bigint, text) to authenticated;
+
+-- ===== QO'NG'IROQ (internet orqali, call.js) =====
+-- admin ofitsiantga qo'ng'iroq qilganda: ilovasi yopiq bo'lsa ham telefoniga "qo'ng'iroq" xabari boradi (30 soniyada ko'pi bilan 1 marta)
+create or replace function public.uno_wcall_ring(p_staff uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.uno_is_admin() then raise exception 'not admin'; end if;
+  if exists (select 1 from public.uno_push where kind = 'wmsg' and staff_id = p_staff and title like '📞%' and at > now() - interval '30 seconds') then
+    return jsonb_build_object('ok', true, 'skipped', true);
+  end if;
+  perform public.uno_wmsg_push(p_staff, '📞 Admin qo''ng''iroq qilyapti', 'Javob berish uchun ilovani oching');
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.uno_wcall_ring(uuid) from public, anon;
+grant execute on function public.uno_wcall_ring(uuid) to authenticated;
 
 -- ===== PUSH: aniq ofitsiantga yoki hamma ofitsiantlarga =====
 create or replace function public.uno_push_targets(p_id bigint) returns jsonb
