@@ -121,12 +121,13 @@ private struct MenuStage: View {
         let l = lang.lang
         let p = th.p
         let seq = cats.filter { c in list.contains { $0.cat == c.id } }
-        let pad = g.phone ? EdgeInsets(top: g.kind == .phone && Geo.windowSafe.top > 30 ? -6 : g.x(12), leading: g.x(14), bottom: 0, trailing: g.x(14)) : EdgeInsets(top: g.x(22), leading: g.x(32), bottom: 0, trailing: g.x(32))
-        let bottomPad = g.x(g.phone ? 54 : 66) + bottomInset
+        let island = g.kind == .phone && Geo.windowSafe.top >= 54          // Dynamic Island: the header row sits beside it
+        let pad = g.phone ? EdgeInsets(top: island ? -(Geo.windowSafe.top - 9.5) : (g.kind == .phone && Geo.windowSafe.top > 30 ? -6 : g.x(12)), leading: g.x(14), bottom: 0, trailing: g.x(14)) : EdgeInsets(top: g.x(22), leading: g.x(32), bottom: 0, trailing: g.x(32))
+        let bottomPad = g.x(g.kind == .phoneL ? 26 : (g.phone ? 54 : 66)) + bottomInset   // on its side the card takes the room down to the dots
         ZStack {
             ThemeBackdrop(moving: nav.tab == 0 && detail == nil && !cartOpen)
             VStack(spacing: g.x(g.phone ? 10 : 14)) {
-                MenuHeader(settings: repo.settings, seq: seq, curCat: center?.cat, searchOpen: $searchOpen, query: $query,
+                MenuHeader(settings: repo.settings, seq: seq, curCat: center?.cat, island: island, searchOpen: $searchOpen, query: $query,
                            count: cart.count(list), sum: cart.subtotal(list), canCall: canCall, waiterPending: st.calls["waiter"] != nil,
                            onCat: { pickCat($0, list) },
                            onWaiter: { st.send("waiter", table: table, all: list, service: repo.settings.service, lang: l) },
@@ -160,15 +161,16 @@ private struct MenuStage: View {
                     Dots(count: inCat.count, cur: idx) { k in
                         if let gi = list.firstIndex(where: { $0.id == inCat[k].id }) { let cur = Int(pos.rounded()); goTo(cur - mod(cur, n) + gi) }
                     }
-                    .padding(.bottom, g.x(g.phone ? 10 : 18) + bottomInset)
+                    .padding(.bottom, g.x(g.kind == .phoneL ? 4 : (g.phone ? 10 : 18)) + bottomInset)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 }
             }
+            let sideOut: CGFloat = g.kind == .phoneL ? max(0, Geo.windowSafe.left + g.x(12) - 22) : 0   // on its side: out to the corners
             AiFab { nav.web = "ai" }
-                .padding(.leading, g.x(g.phone ? 12 : 32)).padding(.bottom, g.x(g.phone ? 6 : 17) + bottomInset)
+                .padding(.leading, g.x(g.phone ? 12 : 32) - sideOut).padding(.bottom, g.x(g.phone ? 6 : 17) + bottomInset)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             Langs()
-                .padding(.trailing, g.x(g.phone ? 12 : 32)).padding(.bottom, g.x(g.phone ? 10 : 17) + bottomInset)
+                .padding(.trailing, g.x(g.phone ? 12 : 32) - sideOut).padding(.bottom, g.x(g.phone ? 10 : 17) + bottomInset)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
 
             if let di = detail {
@@ -221,6 +223,7 @@ private struct MenuHeader: View {
     let settings: Settings
     let seq: [Cat]
     let curCat: String?
+    let island: Bool
     @Binding var searchOpen: Bool
     @Binding var query: String
     let count: Int
@@ -240,7 +243,25 @@ private struct MenuHeader: View {
             if canCall { IconBtn(icon: "bell", size: iconB, gold: waiterPending, action: onWaiter) }
             CartBtn(count: count, sum: sum, action: onCart)
         }
-        if g.portrait {
+        if g.portrait && island {
+            /* logo left of the Dynamic Island, search and cart right of it */
+            let side = max(90, (UIScreen.main.bounds.width - 36 - 138) / 2)
+            VStack(spacing: g.x(10)) {
+                HStack(spacing: 0) {
+                    LogoView(settings: settings, compact: true).frame(width: side, alignment: .leading)
+                    Spacer(minLength: 0)
+                    HStack(spacing: 6) {
+                        IconBtn(icon: "magnifyingglass", size: 38) { searchOpen = true; query = "" }
+                        if canCall { IconBtn(icon: "bell", size: 38, gold: waiterPending, action: onWaiter) }
+                        CartBtn(count: count, sum: sum, compact: true, action: onCart).layoutPriority(-1)
+                    }
+                    .frame(width: side, alignment: .trailing)
+                }
+                .frame(height: 40)
+                .padding(.horizontal, max(0, 18 - g.x(14)))
+                middle
+            }
+        } else if g.portrait {
             VStack(spacing: g.x(g.phone ? 10 : 12)) {
                 HStack(spacing: gap) { LogoView(settings: settings); Spacer(minLength: 0); buttons }
                 middle
@@ -263,6 +284,7 @@ private struct MenuHeader: View {
 
 private struct LogoView: View {
     let settings: Settings
+    var compact = false
     @Environment(\.geo) private var g
     @ObservedObject private var th = Th.shared
     @ObservedObject private var lang = LangStore.shared
@@ -272,18 +294,21 @@ private struct LogoView: View {
         let words = settings.name.trimmed.split(whereSeparator: { $0 == " " }).map(String.init)
         let name = (words.first ?? "UNO").uppercased()
         let sub = words.count > 1 ? words.dropFirst().joined(separator: " ") : L.tr(lang.lang, "restaurant")
-        HStack(spacing: g.x(g.phone ? 7 : 10)) {
+        HStack(spacing: compact ? 6 : g.x(g.phone ? 7 : 10)) {
             Group {
                 if !settings.logoId.isEmpty { RemoteImage(url: Repo.shared.media(settings.logoId), fill: false) }
                 else { Image("Logo").resizable().scaledToFit() }
             }
-            .frame(width: g.x(g.phone ? 60 : 58), height: g.x(g.phone ? 60 : 58))
-            VStack(alignment: .leading, spacing: g.x(3)) {
-                Text(name).font(.name(g.x(g.phone ? 22 : 24), .semibold, mono: th.p.mono)).tracking(g.x(g.phone ? 22 : 24) * (g.phone ? 0.12 : 0.16))
+            .frame(width: compact ? 38 : g.x(g.phone ? 60 : 58), height: compact ? 38 : g.x(g.phone ? 60 : 58))
+            let ns: CGFloat = compact ? 19 : g.x(g.phone ? 23 : 25)
+            VStack(alignment: .leading, spacing: compact ? 1 : g.x(3)) {
+                /* the name in a classic serif, like the engraved letters of the emblem */
+                Text(name).font(.system(size: ns, weight: .bold, design: .serif)).tracking(ns * 0.14)
                     .foregroundColor(th.p.text).lineLimit(1)
                 Text(g.phone ? sub.uppercased().replacingOccurrences(of: " ", with: "\n") : sub.uppercased())
-                    .font(.manr(g.x(g.phone ? 8.6 : 9), .bold)).tracking(g.x(9) * (g.phone ? 0.22 : 0.32))
-                    .foregroundColor(th.p.gold).lineLimit(g.phone ? 2 : 1).lineSpacing(g.x(2))
+                    .font(.manr(compact ? 6.8 : g.x(g.phone ? 8.6 : 9), .bold)).tracking((compact ? 6.8 : g.x(9)) * (g.phone ? 0.2 : 0.32))
+                    .foregroundColor(th.p.gold).lineLimit(g.phone ? 2 : 1).lineSpacing(compact ? 0.5 : g.x(2))
+                    .minimumScaleFactor(0.8)
             }
         }
         .contentShape(Rectangle())
@@ -324,11 +349,36 @@ struct IconBtn: View {
 private struct CartBtn: View {
     let count: Int
     let sum: Int64
+    var compact = false
     let action: () -> Void
     @Environment(\.geo) private var g
     @ObservedObject private var th = Th.shared
     @ObservedObject private var lang = LangStore.shared
     var body: some View {
+        if compact { small } else { full }
+    }
+    /* beside the Dynamic Island: the sum, with the number of dishes on the cart icon */
+    private var small: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: "cart").font(.system(size: 16, weight: .medium)).foregroundColor(th.p.text)
+                    .overlay(alignment: .topTrailing) {
+                        if count > 0 {
+                            Text("\(count)").font(.manr(9, .extrabold)).foregroundColor(th.p.dark)
+                                .padding(.horizontal, 4).frame(minWidth: 15, minHeight: 15).background(Capsule().fill(th.p.gold)).offset(x: 8, y: -7)
+                        }
+                    }
+                Text(fmtShort(sum, lang.lang)).font(.manr(13, .extrabold)).foregroundColor(th.p.text).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .padding(.leading, 11).padding(.trailing, 12)
+            .frame(height: 38)
+            .background(Capsule().fill(th.p.chip))
+            .overlay(Capsule().strokeBorder(th.p.chipLine, lineWidth: 1))
+        }
+        .buttonStyle(PressDim())
+        .accessibilityIdentifier("cart")
+    }
+    private var full: some View {
         Button(action: action) {
             HStack(spacing: g.x(g.phone ? 9 : 10)) {
                 Image(systemName: "cart").font(.system(size: g.x(20), weight: .medium)).foregroundColor(th.p.text)
