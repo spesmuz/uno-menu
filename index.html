@@ -4216,8 +4216,23 @@ function adminNotice(){
   if(!S.assets) return '<div class="msg err">Fayl yuklash hozir mavjud emas. Matnli o\'zgarishlar ishlaydi.</div>';
   return "";
 }
+/* someone is typing in the admin panel: a field has the focus (or was just typed in) — a background refresh must not rebuild the page under it */
+function admTyping(root){
+  var el=document.activeElement; root=root||A;
+  if(!el||!root||!root.contains(el)) return false;
+  if(el.isContentEditable) return true;
+  if(el.tagName==="TEXTAREA") return true;
+  if(el.tagName==="INPUT") return !/^(button|submit|checkbox|radio|file|range|color|reset|image)$/i.test(el.type||"text");
+  return false;
+}
+var ADM_DEFER=false;
+document.addEventListener("focusout",function(){
+  if(!ADM_DEFER) return;
+  setTimeout(function(){ if(ADM_DEFER && !admTyping()){ ADM_DEFER=false; try{ renderAdmin(); }catch(_){} } },400);
+},true);
 function renderAdmin(){
   if(S.view!=="admin") return;
+  if(admTyping()){ ADM_DEFER=true; return; }   // redrawn when the field is left
   if(!S.db){
     /* no connection: the panel cannot be used, but the tablet can still be unlocked with the PIN */
     if(A.dataset.mode!=="offline"){ A.dataset.mode="offline"; renderAuth("login"); msg($("auMsg"),"Internet yo'q: admin panelga kirib bo'lmaydi.","err"); }
@@ -5665,7 +5680,7 @@ WM.callInit=function(){
 WM.mount=function(){ var slot=$("wmSlot"); if(!slot) return; WM.callInit();
   if(!WM.el){ WM.el=document.createElement("section"); WM.el.className="a-sec wm"; WM.el.addEventListener("click",WM.click); WM.el.addEventListener("change",WM.change); WM.render(); WM.load(); }
   slot.replaceWith(WM.el);
-  if(!WM.timer) WM.timer=setInterval(function(){ if(WM.el&&WM.el.isConnected&&!document.hidden){ if(WM.cur) WM.open(WM.cur,true); else WM.load(); } },20000);
+  if(!WM.timer) WM.timer=setInterval(function(){ if(WM.el&&WM.el.isConnected&&!document.hidden&&!admTyping(WM.el)){ if(WM.cur) WM.open(WM.cur,true); else WM.load(); } },20000);   /* not while a reason / message is being typed */
 };
 WM.load=async function(){
   if(WM.adminPhone===undefined){ WM.adminPhone=""; S.sb.rpc("uno_wcall_phones",{}).then(function(x){ if(x&&x.data){ WM.adminPhone=x.data.admin_phone||""; if(!WM.cur) WM.render(); } },function(){}); }
@@ -7198,7 +7213,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v210";
+var APP_V="uno-v211";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
