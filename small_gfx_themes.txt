@@ -1,0 +1,69 @@
+Applications Graphics Acceleration Info:
+Uptime: 462635 Realtime: 462635
+
+** Graphics info for pid 4868 [uz.uno.airways] **
+
+Stats since: 426589514660ns
+Total frames rendered: 98
+Janky frames: 98 (100.00%)
+Janky frames (legacy): 98 (100.00%)
+50th percentile: 450ms
+90th percentile: 1600ms
+95th percentile: 2050ms
+99th percentile: 2450ms
+Number Missed Vsync: 87
+Number High input latency: 0
+Number Slow UI thread: 80
+Number Slow bitmap uploads: 22
+Number Slow issue draw commands: 98
+Number Frame deadline missed: 98
+Number Frame deadline missed (legacy): 98
+HISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 26ms=0 27ms=0 28ms=0 29ms=0 30ms=0 31ms=0 32ms=0 34ms=0 36ms=0 38ms=0 40ms=0 42ms=0 44ms=0 46ms=0 48ms=0 53ms=0 57ms=0 61ms=0 65ms=0 69ms=0 73ms=0 77ms=0 81ms=0 85ms=0 89ms=0 93ms=0 97ms=0 101ms=1 105ms=0 109ms=0 113ms=0 117ms=0 121ms=0 125ms=0 129ms=0 133ms=1 150ms=5 200ms=7 250ms=3 300ms=6 350ms=9 400ms=13 450ms=13 500ms=4 550ms=5 600ms=6 650ms=3 700ms=2 750ms=0 800ms=0 850ms=0 900ms=1 950ms=0 1000ms=1 1050ms=0 1100ms=0 1150ms=1 1200ms=0 1250ms=0 1300ms=4 1350ms=0 1400ms=2 1450ms=1 1500ms=0 1550ms=0 1600ms=2 1650ms=0 1700ms=0 1750ms=0 1800ms=2 1850ms=0 1900ms=1 1950ms=0 2000ms=0 2050ms=1 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=1 2350ms=1 2400ms=1 2450ms=1 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0
+50th gpu percentile: 4950ms
+90th gpu percentile: 4950ms
+95th gpu percentile: 4950ms
+99th gpu percentile: 4950ms
+GPU HISTOGRAM: 1ms=0 2ms=0 3ms=0 4ms=0 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 4950ms=98
+
+Pipeline=Skia (OpenGL)
+Memory policy:
+  Max surface area: 2073600
+  Max resource usage: 99.53MB (x48)
+  Background retention: 50% (altUiHidden = true)
+  GPU Context timeout: 10
+Contexts: 1 (stopped = 0)
+CPU Caches:
+  Glyph Cache: 1.45 MB (1 entry)
+  Glyph Count: 249 
+Total CPU memory usage:
+  1518482 bytes, 1.45 MB (0.00 bytes is purgeable)
+GPU Caches:
+  Other:
+    Other: 57.19 KB (1 entry)
+    Buffer Object: 2.94 KB (6 entries)
+    StencilAttachment: 1.25 MB (3 entries)
+  Image:
+    Texture: 7.27 MB (80 entries)
+  Scratch:
+    RenderTarget: 31.89 MB (10 entries)
+    Buffer Object: 206.00 KB (6 entries)
+    Texture: 32.72 MB (104 entries)
+Layer Info:
+    GlLayer size 710x710
+  Layers Total         1969.14 KB (numLayers = 1)
+Total GPU memory usage:
+  76957664 bytes, 73.39 MB (54.72 MB is purgeable)
+
+Profile data in ms:
+
+	uz.uno.airways/uz.uno.airways.MainActivity/android.view.ViewRootImpl@d32229e (visibility=0)
+View hierarchy:
+
+  uz.uno.airways/uz.uno.airways.MainActivity/android.view.ViewRootImpl@d32229e
+  53 views, 79.95 kB of render nodes
+
+
+Total ViewRootImpl   : 1
+Total attached Views : 53
+Total RenderNode     : 79.95 kB (used) / 151.57 kB (capacity)
+

@@ -1,0 +1,24 @@
+== classic
+Total frames rendered: 48
+Janky frames: 48 (100.00%)
+50th percentile: 250ms
+90th percentile: 450ms
+Number Slow UI thread: 34
+== aurora
+Total frames rendered: 37
+Janky frames: 37 (100.00%)
+50th percentile: 450ms
+90th percentile: 700ms
+Number Slow UI thread: 32
+== boarding
+Total frames rendered: 40
+Janky frames: 40 (100.00%)
+50th percentile: 400ms
+90th percentile: 600ms
+Number Slow UI thread: 34
+== liquid
+Total frames rendered: 20
+Janky frames: 20 (100.00%)
+50th percentile: 1250ms
+90th percentile: 2300ms
+Number Slow UI thread: 18
