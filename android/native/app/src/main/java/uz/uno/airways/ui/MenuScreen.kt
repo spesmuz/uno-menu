@@ -51,6 +51,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -539,8 +540,8 @@ private fun DishCard(d: Dish, center: Boolean, playing: Boolean, player: android
             Reviews.sums[d.id]?.takeIf { it.cnt > 0 }?.let { s -> RatingBadge(s, Modifier.align(Alignment.BottomStart).padding(14.u())) }
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 30.u()).padding(horizontal = 6.u()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.u())) {
-            Text(d.name(l).uppercase(), Modifier.weight(1f), color = C.text, fontFamily = NameFont, fontWeight = FontWeight.ExtraBold,
-                fontSize = (if (g.phone) 19 else if (g.portrait) 24 else 22).fu(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            AutoText(d.name(l).uppercase(), Modifier.weight(1f), color = C.text, fontFamily = NameFont, fontWeight = FontWeight.ExtraBold,
+                size = (if (g.phone) 19f else if (g.portrait) 24f else 22f), minSize = 14f, ellipsis = true)
             Text(fmtL(d.price, l), color = C.price, fontFamily = if (Th.p.mono) FontFamily.Monospace else Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (g.phone) 17 else 20).fu(), maxLines = 1)
         }
         Text(d.desc(l), Modifier.fillMaxWidth().height((if (g.phone) 60 else 42).u()).padding(horizontal = 6.u()), color = C.desc, fontFamily = Manr,
@@ -584,6 +585,16 @@ private fun MoreBtn(d: Dish, onClick: () -> Unit) {
     }
 }
 
+/** One line of text that shrinks its font (down to minSize) until it fits the width — small phones and big system fonts */
+@Composable
+fun AutoText(text: String, modifier: Modifier = Modifier, color: Color, fontFamily: FontFamily, fontWeight: FontWeight, size: Float, minSize: Float, ellipsis: Boolean = false) {
+    var sz by remember(text, size) { mutableStateOf(size) }
+    var ready by remember(text, size) { mutableStateOf(false) }
+    Text(text, modifier.drawWithContent { if (ready) drawContent() }, color = color, fontFamily = fontFamily, fontWeight = fontWeight, fontSize = sz.fu(),
+        maxLines = 1, softWrap = false, overflow = if (ellipsis && sz <= minSize) TextOverflow.Ellipsis else TextOverflow.Clip,
+        onTextLayout = { r -> if (r.hasVisualOverflow && sz > minSize) sz = maxOf(minSize, sz * .92f) else ready = true })
+}
+
 /** "+ Savatchaga qo'shish" or the − n + stepper (stepHTML) */
 @Composable
 fun Step(d: Dish, st: MenuState, big: Boolean = false) {
@@ -594,7 +605,7 @@ fun Step(d: Dish, st: MenuState, big: Boolean = false) {
         Row(Modifier.height(h.u()).clip(RoundedCornerShape(50)).background(Brush.verticalGradient(listOf(Th.p.addTop, Th.p.addBot))).clickable { st.change(d, 1) }
             .padding(horizontal = (if (big) 26 else if (g.phone) 16 else 20).u()), verticalAlignment = Alignment.CenterVertically) {
             Icon(Ic.plus, null, tint = Th.p.addText, modifier = Modifier.size(14.u())); Spacer(Modifier.width(8.u()))
-            Text(t("add"), color = Th.p.addText, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (big) 16 else if (g.phone) 13 else 14).fu(), maxLines = 2, textAlign = TextAlign.Center, lineHeight = (if (g.phone) 15 else 16).fu())
+            AutoText(t("add"), color = Th.p.addText, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, size = (if (big) 16f else if (g.phone) 13f else 14f), minSize = 9.5f)
         }
     } else Stepper(q, 38, onMinus = { st.change(d, -1) }, onPlus = { st.change(d, 1) })
 }

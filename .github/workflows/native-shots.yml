@@ -67,7 +67,7 @@ jobs:
           ram-size: ${{ matrix.ram }}M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: if [ "${{ startsWith(matrix.name, 'web') }}" = true ]; then bash tools/web_shots.sh /tmp/old.apk shots ${{ matrix.name }}; else bash tools/android_shots.sh /tmp/app.apk shots ${{ matrix.name }}; fi
+          script: if [ "${{ startsWith(matrix.name, 'web') }}" = true ]; then bash tools/web_shots.sh /tmp/old.apk shots ${{ matrix.name }}; else NO_DETAIL=1 bash tools/android_shots.sh /tmp/app.apk shots ${{ matrix.name }}; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -733,7 +733,7 @@ private struct DishCard: View {
                 VStack(spacing: g.x(g.phone ? 8 : 10)) {
                     media.frame(height: g.x(cw) - 2 * pad)
                     HStack(spacing: g.x(12)) {
-                        Text(d.name(l).uppercased()).font(.name(g.x(g.phone ? 19 : (g.portrait ? 24 : 22)), .extrabold, mono: p.mono)).foregroundColor(p.text).lineLimit(1)
+                        Text(d.name(l).uppercased()).font(.name(g.x(g.phone ? 19 : (g.portrait ? 24 : 22)), .extrabold, mono: p.mono)).foregroundColor(p.text).lineLimit(1).minimumScaleFactor(0.72)
                         Spacer(minLength: 0)
                         Text(fmtL(d.price, l)).font(p.mono ? .mono(g.x(g.phone ? 17 : 20), .heavy) : .manr(g.x(g.phone ? 17 : 20), .extrabold)).foregroundColor(p.price).lineLimit(1).fixedSize()
                     }
@@ -845,7 +845,7 @@ struct StepView: View {
             Button { cart.change(d, 1) } label: {
                 HStack(spacing: g.x(8)) {
                     Image(systemName: "plus").font(.system(size: g.x(13), weight: .bold)).foregroundColor(p.addText)
-                    Text(L.tr(lang.lang, "add")).font(.manr(g.x(big ? 16 : (g.phone ? 13 : 14)), .extrabold)).foregroundColor(p.addText).lineLimit(2).multilineTextAlignment(.center)
+                    Text(L.tr(lang.lang, "add")).font(.manr(g.x(big ? 16 : (g.phone ? 13 : 14)), .extrabold)).foregroundColor(p.addText).lineLimit(1).minimumScaleFactor(0.7).allowsTightening(true)
                 }
                 .padding(.horizontal, g.x(big ? 26 : (g.phone ? 16 : 20))).frame(height: g.x(h))
                 .background(Capsule().fill(LinearGradient(colors: [p.addTop, p.addBot], startPoint: .top, endPoint: .bottom)))

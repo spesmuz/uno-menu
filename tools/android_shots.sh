@@ -24,10 +24,10 @@ shot menu; sleep 8; shot menu_video
 sleep 1; for k in 1 2 3 4; do adb shell input swipe $((W*8/10)) $((H/2)) $((W*2/10)) $((H/2)) 250; sleep 3.2; done
 wait $REC; adb pull /sdcard/rec.mp4 "$OUT/${P}_rec.mp4" >/dev/null 2>&1
 swipe; shot swipe1; swipe; shot swipe2
-adb shell input tap $((W/2)) $((H*38/100)); sleep 5; shot detail
-adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; shot detail_scroll
-tap "add_detail" 3; shot detail_added
-adb shell input keyevent 4; sleep 3; shot after_back
+[ -n "$NO_DETAIL" ] || { adb shell input tap $((W/2)) $((H*38/100)); sleep 5; shot detail; }
+[ -n "$NO_DETAIL" ] || { adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 300; sleep 2; shot detail_scroll; }
+[ -n "$NO_DETAIL" ] || { tap "add_detail" 3; shot detail_added; }
+[ -n "$NO_DETAIL" ] || { adb shell input keyevent 4; sleep 3; shot after_back; }
 swipe; tap "add_card" 3; shot card_added
 tap "cart" 4; shot cart
 adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*3/10)) 300; sleep 2; shot cart_scroll
@@ -74,6 +74,6 @@ for t in classic aurora boarding liquid; do
   for k in 1 2 3 4; do adb shell input swipe $((W*8/10)) $((H/2)) $((W*2/10)) $((H/2)) 250; sleep 1.5; done
   echo "== $t" >> "$OUT/${P}_gfx_per_theme.txt"; adb shell dumpsys gfxinfo $PKG | grep -E "Total frames|Janky frames:|50th percentile|90th percentile|Slow UI" >> "$OUT/${P}_gfx_per_theme.txt"
   shot theme_$t
-  [ "$t" = classic ] || [ "$t" = aurora ] || { adb shell input tap $((W/2)) $((H*38/100)); sleep 4; shot theme_${t}_detail; adb shell input keyevent 4; sleep 2; tap "cart" 3; shot theme_${t}_cart; adb shell input keyevent 4; sleep 2; }
+  [ "$t" = classic ] || [ "$t" = aurora ] || { tap "cart" 3; shot theme_${t}_cart; adb shell input keyevent 4; sleep 2; }
 done
 adb logcat -d -s AndroidRuntime:E > "$OUT/${P}_crash.txt"
