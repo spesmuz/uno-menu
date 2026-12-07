@@ -814,7 +814,7 @@ html.ag-fab #adminView.navd .adm-page{padding-bottom:calc(118px + env(safe-area-
 .wm-av i.on{position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#46c37b;border:2px solid #17181c}
 .wm-mid{flex:1;min-width:0}.wm-mid b{display:block;font-size:15px}.wm-mid em{font-style:normal;font-size:12px}.wm-mid small{display:block;color:#9aa0a6;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wm .red{color:#ff7a6b}.wm-bd{min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:#ff5b4d;color:#fff;font-size:13px;font-weight:700;line-height:24px;text-align:center}
-.wm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px}.wm-pf dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0;font-size:14px}.wm-pf dt{color:#9aa0a6}.wm-pf dd{margin:0}.wm-pf-st{padding:10px 12px;border-radius:12px;font-size:14px;background:#17181c;border:1px solid rgba(255,255,255,.1)}.wm-pf-st.approved{color:#9fe6bd;border-color:rgba(47,179,107,.5)}.wm-pf-st.submitted{color:#f3d79a;border-color:rgba(232,176,75,.5)}.wm-pf-st.returned{color:#ffb4a8;border-color:rgba(255,122,107,.5)}.wm-pf-ph{display:flex;gap:8px;margin:8px 0}.wm-pf-ph a{flex:1}.wm-pf-ph img{width:100%;max-height:180px;object-fit:cover;border-radius:10px;display:block}.wm-pf details{margin-top:8px;font-size:13px}.wm-pf summary{cursor:pointer;color:#e8b04b}.wm-pf-terms{white-space:pre-wrap;font-size:12.5px;line-height:1.5;color:#c9c2b0;margin-top:6px;max-height:260px;overflow:auto}.wm-pf-sig{display:flex;align-items:center;gap:10px;margin-top:10px}.wm-pf-sig img{height:70px;background:#fff;border-radius:8px}.wm-new{color:#e8b04b;font-style:normal}
+.wm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px}.wm-pf dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0;font-size:14px}.wm-pf dt{color:#9aa0a6}.wm-pf dd{margin:0}.wm-pf-st{padding:10px 12px;border-radius:12px;font-size:14px;background:#17181c;border:1px solid rgba(255,255,255,.1)}.wm-pf-st.approved{color:#9fe6bd;border-color:rgba(47,179,107,.5)}.wm-pf-st.submitted{color:#f3d79a;border-color:rgba(232,176,75,.5)}.wm-pf-st.returned{color:#ffb4a8;border-color:rgba(255,122,107,.5)}.wm-pf-ph{display:flex;gap:8px;margin:8px 0}.wm-pf-ph a{flex:1}.wm-pf-ph img{width:100%;aspect-ratio:85.6/54;max-height:200px;object-fit:cover;border-radius:10px;display:block;background:#111}.wm-pf details{margin-top:8px;font-size:13px}.wm-pf summary{cursor:pointer;color:#e8b04b}.wm-pf-terms{white-space:pre-wrap;font-size:12.5px;line-height:1.5;color:#c9c2b0;margin-top:6px;max-height:260px;overflow:auto}.wm-pf-sig{display:flex;align-items:center;gap:10px;margin-top:10px}.wm-pf-sig img{height:70px;background:#fff;border-radius:8px}.wm-new{color:#e8b04b;font-style:normal}
 .wm-ph{display:flex;gap:8px;align-items:flex-end;margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:#17181c;border:1px solid rgba(255,255,255,.08)}.wm-ph label{flex:1;font-size:13px;color:#9aa0a6}.wm-ph label small{font-size:11px}.wm-ph input{display:block;width:100%;box-sizing:border-box;margin-top:4px}.wm-head a.wm-call{text-decoration:none}
 .wm-head .wm-call{color:#7fe0a8;border-color:rgba(47,179,107,.55);background:rgba(47,179,107,.12)}.wm-head b{font-size:16px;flex:1}
 .wm-msgs{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto;padding:10px;border-radius:16px;background:#101114;border:1px solid rgba(255,255,255,.06)}
@@ -5786,29 +5786,79 @@ WM.profHTML=function(t){
   return h;
 };
 /* ID-karta suratini kesish: atrofdagi bir xil rangli (oq) fonni olib tashlaydi va kartaning o'zini 85,6×54 mm nisbatdagi bir xil o'lchamli rasmga joylaydi */
-function unoCardify(img, outW){
-  outW=outW||1280; var R=85.6/54;
-  var W0=img.naturalWidth||img.width, H0=img.naturalHeight||img.height;
-  var k=Math.min(1,420/Math.max(W0,H0)), w=Math.max(1,Math.round(W0*k)), h=Math.max(1,Math.round(H0*k));
+/* where the ID card lies in a photo: drops white padding left by earlier processing, takes the median colour of the edges as the
+   background, marks what differs from it, closes small gaps and keeps the largest piece — its box is the card (else the whole photo) */
+function unoCardBox(img){
+  var W0=img.naturalWidth||img.width, H0=img.naturalHeight||img.height, full={x:0,y:0,w:W0,h:H0};
+  var k=Math.min(1,260/Math.max(W0,H0)), w=Math.max(1,Math.round(W0*k)), h=Math.max(1,Math.round(H0*k));
   var c=document.createElement("canvas"); c.width=w; c.height=h; var g=c.getContext("2d"); g.drawImage(img,0,0,w,h);
-  var box={x:0,y:0,w:W0,h:H0};
-  try{
-    var d=g.getImageData(0,0,w,h).data, br=0,bg=0,bb=0,n=0, x, y, i;
-    var add=function(x,y){ var j=(y*w+x)*4; br+=d[j]; bg+=d[j+1]; bb+=d[j+2]; n++; };
-    for(x=0;x<w;x++){ add(x,0); add(x,1); add(x,h-1); add(x,h-2); } for(y=0;y<h;y++){ add(0,y); add(1,y); add(w-1,y); add(w-2,y); }
-    br/=n; bg/=n; bb/=n;
-    var rows=new Array(h).fill(0), cols=new Array(w).fill(0);
-    for(y=0;y<h;y++) for(x=0;x<w;x++){ i=(y*w+x)*4; if(Math.max(Math.abs(d[i]-br),Math.abs(d[i+1]-bg),Math.abs(d[i+2]-bb))>30){ rows[y]++; cols[x]++; } }
-    var t=0,b=h-1,l=0,r=w-1, mr=w*0.06, mc=h*0.06;
-    while(t<h&&rows[t]<mr) t++; while(b>t&&rows[b]<mr) b--; while(l<w&&cols[l]<mc) l++; while(r>l&&cols[r]<mc) r--;
-    if(b-t>h*0.2&&r-l>w*0.2){ var p=2; t=Math.max(0,t-p); l=Math.max(0,l-p); b=Math.min(h-1,b+p); r=Math.min(w-1,r+p); box={x:l/k,y:t/k,w:(r-l+1)/k,h:(b-t+1)/k}; }
-  }catch(_){}
+  var d; try{ d=g.getImageData(0,0,w,h).data; }catch(_){ return full; }
+  var x, y, i, L=0, R=w-1, T=0, B=h-1;
+  function wh(x,y){ var j=(y*w+x)*4; return d[j]>244&&d[j+1]>244&&d[j+2]>244; }
+  function colW(x){ var n=0; for(var yy=T;yy<=B;yy++) if(!wh(x,yy)) n++; return n<=(B-T+1)*0.08; }
+  function rowW(y){ var n=0; for(var xx=L;xx<=R;xx++) if(!wh(xx,y)) n++; return n<=(R-L+1)*0.08; }
+  while(L<R&&colW(L)) L++; while(R>L&&colW(R)) R--; while(T<B&&rowW(T)) T++; while(B>T&&rowW(B)) B--;
+  /* a thin seam stays where the padding met the photo: step past it */
+  if(L>0) L=Math.min(R,L+3); if(R<w-1) R=Math.max(L,R-3); if(T>0) T=Math.min(B,T+3); if(B<h-1) B=Math.max(T,B-3);
+  var cw=R-L+1, ch=B-T+1; if(cw<20||ch<20) return full;
+  var sr=[], sg=[], sb=[];
+  function smp(x,y){ var j=(y*w+x)*4; sr.push(d[j]); sg.push(d[j+1]); sb.push(d[j+2]); }
+  for(x=L;x<=R;x++){ smp(x,T); smp(x,Math.min(B,T+1)); smp(x,B); smp(x,Math.max(T,B-1)); }
+  for(y=T;y<=B;y++){ smp(L,y); smp(Math.min(R,L+1),y); smp(R,y); smp(Math.max(L,R-1),y); }
+  /* the most common edge colour (the card may touch an edge, so not the average) */
+  var bins={}, top=null, j2;
+  for(j2=0;j2<sr.length;j2++){ var key=(sr[j2]>>5)*64+(sg[j2]>>5)*8+(sb[j2]>>5), e=bins[key]||(bins[key]={n:0,r:0,g:0,b:0}); e.n++; e.r+=sr[j2]; e.g+=sg[j2]; e.b+=sb[j2]; if(!top||e.n>top.n) top=e; }
+  var br=top.r/top.n, bgc=top.g/top.n, bb=top.b/top.n;
+  var m=new Uint8Array(cw*ch);
+  for(y=0;y<ch;y++) for(x=0;x<cw;x++){ i=((y+T)*w+(x+L))*4;
+    if(Math.max(Math.abs(d[i]-br),Math.abs(d[i+1]-bgc),Math.abs(d[i+2]-bb))>46) m[y*cw+x]=1; }
+  function morph(src,grow){ var o=new Uint8Array(cw*ch), xx, yy, a, b2, v;
+    for(yy=0;yy<ch;yy++) for(xx=0;xx<cw;xx++){ v=grow?0:1;
+      for(a=-1;a<=1;a++) for(b2=-1;b2<=1;b2++){ var X=xx+b2, Y=yy+a; var s2=(X<0||Y<0||X>=cw||Y>=ch)?(grow?0:1):src[Y*cw+X]; if(grow&&s2){ v=1; } if(!grow&&!s2){ v=0; } }
+      o[yy*cw+xx]=v; }
+    return o; }
+  m=morph(morph(m,true),false);   // close small gaps (text, photo on the card)
+  var lab=new Int32Array(cw*ch), best=0, bestN=0, bb2=null, id=0, st=new Int32Array(cw*ch);
+  for(i=0;i<cw*ch;i++){ if(!m[i]||lab[i]) continue; id++; var sp=0, n=0, x0=cw, x1=0, y0=ch, y1=0; st[sp++]=i; lab[i]=id;
+    while(sp){ var p=st[--sp], px=p%cw, py=(p/cw)|0; n++; if(px<x0)x0=px; if(px>x1)x1=px; if(py<y0)y0=py; if(py>y1)y1=py;
+      if(px>0&&m[p-1]&&!lab[p-1]){ lab[p-1]=id; st[sp++]=p-1; } if(px<cw-1&&m[p+1]&&!lab[p+1]){ lab[p+1]=id; st[sp++]=p+1; }
+      if(py>0&&m[p-cw]&&!lab[p-cw]){ lab[p-cw]=id; st[sp++]=p-cw; } if(py<ch-1&&m[p+cw]&&!lab[p+cw]){ lab[p+cw]=id; st[sp++]=p+cw; } }
+    if(n>bestN){ bestN=n; best=id; bb2={x0:x0,x1:x1,y0:y0,y1:y1}; } }
+  if(!bb2) return full;
+  var bw=bb2.x1-bb2.x0+1, bh=bb2.y1-bb2.y0+1, area=bw*bh/(cw*ch);
+  if(bestN<cw*ch*0.05||area<0.07) return full;
+  if(area>0.96) return {x:L/k,y:T/k,w:cw/k,h:ch/k};
+  var pad=Math.round(Math.max(bw,bh)*0.015);
+  var X0=Math.max(0,bb2.x0-pad)+L, Y0=Math.max(0,bb2.y0-pad)+T, X1=Math.min(cw-1,bb2.x1+pad)+L, Y1=Math.min(ch-1,bb2.y1+pad)+T;
+  return {x:X0/k,y:Y0/k,w:(X1-X0+1)/k,h:(Y1-Y0+1)/k};
+}
+/* the card on its own, as it is (for the screen): no white bars */
+function unoCardCrop(img, maxW){
+  var b=unoCardBox(img), s=Math.min(1,(maxW||1000)/b.w), o=document.createElement("canvas");
+  o.width=Math.max(1,Math.round(b.w*s)); o.height=Math.max(1,Math.round(b.h*s));
+  var q=o.getContext("2d"); q.imageSmoothingQuality="high"; q.drawImage(img,b.x,b.y,b.w,b.h,0,0,o.width,o.height);
+  return o.toDataURL("image/jpeg",0.9);
+}
+function unoCardify(img, outW){
+  outW=outW||1280; var R=85.6/54, box=unoCardBox(img);
   var o=document.createElement("canvas"), oh=Math.round(outW/R); o.width=outW; o.height=oh;
   var q=o.getContext("2d"); q.fillStyle="#ffffff"; q.fillRect(0,0,outW,oh);
   var s=Math.min(outW/box.w, oh/box.h), dw=box.w*s, dh=box.h*s;   // butunligicha, kesib yubormasdan
   q.imageSmoothingQuality="high"; q.drawImage(img,box.x,box.y,box.w,box.h,(outW-dw)/2,(oh-dh)/2,dw,dh);
   return o.toDataURL("image/jpeg",0.86);
 }
+/* the anketa shows the passport photos cut to the card itself (the stored photos stay as they were sent) */
+WM.cardCache={};
+WM.cards=function(){ if(!WM.el) return;
+  WM.el.querySelectorAll(".wm-pf-ph img").forEach(function(el){
+    var src=el.getAttribute("src"); if(!src||el.dataset.card) return; el.dataset.card="1";
+    if(WM.cardCache[src]){ el.src=WM.cardCache[src]; return; }
+    var im=new Image(); if(/^https?:/.test(src)) im.crossOrigin="anonymous";
+    im.onload=function(){ try{ var u=unoCardCrop(im,1000); WM.cardCache[src]=u; if(el.isConnected) el.src=u; }catch(_){} };
+    im.src=src;
+  });
+};
+(function(){ var r0=WM.render; WM.render=function(){ r0.apply(this,arguments); try{ WM.cards(); }catch(_){} }; })();
 /* imzoni ruchka siyohiga o'xshatadi: shakli o'zgarmaydi, faqat chizilishi: silliq qirralar, to'q ko'k siyoh, ozgina siyoh notekisligi, shaffof fon */
 WM.ink=function(src){ return new Promise(function(res){ var im=new Image(); im.onload=function(){ try{
   var nw=im.naturalWidth, nh=im.naturalHeight, S=Math.max(1,Math.min(3,1500/nw)), w=Math.round(nw*S), h=Math.round(nh*S);
@@ -5863,7 +5913,7 @@ WM.pdf=async function(){
   for(var i=0;i<imgs.length;i++) sizes.push(await WM.imgSize(imgs[i]));
   if(imgs.length){
     /* ikkala tomon bir xil o'lchamda: har biri kesib olinadi (faqat kartaning o'zi) va 85,6×54 nisbatdagi bir xil qutiga joylanadi */
-    var cards=[]; for(var ci=0;ci<imgs.length;ci++){ cards.push(await new Promise(function(res){ var im=new Image(); im.onload=function(){ try{ res(unoCardify(im,1280)); }catch(_){ res(imgs[ci]); } }; im.onerror=function(){ res(imgs[ci]); }; im.src=imgs[ci]; })); }
+    var cards=[]; for(var ci=0;ci<imgs.length;ci++){ cards.push(await new Promise(function(res){ var im=new Image(); if(/^https?:/.test(imgs[ci])) im.crossOrigin="anonymous"; im.onload=function(){ try{ res(unoCardify(im,1280)); }catch(_){ res(imgs[ci]); } }; im.onerror=function(){ res(imgs[ci]); }; im.src=imgs[ci]; })); }
     var gap=6, R=85.6/54, bw=imgs.length>1?(col-gap)/2:col*0.6, bh=bw/R;
     var room=H-foot-sigBlock-termsH(9.2)-y-12; if(bh>room&&room>30){ bh=room; bw=bh*R; }
     var x=M+(col-bw*imgs.length-gap*(imgs.length-1))/2;
@@ -7215,7 +7265,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v212";
+var APP_V="uno-v213";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
