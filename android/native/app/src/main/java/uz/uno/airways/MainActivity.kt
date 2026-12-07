@@ -18,6 +18,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -152,21 +155,50 @@ private fun Root(lang: LangState, kiosk: Boolean, table: String) {
     var rate by remember { mutableStateOf(rateCandidate()) }
     LaunchedEffect(Unit) { delay(2500); if (rate == null) rate = rateCandidate() }
     LaunchedEffect(Unit) { NewsStore.load(lang.lang) }
+    /* the phone turns: the screen blurs and shows the logo while the new layout appears under it */
+    val land = conf.screenWidthDp > conf.screenHeightDp
+    var veil by remember { mutableStateOf(false) }
+    var lastLand by remember { mutableStateOf(land) }
+    LaunchedEffect(land) { if (land != lastLand) { lastLand = land; veil = true; delay(750); veil = false } }
+    BackHandler(AppNav.aiOpen) { AppNav.aiOpen = false }
     Box(Modifier.fillMaxSize().background(C.ink)) {
+      Box(Modifier.fillMaxSize().then(if (veil) Modifier.blur(18.dp) else Modifier)) {
         if (!tabs) {
-            MenuScreen(lang, table, kiosk = kiosk, insB = 0.dp, onAdmin = { act.openWeb("admin") }, onAi = { act.openWeb("ai") })
+            MenuScreen(lang, table, kiosk = kiosk, insB = 0.dp, onAdmin = { act.openWeb("admin") }, onAi = { Sfx.play("tick"); AppNav.aiOpen = true })
         } else {
             val tab = AppNav.tab
             BackHandler(tab != 0) { AppNav.tab = 0 }
             // the menu stays alive under the pages (its carousel position and video are kept)
-            Box(Modifier.fillMaxSize()) { MenuScreen(lang, table, kiosk = false, insB = TABBAR_H.dp, onAdmin = { act.openWeb("admin") }, onAi = { act.openWeb("ai") }) }
+            Box(Modifier.fillMaxSize()) { MenuScreen(lang, table, kiosk = false, insB = TABBAR_H.dp, onAdmin = { act.openWeb("admin") }, onAi = { Sfx.play("tick"); AppNav.aiOpen = true }) }
             when (tab) {
                 1 -> BookingScreen(all)
                 2 -> AboutScreen()
                 3 -> ProfileScreen()
             }
-            TabBar(tab, NewsStore.unseen, Modifier.align(Alignment.BottomCenter)) { AppNav.tab = it }
+            if (!AppNav.aiOpen) TabBar(tab, NewsStore.unseen, Modifier.align(Alignment.BottomCenter)) { AppNav.tab = it }
         }
-        rate?.let { b -> if (AppNav.tab == 0) RateVisit(b) { rate = null } }
+        rate?.let { b -> if (AppNav.tab == 0 && !AppNav.aiOpen) RateVisit(b) { rate = null } }
+        androidx.compose.animation.AnimatedVisibility(AppNav.aiOpen,
+            enter = androidx.compose.animation.slideInVertically { it / 3 } + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.slideOutVertically { it / 3 } + androidx.compose.animation.fadeOut()) {
+            AiChatScreen { AppNav.aiOpen = false }
+        }
+      }
+        androidx.compose.animation.AnimatedVisibility(veil, enter = androidx.compose.animation.EnterTransition.None,
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(350))) { RotateVeil() }
+    }
+}
+
+@Composable
+private fun RotateVeil() {
+    val logoId = Repo.settings.collectAsState().value.raw.optString("logoId")
+    Box(Modifier.fillMaxSize().background(C.ink.copy(alpha = .6f)).pointerInput(Unit) {}, contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            val m = Modifier.size(130.dp)
+            if (logoId.isNotBlank()) coil.compose.AsyncImage(Repo.media(logoId), null, m, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+            else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.uno_logo), null, m)
+            androidx.compose.material3.Text("UNO AIRWAYS", color = C.gold, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 16.sp, letterSpacing = 5.sp)
+        }
     }
 }

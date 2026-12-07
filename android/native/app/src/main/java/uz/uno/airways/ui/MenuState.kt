@@ -21,6 +21,8 @@ object AppNav {
     var bookMode by mutableIntStateOf(0)          // 0 table, 1 banquet
     var bookPreAt by mutableStateOf<Long?>(null)
     var bookPreOcc by mutableStateOf<Int?>(null)
+    var aiOpen by mutableStateOf(false)               // the native UNO AI chat
+    var goDish by mutableStateOf<String?>(null)       // a dish to show in the menu (from the AI chat)
 }
 
 class MenuState(private val scope: CoroutineScope) {

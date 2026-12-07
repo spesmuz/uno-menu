@@ -111,9 +111,18 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
         Sfx.play("tick"); val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + i, animate = false)
     }
     fun openDetail(i: Int) { detail = i; dishes.getOrNull(i.mod(n))?.let { st.opened(it.id) } }
+    /* a dish picked in the AI chat: bring it to the middle and open it */
+    LaunchedEffect(AppNav.goDish) {
+        val id = AppNav.goDish ?: return@LaunchedEffect
+        AppNav.goDish = null
+        val gi = dishes.indexOfFirst { it.id == id }; if (gi < 0 || n == 0) return@LaunchedEffect
+        searchOpen = false; query = ""; cartOpen = false; detail = null
+        val cur = pos.value.roundToInt(); val target = cur - cur.mod(n) + gi
+        pos.snapTo(target.toFloat()); delay(250); openDetail(target)
+    }
 
     val pad = if (g.phone) PaddingValues(start = 14.u(), end = 14.u(), top = 12.u()) else PaddingValues(start = 32.u(), end = 32.u(), top = 22.u())
-    val bottomPad = (if (g.phone) 54 else 66).u() + insB
+    val bottomPad = (if (g.kind == Geo.Kind.PHONE_L) 22 else if (g.phone) 54 else 66).u() + insB   // on its side the card takes the room down to the dots
     Box(Modifier.fillMaxSize()) {
         ThemeBackdrop(moving0 = AppNav.tab == 0 && detail == null && !cartOpen)
         Column(Modifier.fillMaxSize().padding(pad).padding(bottom = bottomPad), verticalArrangement = Arrangement.spacedBy((if (g.phone) 10 else 14).u())) {
@@ -133,7 +142,7 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
         if (n > 0 && !(searchOpen && query.isNotBlank())) {
             val inCat = dishes.filter { it.cat == center?.cat }
             val idx = inCat.indexOfFirst { it.id == center?.id }
-            if (inCat.size > 1) Dots(inCat.size, idx, Modifier.align(Alignment.BottomCenter).padding(bottom = (if (g.phone) 10 else 18).u() + insB)) { k ->
+            if (inCat.size > 1) Dots(inCat.size, idx, Modifier.align(Alignment.BottomCenter).padding(bottom = (if (g.kind == Geo.Kind.PHONE_L) 4 else if (g.phone) 10 else 18).u() + insB)) { k ->
                 val gi = dishes.indexOf(inCat[k]); val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + gi)
             }
         }
@@ -142,7 +151,7 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
         detail?.let { di ->
             DishDetail(dishes, di, settings, st, kiosk || table.isNotBlank(), onClose = { detail = null }, onStep = { dir ->
                 Sfx.play("select"); val ni = di + dir; detail = ni; goTo(ni, false); dishes.getOrNull(ni.mod(n))?.let { st.opened(it.id) }
-            })
+            }, insB = insB)
         }
         if (cartOpen) CartDrawer(dishes, settings, st, table, canCall, kiosk, insB, onClose = { cartOpen = false })
         st.toast?.let { Toast(it, Modifier.align(Alignment.TopCenter).padding(top = 100.u())) }
@@ -205,8 +214,8 @@ private fun Logo(settings: Settings, modifier: Modifier, onAdmin: () -> Unit) {
         else Image(painterResource(R.drawable.uno_logo), null, m)
         Spacer(Modifier.width((if (g.phone) 7 else 10).u()))
         Column(verticalArrangement = Arrangement.spacedBy(3.u())) {
-            Text(name, color = C.text, fontFamily = NameFont, fontWeight = FontWeight.SemiBold, fontSize = (if (g.phone) 22 else 24).fu(),
-                letterSpacing = (if (g.phone) .12 else .16).em, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = (if (g.phone) 23 else 25).fu())
+            Text(name, color = C.text, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = (if (g.phone) 23 else 25).fu(),   // a classic serif, like the emblem's letters
+                letterSpacing = .14.em, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = (if (g.phone) 23 else 25).fu())
             // phones: "AIRWAYS" with "RESTAURANTE" under it (the web's island layout); tablets: one line
             Text(if (g.phone) sub.uppercase().replace(" ", "\n") else sub.uppercase(), color = C.gold, fontFamily = Manr, fontWeight = FontWeight.Bold,
                 fontSize = (if (g.phone) 8.6 else 9.0).fu(), lineHeight = (if (g.phone) 11.2 else 12.0).fu(),

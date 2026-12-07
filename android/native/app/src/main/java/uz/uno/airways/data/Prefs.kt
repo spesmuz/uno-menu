@@ -24,6 +24,8 @@ object Prefs {
     }
 
     var name: String get() = s("name"); set(v) = put("name", v)
+    /* the guest AI chat's device id (rate limits per phone) */
+    var gdev: String get() = s("gdev"); set(v) = put("gdev", v)
     var phone: String get() = s("phone", "+998 "); set(v) = put("phone", v)
     var custSynced: Boolean get() = p.getBoolean("custSynced", false); set(v) = p.edit().putBoolean("custSynced", v).apply()
     var savedKey: String get() = s("savedKey"); set(v) = put("savedKey", v)

@@ -15,6 +15,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,9 +45,10 @@ import kotlinx.coroutines.launch
 import uz.uno.airways.data.*
 import kotlin.math.abs
 
-/** dish detail: big photo/video with arrows to the neighbouring dishes, facts, add button and reviews (renderDetail) */
+/** dish detail (as on the web): a square photo/video with arrows to the neighbouring dishes, and under it (beside it on a wide screen)
+ *  the facts, add button and reviews in a glass card that scrolls. The page follows the finger when swiping to the next dish. */
 @Composable
-fun DishDetail(dishes: List<Dish>, index: Int, settings: Settings, st: MenuState, sharedDevice: Boolean, onClose: () -> Unit, onStep: (Int) -> Unit) {
+fun DishDetail(dishes: List<Dish>, index: Int, settings: Settings, st: MenuState, sharedDevice: Boolean, onClose: () -> Unit, onStep: (Int) -> Unit, insB: Dp = 0.dp) {
     val g = LocalGeo.current
     val n = dishes.size
     if (n == 0) return
@@ -55,17 +63,38 @@ fun DishDetail(dishes: List<Dish>, index: Int, settings: Settings, st: MenuState
     LaunchedEffect(d.id) { player.stop(); player.clearMediaItems(); if (d.videoId.isNotBlank()) { delay(250); player.playUrl(Repo.media(d.videoId, video = true)) } }
     LaunchedEffect(sound) { player.volume = if (sound) 1f else 0f }
     val pad = when { g.phone -> 16; g.portrait -> 26; else -> 30 }
+    val scope = rememberCoroutineScope()
+    val wPx = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    val off = remember { Animatable(0f) }
+    var busy by remember { mutableStateOf(false) }
+    val step by rememberUpdatedState(onStep)
+    /* the page leaves to one side and the next dish comes in from the other */
+    fun slide(dir: Int) {
+        if (busy || n < 2) return
+        busy = true
+        scope.launch {
+            off.animateTo(-dir * wPx, tween(160))
+            player.stop(); player.clearMediaItems()
+            step(dir)
+            off.snapTo(dir * wPx * .6f)
+            off.animateTo(0f, spring(dampingRatio = .88f, stiffness = 420f))
+            busy = false
+        }
+    }
+    val classic = Th.p.id == "classic"
     val media: @Composable (Modifier) -> Unit = { m ->
-        Box((if (Repo.tabletMode) m else m.shadow(40.u(), RoundedCornerShape(30.u()), ambientColor = C.gold.copy(alpha = .12f))).clip(RoundedCornerShape(30.u()))
+        val shape = RoundedCornerShape(20.u())
+        Box((if (Repo.tabletMode) m else m.shadow(24.u(), shape)).clip(shape)
             .background(Brush.radialGradient(0f to Color(0xFF4A311A), .55f to Color(0xFF1B130D), .85f to Color(0xFF0B0908)))
-            .border(1.dp, C.gold.copy(alpha = .4f), RoundedCornerShape(30.u()))) {
+            .border(1.dp, if (classic) C.gold.copy(alpha = .4f) else Color.White.copy(alpha = .4f), shape)) {
             if (d.imgId.isNotBlank()) AsyncImage(Repo.media(d.imgId), d.name(LocalLang.current), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            val va by androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, androidx.compose.animation.core.tween(600), label = "va")
+            // fades in, but leaves at once: no ghost of the previous dish over the next one
+            val va by androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, if (shown) tween(600) else snap(), label = "va")
             if (d.videoId.isNotBlank()) VideoSurface(player, Modifier.fillMaxSize().graphicsLayer { alpha = va }) { shown = true }
             if (n > 1) {
                 val ab = if (g.phone) 38 else 48
-                Arrow(Ic.chevL, ab, Modifier.align(Alignment.CenterStart).padding(start = 16.u())) { onStep(-1) }
-                Arrow(Ic.chevR, ab, Modifier.align(Alignment.CenterEnd).padding(end = 16.u())) { onStep(1) }
+                Arrow(Ic.chevL, ab, Modifier.align(Alignment.CenterStart).padding(start = 16.u())) { slide(-1) }
+                Arrow(Ic.chevR, ab, Modifier.align(Alignment.CenterEnd).padding(end = 16.u())) { slide(1) }
             }
             if (d.videoId.isNotBlank() && !Repo.videoSilent(d.videoId) && shown) {
                 Row(Modifier.align(Alignment.BottomStart).padding(18.u()).height(40.u()).clip(RoundedCornerShape(20.u()))
@@ -77,39 +106,69 @@ fun DishDetail(dishes: List<Dish>, index: Int, settings: Settings, st: MenuState
             }
         }
     }
-    Box(Modifier.fillMaxSize().zIndex(450f).background(C.detailBg)
+    val infoCard: @Composable (Modifier) -> Unit = { m ->
+        val shape = RoundedCornerShape(20.u())
+        Column(m.shadow(20.u(), shape).clip(shape)
+            .background(Color(0x4D0C183A))
+            .background(Brush.linearGradient(0f to Color.White.copy(alpha = .16f), .4f to Color.White.copy(alpha = .04f), 1f to Color.White.copy(alpha = .09f)))
+            .border(1.dp, Color.White.copy(alpha = .35f), shape)
+            .verticalScroll(rememberScrollState())
+            .padding(start = 20.u(), end = 20.u(), top = 20.u(), bottom = 18.u()),
+            verticalArrangement = Arrangement.spacedBy(12.u())) {
+            if (Th.p.id == "boarding") {
+                Text("UNO AIRWAYS · BOARDING PASS · GATE F-30", color = Color.White.copy(alpha = .6f), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold, fontSize = 10.5f.fu(), letterSpacing = .12.em, maxLines = 1)
+                androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(2.dp)) {
+                    drawLine(Color.White.copy(alpha = .35f), androidx.compose.ui.geometry.Offset(0f, size.height / 2), androidx.compose.ui.geometry.Offset(size.width, size.height / 2),
+                        strokeWidth = 1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
+                }
+            }
+            Info(d, settings, st, sharedDevice)
+        }
+    }
+    Box(Modifier.fillMaxSize().zIndex(450f).background(Color.Black).background(C.detailBg)   // solid: nothing of the menu shows through
         .pointerInput(index) {
-            // swipe left / right anywhere to go to the next / previous dish
+            // sideways swipe: the page follows the finger; far enough (or a flick) goes to the next / previous dish
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
-                var dx = 0f; var dy = 0f
+                var dx = 0f; var dy = 0f; var lock = 0
+                val vt = androidx.compose.ui.input.pointer.util.VelocityTracker()
                 while (true) {
                     val ev = awaitPointerEvent()
                     val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                    vt.addPosition(c.uptimeMillis, c.position)
                     dx = c.position.x - down.position.x; dy = c.position.y - down.position.y
+                    if (lock == 0 && (abs(dx) > 12 * density || abs(dy) > 12 * density)) lock = if (abs(dx) > abs(dy) * 1.2f) 1 else -1
+                    if (lock == 1 && !busy && n > 1) { c.consume(); scope.launch { off.snapTo(dx) } }
                     if (!c.pressed) break
                 }
-                if (abs(dx) > 60 * density && abs(dx) > abs(dy) * 1.4f) onStep(if (dx < 0) 1 else -1)
+                if (lock == 1 && !busy && n > 1) {
+                    val v = vt.calculateVelocity().x
+                    if (abs(dx) > wPx * .22f || abs(v) > 1400f) slide(if (dx < 0) 1 else -1)
+                    else scope.launch { off.animateTo(0f, spring(dampingRatio = .85f, stiffness = 500f)) }
+                }
             }
         }
         .pointerInput(Unit) { detectTapGestures { } }
         .padding(horizontal = (if (g.phone || g.portrait) pad else 34).u(), vertical = pad.u())) {
-        if (!g.portrait) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(30.u())) {
-                media(Modifier.weight(1.45f).fillMaxHeight())
-                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 46.u(), bottom = 6.u()), verticalArrangement = Arrangement.spacedBy(14.u())) {
-                    Info(d, settings, st, sharedDevice)
-                }
-            }
-        } else {
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy((if (g.phone) 14 else 20).u())) {
-                media(Modifier.weight(1.2f).fillMaxWidth())
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 4.u()), verticalArrangement = Arrangement.spacedBy(14.u())) {
-                    Info(d, settings, st, sharedDevice)
+        // a fresh page per dish: scrolled to the top, no text blending into the next
+        key(d.id) {
+            val a = 1f - (abs(off.value) / wPx * .6f).coerceAtMost(.45f)
+            Box(Modifier.fillMaxSize().padding(bottom = insB).graphicsLayer { translationX = off.value; alpha = a }) {
+                if (!g.portrait) {
+                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.u())) {
+                        media(Modifier.fillMaxHeight().aspectRatio(1f))
+                        infoCard(Modifier.weight(1f).fillMaxHeight())
+                    }
+                } else {
+                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy((if (g.phone) 14 else 20).u())) {
+                        media(Modifier.fillMaxWidth().aspectRatio(1f))
+                        infoCard(Modifier.weight(1f).fillMaxWidth())
+                    }
                 }
             }
         }
-        Box(Modifier.align(Alignment.TopEnd).padding(top = (if (g.phone) 8 else if (g.portrait) 12 else 0).u(), end = (if (g.phone) 8 else if (g.portrait) 14 else 0).u())
+        Box(Modifier.align(Alignment.TopEnd).padding(top = (if (g.phone) 8 else if (g.portrait) 12 else 8).u(), end = (if (g.phone) 8 else if (g.portrait) 14 else 8).u())
             .size(48.u()).clip(CircleShape).background(C.chip).border(1.dp, C.line, CircleShape).clickable(onClick = closeNow), contentAlignment = Alignment.Center) {
             Icon(Ic.x, null, tint = C.text, modifier = Modifier.size(16.u()))
         }
