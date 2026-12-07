@@ -5853,34 +5853,72 @@ function unoCardify(img, outW){
   return o.toDataURL("image/jpeg",0.86);
 }
 /* which side of the ID card a photo shows: the back has the QR code on the left — lots of sharp black/white changes there */
-function unoCardSide(img){
+function unoCardScore(img){
   try{ var b=unoCardBox(img), W=160, H=Math.max(1,Math.round(W*b.h/b.w)), c=document.createElement("canvas"); c.width=W; c.height=H;
     var g=c.getContext("2d"); g.drawImage(img,b.x,b.y,b.w,b.h,0,0,W,H);
     var w=Math.round(W*0.42), d=g.getImageData(0,0,w,H).data, L=[], x, y, i;
     for(i=0;i<d.length;i+=4) L.push(d[i]*0.3+d[i+1]*0.59+d[i+2]*0.11);
     var srt=L.slice().sort(function(p,q){ return p-q; }), rng=Math.max(30,srt[(srt.length*0.95)|0]-srt[(srt.length*0.05)|0]), n=0, t=0;
     for(y=Math.round(H*0.12);y<Math.round(H*0.88);y++) for(x=1;x<w;x++){ n++; if(Math.abs(L[y*w+x]-L[y*w+x-1])>rng*0.3) t++; }   // contrast relative to the photo (dim photos too)
-    return n&&t/n>0.06?"back":"front";
-  }catch(_){ return ""; }
+    return n?t/n:-1;
+  }catch(_){ return -1; }
 }
-/* the anketa shows the passport photos cut to the card itself (the stored photos stay as they were sent) */
-WM.cardCache={}; WM.sideCache={};
-/* both photos show the same side (e.g. the back twice): tell the admin, so the anketa can be sent back */
-WM.sideNote=function(){ if(!WM.el) return; var box=WM.el.querySelector(".wm-pf-ph"); if(!box) return;
-  var s=[].map.call(box.querySelectorAll("img"),function(el){ return WM.sideCache[el.dataset.src||""]||""; });
-  var old=WM.el.querySelector(".wm-side-note"); if(old) old.remove();
-  if(s.length===2&&s[0]==="back"&&s[1]==="front"){ var as=box.querySelectorAll("a"); if(as.length===2) box.insertBefore(as[1],as[0]); }   // old tomoni birinchi
-  if(s.length===2&&s[0]&&s[0]===s[1]){ var n=document.createElement("div"); n.className="msg err wm-side-note";
-    n.textContent="⚠️ Ikkala surat ham pasportning "+(s[0]==="back"?"orqa":"old")+" tomoni ko'rinadi. "+(s[0]==="back"?"Old":"Orqa")+" tomoni yuborilmagan — anketani qaytarishingiz mumkin.";
-    box.parentNode.insertBefore(n,box.nextSibling); } };
-WM.cards=function(){ if(!WM.el) return;
-  WM.el.querySelectorAll(".wm-pf-ph img").forEach(function(el){
-    var src=el.getAttribute("src"); if(!src||el.dataset.card) return; el.dataset.card="1"; el.dataset.src=src;
-    if(WM.cardCache[src]){ el.src=WM.cardCache[src]; WM.sideNote(); return; }
-    var im=new Image(); if(/^https?:/.test(src)) im.crossOrigin="anonymous";
-    im.onload=function(){ try{ var u=unoCardCrop(im,1000); WM.cardCache[src]=u; WM.sideCache[src]=unoCardSide(im); if(el.isConnected) el.src=u; WM.sideNote(); }catch(_){} };
-    im.src=src;
-  });
+/* one photo may hold both sides of the card (one above the other, or side by side): find the empty band between them */
+function unoSplitAt(img,b,vert){
+  var W=vert?120:Math.round(120*b.w/b.h), H=vert?Math.round(120*b.h/b.w):120, c=document.createElement("canvas"); c.width=W; c.height=H;
+  var g=c.getContext("2d"); g.drawImage(img,b.x,b.y,b.w,b.h,0,0,W,H); var d=g.getImageData(0,0,W,H).data;
+  var N=vert?H:W, M=vert?W:H, sd=[], mu=[], i, j, j0=Math.round(M*0.15), j1=Math.round(M*0.85);
+  for(i=0;i<N;i++){ var s1=0, s2=0, c2=0; for(j=j0;j<j1;j++){ var k=(vert?(i*W+j):(j*W+i))*4, l=d[k]*0.3+d[k+1]*0.59+d[k+2]*0.11; s1+=l; s2+=l*l; c2++; } var m=s1/c2; mu.push(m); sd.push(Math.sqrt(Math.max(0,s2/c2-m*m))); }
+  var lo=Math.round(N*0.3), hi=Math.round(N*0.7), best=-1, bv=1e9, dk=-1, dv=1e9;
+  for(i=lo;i<=hi;i++){ if(sd[i]<bv){ bv=sd[i]; best=i; } if(mu[i]<dv){ dv=mu[i]; dk=i; } }
+  var med=function(a){ var t=a.slice().sort(function(p,q){ return p-q; }); return t[t.length>>1]||1; }, medv=med(sd), medm=med(mu);
+  if(dk>0&&dv<medm*0.45) return dk/N;          // a dark band between the two cards
+  return best>0&&bv<medv*0.35 ? best/N : 0;    // or a calm empty band
+}
+function unoSub(img,x,y,w,h,maxW){ var s=Math.min(1,(maxW||1400)/w), c=document.createElement("canvas"); c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s));
+  var q=c.getContext("2d"); q.imageSmoothingQuality="high"; q.drawImage(img,x,y,w,h,0,0,c.width,c.height); return c; }
+/* the card(s) in a photo, each cut out on its own, with the side it shows */
+function unoCardParts(img){
+  var b=unoCardBox(img), ar=b.w/b.h, cut=0, parts=[];
+  if(ar<1.05) cut=unoSplitAt(img,b,true); else if(ar>2.5) cut=unoSplitAt(img,b,false);
+  if(cut){
+    var halves=ar<1.05 ? [unoSub(img,b.x,b.y,b.w,b.h*cut),unoSub(img,b.x,b.y+b.h*cut,b.w,b.h*(1-cut))]
+                       : [unoSub(img,b.x,b.y,b.w*cut,b.h),unoSub(img,b.x+b.w*cut,b.y,b.w*(1-cut),b.h)];
+    halves.forEach(function(h){ var bb=unoCardBox(h); parts.push(unoSub(h,bb.x,bb.y,bb.w,bb.h)); });
+  } else parts.push(unoSub(img,b.x,b.y,b.w,b.h));
+  return parts.map(function(c,i){ return {c:c, score:unoCardScore(c), order:i}; });
+}
+/* all passport photos of an anketa → the cards, front first; the stored photos stay as they were sent */
+function unoPassportCards(srcs){
+  srcs=srcs.filter(function(s,i){ return s&&srcs.indexOf(s)===i; });
+  return Promise.all(srcs.map(function(src){ return new Promise(function(res){ var im=new Image(); if(/^https?:/.test(src)) im.crossOrigin="anonymous";
+    im.onload=function(){ try{ res(unoCardParts(im).map(function(p){ p.src=src; return p; })); }catch(_){ res([{src:src,side:"",img:im}]); } }; im.onerror=function(){ res([]); }; im.src=src; }); }))
+  .then(function(lists){ var all=[].concat.apply([],lists), n=0;
+    all.forEach(function(p,i){ p.k=i; });
+    /* front or back: the back's QR code gives far more sharp changes than the front's portrait — compare the photos with each other */
+    var sc=all.filter(function(p){ return p.score>=0; }).map(function(p){ return p.score; }).sort(function(p,q){ return p-q; });
+    var lo=sc[0], hi=sc[sc.length-1];
+    all.forEach(function(p){
+      if(p.score<0){ p.side=""; return; }
+      if(sc.length>=2&&hi>lo*1.5) p.side=(p.score-lo)>(hi-p.score)?"back":"front";
+      else p.side=p.score>0.12?"back":"front";
+    });
+    /* front first, back second (unknown keeps its place) */
+    all.sort(function(p,q){ var a=p.side==="front"?0:p.side==="back"?1:0.5, b2=q.side==="front"?0:q.side==="back"?1:0.5; return a-b2||p.k-q.k; });
+    return all; });
+}
+WM.partCache={};
+WM.cards=function(){ if(!WM.el) return; var box=WM.el.querySelector(".wm-pf-ph"); if(!box||box.dataset.done) return; box.dataset.done="1";
+  var srcs=[].map.call(box.querySelectorAll("img"),function(el){ return el.getAttribute("src"); }), key=srcs.join("|");
+  var show=function(parts){ if(!box.isConnected||!parts.length) return;
+    box.innerHTML=parts.map(function(p){ var u=p.url||p.src; return '<a href="'+p.src+'" target="_blank" rel="noopener"><img src="'+u+'" alt="Pasport '+(p.side==="back"?"orqa":"old")+' tomoni"></a>'; }).join("");
+    var old=WM.el.querySelector(".wm-side-note"); if(old) old.remove();
+    var sides=parts.map(function(p){ return p.side; }), txt="";
+    if(parts.length===1) txt="⚠️ Pasportning faqat bitta tomoni ko'rinadi ("+(sides[0]==="back"?"orqa":"old")+"). Ikkinchi tomoni yuborilmagan — anketani qaytarishingiz mumkin.";
+    else if(parts.length===2&&sides[0]&&sides[0]===sides[1]) txt="⚠️ Ikkala surat ham pasportning "+(sides[0]==="back"?"orqa":"old")+" tomoni ko'rinadi. "+(sides[0]==="back"?"Old":"Orqa")+" tomoni yuborilmagan — anketani qaytarishingiz mumkin.";
+    if(txt){ var n=document.createElement("div"); n.className="msg err wm-side-note"; n.textContent=txt; box.parentNode.insertBefore(n,box.nextSibling); } };
+  if(WM.partCache[key]) return show(WM.partCache[key]);
+  unoPassportCards(srcs).then(function(parts){ parts.forEach(function(p){ if(p.c){ try{ p.url=p.c.toDataURL("image/jpeg",0.9); }catch(_){} p.c=null; } }); WM.partCache[key]=parts; show(parts); });
 };
 (function(){ var r0=WM.render; WM.render=function(){ r0.apply(this,arguments); try{ WM.cards(); }catch(_){} }; })();
 /* imzoni ruchka siyohiga o'xshatadi: shakli o'zgarmaydi, faqat chizilishi: silliq qirralar, to'q ko'k siyoh, ozgina siyoh notekisligi, shaffof fon */
@@ -5937,8 +5975,10 @@ WM.pdf=async function(){
   for(var i=0;i<imgs.length;i++) sizes.push(await WM.imgSize(imgs[i]));
   if(imgs.length){
     /* ikkala tomon bir xil o'lchamda: har biri kesib olinadi (faqat kartaning o'zi) va 85,6×54 nisbatdagi bir xil qutiga joylanadi */
-    var cards=[], sides=[]; for(var ci=0;ci<imgs.length;ci++){ cards.push(await new Promise(function(res){ var im=new Image(); if(/^https?:/.test(imgs[ci])) im.crossOrigin="anonymous"; im.onload=function(){ try{ sides[ci]=unoCardSide(im); res(unoCardify(im,1280)); }catch(_){ res(imgs[ci]); } }; im.onerror=function(){ res(imgs[ci]); }; im.src=imgs[ci]; })); }
-    if(cards.length===2&&sides[0]==="back"&&sides[1]==="front") cards.reverse();   // old tomoni chapda, orqa tomoni o'ngda
+    /* har bir surat kartaga qirqiladi; bitta suratda ikkala tomon bo'lsa, ajratiladi; old tomoni chapda, orqa tomoni o'ngda */
+    var parts=await unoPassportCards(imgs), cards=parts.map(function(p){ try{ return p.c?unoCardify(p.c,1280):p.src; }catch(_){ return p.src; } });
+    if(!cards.length) cards=imgs.slice();
+    imgs=cards;
     var gap=6, R=85.6/54, bw=imgs.length>1?(col-gap)/2:col*0.6, bh=bw/R;
     var room=H-foot-sigBlock-termsH(9.2)-y-12; if(bh>room&&room>30){ bh=room; bw=bh*R; }
     var x=M+(col-bw*imgs.length-gap*(imgs.length-1))/2;
@@ -7290,7 +7330,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v214";
+var APP_V="uno-v215";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
