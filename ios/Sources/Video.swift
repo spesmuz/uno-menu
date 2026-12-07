@@ -156,11 +156,14 @@ struct RemoteImage: View {
     var fill = true
     @State private var img: UIImage?
     var body: some View {
-        ZStack {
-            if let i = img ?? url.flatMap({ ImageStore.shared.cached($0) }) {
-                Image(uiImage: i).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
-            } else { Color.clear }
-        }
+        /* takes exactly the space it is given: a filled photo is cut to it instead of widening the layout */
+        Color.clear
+            .overlay(Group {
+                if let i = img ?? url.flatMap({ ImageStore.shared.cached($0) }) {
+                    Image(uiImage: i).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
+                }
+            })
+            .clipped()
         .task(id: url) {
             guard let u = url else { img = nil; return }
             if let c = ImageStore.shared.cached(u) { img = c; return }

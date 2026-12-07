@@ -13,6 +13,10 @@ struct DishDetail: View {
     @ObservedObject private var lang = LangStore.shared
     @StateObject private var lp = LoopPlayer()
     @State private var sound = false
+    @State private var dragX: CGFloat = 0      // the page follows the finger when swiping to the next dish
+    @State private var lock = 0                // 0 undecided, 1 sideways swipe, -1 vertical scroll
+    @State private var busy = false
+    private var W: CGFloat { UIScreen.main.bounds.width }
 
     var body: some View {
         let n = dishes.count
@@ -20,7 +24,7 @@ struct DishDetail: View {
         let p = th.p
         let pad = g.x(g.phone ? 16 : (g.portrait ? 26 : 30))
         ZStack(alignment: .topTrailing) {
-            p.detailBg.ignoresSafeArea()
+            ZStack { Color.black; p.detailBg }.ignoresSafeArea()     // solid: nothing of the menu shows through
             Group {
                 if !g.portrait {
                     HStack(spacing: g.x(30)) {
@@ -31,13 +35,17 @@ struct DishDetail: View {
                 } else {
                     GeometryReader { gp in
                         VStack(spacing: g.x(g.phone ? 14 : 20)) {
-                            media(d).frame(height: (gp.size.height - g.x(20)) * 1.2 / 2.2)
+                            media(d).frame(maxWidth: .infinity).frame(height: (gp.size.height - g.x(20)) * 1.2 / 2.2)
                             ScrollView { DetailInfo(d: d, settings: settings, shared: sharedDevice).padding(.horizontal, g.x(4)).padding(.bottom, g.x(20)) }
                         }
                     }
                 }
             }
             .padding(.horizontal, g.phone || g.portrait ? pad : g.x(34)).padding(.vertical, pad)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .id(d.id)                                  // a fresh page per dish: scrolled to the top, no text blending into the next
+            .offset(x: dragX)
+            .opacity(1 - Double(min(0.45, abs(dragX) / max(W, 1) * 0.6)))
             Button(action: close) {
                 Image(systemName: "xmark").font(.system(size: g.x(15), weight: .bold)).foregroundColor(p.text)
                     .frame(width: g.x(48), height: g.x(48)).background(Circle().fill(p.chip)).overlay(Circle().strokeBorder(p.line, lineWidth: 1))
@@ -46,10 +54,20 @@ struct DishDetail: View {
             .padding(.top, g.x(g.phone ? 8 : (g.portrait ? 12 : 0)) + pad).padding(.trailing, g.x(g.phone ? 8 : (g.portrait ? 14 : 0)) + pad)
         }
         /* swipe left / right anywhere to go to the next / previous dish */
-        .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { v in
-            let dx = v.translation.width, dy = v.translation.height
-            if abs(dx) > 60 && abs(dx) > abs(dy) * 1.4 { onStep(dx < 0 ? 1 : -1) }
-        })
+        .simultaneousGesture(DragGesture(minimumDistance: 12)
+            .onChanged { v in
+                if busy || dishes.count < 2 { return }
+                if lock == 0 { lock = abs(v.translation.width) > abs(v.translation.height) * 1.2 ? 1 : -1 }
+                if lock == 1 { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { dragX = v.translation.width } }
+            }
+            .onEnded { v in
+                let wasSide = lock == 1
+                lock = 0
+                guard wasSide, !busy else { return }
+                let dx = v.translation.width, pdx = v.predictedEndTranslation.width
+                if abs(dx) > W * 0.22 || abs(pdx) > W * 0.5 { slide(dx < 0 ? 1 : -1) }
+                else { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { dragX = 0 } }
+            })
         .task(id: d.id) {
             lp.stop(); sound = false
             guard !d.videoId.isEmpty, let u = Repo.shared.media(d.videoId, video: true) else { return }
@@ -63,6 +81,21 @@ struct DishDetail: View {
 
     private func close() { lp.stop(); onClose() }
 
+    /* the page leaves to one side and the next dish comes in from the other */
+    private func slide(_ dir: Int) {
+        guard !busy, dishes.count > 1 else { return }
+        busy = true
+        withAnimation(.easeIn(duration: 0.16)) { dragX = -CGFloat(dir) * W }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.17) {
+            var t = Transaction(); t.disablesAnimations = true
+            withTransaction(t) { lp.stop(); sound = false; onStep(dir); dragX = CGFloat(dir) * W * 0.6 }
+            DispatchQueue.main.async {
+                withAnimation(.spring(response: 0.34, dampingFraction: 0.88)) { dragX = 0 }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { busy = false }
+            }
+        }
+    }
+
     private func media(_ d: Dish) -> some View {
         let p = th.p
         let shown = lp.url != nil && lp.shownFor == lp.url
@@ -70,10 +103,10 @@ struct DishDetail: View {
             RadialGradient(stops: [.init(color: Color(argb: 0xFF4A311A), location: 0), .init(color: Color(argb: 0xFF1B130D), location: 0.55), .init(color: Color(argb: 0xFF0B0908), location: 0.85)],
                            center: .center, startRadius: 0, endRadius: g.x(420))
             if !d.imgId.isEmpty { RemoteImage(url: Repo.shared.media(d.imgId)) }
-            if !d.videoId.isEmpty { VideoSurface(lp: lp).opacity(shown ? 1 : 0).animation(.easeIn(duration: 0.6), value: shown) }
+            if !d.videoId.isEmpty { VideoSurface(lp: lp).opacity(shown ? 1 : 0).animation(shown ? .easeIn(duration: 0.6) : nil, value: shown) }
         }
-        .overlay(alignment: .leading) { if dishes.count > 1 { ArrowBtn(left: true, size: g.phone ? 38 : 48) { onStep(-1) }.padding(.leading, g.x(16)) } }
-        .overlay(alignment: .trailing) { if dishes.count > 1 { ArrowBtn(left: false, size: g.phone ? 38 : 48) { onStep(1) }.padding(.trailing, g.x(16)) } }
+        .overlay(alignment: .leading) { if dishes.count > 1 { ArrowBtn(left: true, size: g.phone ? 38 : 48) { slide(-1) }.padding(.leading, g.x(16)) } }
+        .overlay(alignment: .trailing) { if dishes.count > 1 { ArrowBtn(left: false, size: g.phone ? 38 : 48) { slide(1) }.padding(.trailing, g.x(16)) } }
         .overlay(alignment: .bottomLeading) {
             if !d.videoId.isEmpty && !Repo.shared.videoSilent(d.videoId) && shown {
                 Button { sound.toggle() } label: {
