@@ -123,8 +123,23 @@ private fun aiParse(t: String): Pair<String, List<String>> {
     return s.trim() to ids
 }
 
-private val Ink = Color(0xFF1A1306)
-private val GoldLt = Color(0xFFFFD67A)
+/** chat colours: classic navy+gold, or the New Year look (pine green, red accents, gold chips, snow) — same as iPhone */
+private object K {
+    val xmas get() = Th.p.id == "yangiyil"
+    val bgTop get() = if (xmas) Color(0xFF04110C) else Color(0xFF101A3A)
+    val bgBot get() = if (xmas) Color(0xFF0D3020) else Color(0xFF070B1C)
+    val accent get() = if (xmas) listOf(Color(0xFFFF6B74), Color(0xFFC8202F)) else listOf(Color(0xFFFFE08A), Color(0xFFFFC94D))
+    val onAccent get() = if (xmas) Color(0xFFFFF8EC) else Color(0xFF1A1306)
+    val ava get() = if (xmas) listOf(Color(0xFFFF9AA0), Color(0xFFE8414C), Color(0xFF8E1019)) else listOf(Color(0xFFFFF1C2), Color(0xFFFFC94D), Color(0xFFD99A22))
+    val sub get() = if (xmas) Color(0xFFD8C9A8) else Color(0xFFA9B8D6)
+    val bubble get() = if (xmas) Color(0x8C0B2A1C) else Color.White.copy(alpha = .08f)
+    val bubbleLine get() = if (xmas) Color(0x4DF6E9D0) else Color.White.copy(alpha = .12f)
+    val chip get() = if (xmas) Color(0x8C0B2A1C) else Color(0x14FFC94D)
+    val chipLine get() = if (xmas) Color(0x80F3C55B) else Color(0x59FFC94D)
+    val gold get() = if (xmas) Color(0xFFF3C55B) else Color(0xFFFFD67A)
+    val row get() = if (xmas) Color(0x99041A10) else Color(0x73030714)
+    val rowLine get() = if (xmas) Color(0x66F3C55B) else Color(0x59FFD678)
+}
 
 @Composable
 fun AiChatScreen(onClose: () -> Unit) {
@@ -138,17 +153,22 @@ fun AiChatScreen(onClose: () -> Unit) {
     val count = AiChat.msgs.size + if (AiChat.busy) 1 else 0
     LaunchedEffect(count) { if (count > 0) state.animateScrollToItem(count - 1) }
     fun send(t: String) { input = ""; scope.launch { AiChat.send(t, l) } }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101A3A), Color(0xFF070B1C))))
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(K.bgTop, K.bgBot)))
         .clickable(MutableInteractionSource(), null) { focus.clearFocus() }) {
+        if (K.xmas) {
+            Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x30E8414C), Color.Transparent), center = androidx.compose.ui.geometry.Offset(120f, 160f), radius = 1000f)))
+            Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x26F3C55B), Color.Transparent), center = androidx.compose.ui.geometry.Offset(980f, 560f), radius = 900f)))
+            PageSnow()
+        }
         Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(42.dp).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFFF1C2), Color(0xFFFFC94D), Color(0xFFD99A22)))), contentAlignment = Alignment.Center) {
-                    Text("✦", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Box(Modifier.size(42.dp).clip(CircleShape).background(Brush.radialGradient(K.ava)), contentAlignment = Alignment.Center) {
+                    Text("✦", color = K.onAccent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("UNO AI", color = Color.White, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                    Text(aiT(l, "sub"), color = Color(0xFFA9B8D6), fontFamily = Manr, fontSize = 12.5.sp)
+                    Text(aiT(l, "sub"), color = K.sub, fontFamily = Manr, fontSize = 12.5.sp)
                 }
                 if (AiChat.msgs.any { it.user }) { RoundBtn("↺") { AiChat.reset(l) }; Spacer(Modifier.width(8.dp)) }
                 RoundBtn("✕") { focus.clearFocus(); onClose() }
@@ -161,9 +181,9 @@ fun AiChatScreen(onClose: () -> Unit) {
             if (AiChat.msgs.count { it.user } < 2 && !AiChat.busy) {
                 LazyRow(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(aiT(l, "chips").split("|")) { c ->
-                        Box(Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x14FFC94D)).border(1.dp, Color(0x59FFC94D), RoundedCornerShape(18.dp))
+                        Box(Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(K.chip).border(1.dp, K.chipLine, RoundedCornerShape(18.dp))
                             .clickable { send(c) }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-                            Text(c, color = GoldLt, fontFamily = Manr, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                            Text(c, color = K.gold, fontFamily = Manr, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
                         }
                     }
                 }
@@ -173,14 +193,14 @@ fun AiChatScreen(onClose: () -> Unit) {
                     .border(1.dp, Color.White.copy(alpha = .16f), RoundedCornerShape(23.dp)).padding(horizontal = 16.dp, vertical = 12.dp)) {
                     if (input.isEmpty()) Text(aiT(l, "ph"), color = Color.White.copy(alpha = .45f), fontFamily = Manr, fontSize = 16.sp)
                     BasicTextField(input, { input = it.take(500) }, Modifier.fillMaxWidth(), textStyle = TextStyle(color = Color.White, fontFamily = Manr, fontSize = 16.sp),
-                        cursorBrush = SolidColor(C.gold), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        cursorBrush = SolidColor(K.gold), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         keyboardActions = KeyboardActions(onSend = { if (input.isNotBlank() && !AiChat.busy) send(input) }))
                 }
                 Spacer(Modifier.width(10.dp))
                 val can = input.isNotBlank() && !AiChat.busy
-                Box(Modifier.size(46.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(Color(0xFFFFE08A), Color(0xFFFFC94D))))
+                Box(Modifier.size(46.dp).clip(CircleShape).background(Brush.verticalGradient(K.accent))
                     .clickable(enabled = can) { send(input) }, contentAlignment = Alignment.Center) {
-                    Text("↑", color = Ink.copy(alpha = if (can) 1f else .45f), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("↑", color = K.onAccent.copy(alpha = if (can) 1f else .45f), fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -198,15 +218,15 @@ private fun Bubble(m: AiMsg, all: List<uz.uno.airways.data.Dish>, l: String) {
     if (m.user) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Spacer(Modifier.width(50.dp))
-            Text(m.text, color = Ink, fontFamily = Manr, fontSize = 15.sp, lineHeight = 21.sp,
-                modifier = Modifier.clip(RoundedCornerShape(18.dp, 18.dp, 6.dp, 18.dp)).background(Brush.verticalGradient(listOf(Color(0xFFFFE08A), Color(0xFFFFC94D)))).padding(horizontal = 13.dp, vertical = 10.dp))
+            Text(m.text, color = K.onAccent, fontFamily = Manr, fontSize = 15.sp, lineHeight = 21.sp,
+                modifier = Modifier.clip(RoundedCornerShape(18.dp, 18.dp, 6.dp, 18.dp)).background(Brush.verticalGradient(K.accent)).padding(horizontal = 13.dp, vertical = 10.dp))
         }
     } else {
         val (txt, ids) = aiParse(m.text)
         val shape = RoundedCornerShape(18.dp, 18.dp, 18.dp, 6.dp)
         Row(Modifier.fillMaxWidth()) {
-            Column(Modifier.weight(1f, fill = false).clip(shape).background(Color.White.copy(alpha = .08f))
-                .border(1.dp, if (m.err) Color(0x73FF7878) else Color.White.copy(alpha = .12f), shape).padding(horizontal = 13.dp, vertical = 10.dp),
+            Column(Modifier.weight(1f, fill = false).clip(shape).background(K.bubble)
+                .border(1.dp, if (m.err) Color(0x73FF7878) else K.bubbleLine, shape).padding(horizontal = 13.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (txt.isNotEmpty()) Text(txt, color = if (m.err) Color(0xFFFFC2C2) else Color.White, fontFamily = Manr, fontSize = 15.sp, lineHeight = 21.sp)
                 ids.forEach { id -> all.find { it.id == id }?.let { DishRow(it, l) } }
@@ -219,7 +239,7 @@ private fun Bubble(m: AiMsg, all: List<uz.uno.airways.data.Dish>, l: String) {
 /** a dish the AI suggests: tap → the chat closes and the dish opens in the menu */
 @Composable
 private fun DishRow(d: uz.uno.airways.data.Dish, l: String) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x73030714)).border(1.dp, Color(0x59FFD678), RoundedCornerShape(14.dp))
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(K.row).border(1.dp, K.rowLine, RoundedCornerShape(14.dp))
         .clickable { Sfx.play("dish"); AppNav.aiOpen = false; AppNav.tab = 0; AppNav.goDish = d.id }.padding(7.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(54.dp).clip(RoundedCornerShape(11.dp)).background(Color.White.copy(alpha = .08f))) {
             if (d.imgId.isNotBlank()) AsyncImage(Repo.media(d.imgId), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -227,9 +247,9 @@ private fun DishRow(d: uz.uno.airways.data.Dish, l: String) {
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(d.name(l), color = Color.White, fontFamily = Manr, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(fmtL(d.price, l), color = GoldLt, fontFamily = Manr, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+            Text(fmtL(d.price, l), color = K.gold, fontFamily = Manr, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
         }
-        Text(aiT(l, "see") + " ›", color = Color(0xFFA9B8D6), fontFamily = Manr, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
+        Text(aiT(l, "see") + " ›", color = K.sub, fontFamily = Manr, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
     }
 }
 
@@ -237,7 +257,7 @@ private fun DishRow(d: uz.uno.airways.data.Dish, l: String) {
 private fun Typing() {
     val inf = rememberInfiniteTransition(label = "typing")
     val t by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "t")
-    Row(Modifier.clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = .08f)).padding(horizontal = 14.dp, vertical = 13.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    Row(Modifier.clip(RoundedCornerShape(18.dp)).background(K.bubble).padding(horizontal = 14.dp, vertical = 13.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         repeat(3) { i ->
             val lift = maxOf(0f, kotlin.math.sin((t * 2 * Math.PI - i * .6).toFloat()))
             Box(Modifier.offset(y = (-4 * lift).dp).size(7.dp).clip(CircleShape).background(Color.White.copy(alpha = .75f)))
