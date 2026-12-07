@@ -143,7 +143,7 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
         if (n > 0 && !(searchOpen && query.isNotBlank())) {
             val inCat = dishes.filter { it.cat == center?.cat }
             val idx = inCat.indexOfFirst { it.id == center?.id }
-            if (inCat.size > 1) Dots(inCat.size, idx, Modifier.align(Alignment.BottomCenter).padding(bottom = (if (g.kind == Geo.Kind.PHONE_L) 4 else if (g.phone) 10 else 18).u() + insB)) { k ->
+            if (inCat.size > 1) Dots(inCat.size, idx, Modifier.align(Alignment.BottomCenter).padding(bottom = (if (g.kind == Geo.Kind.PHONE_L) 4 else if (g.phone) 10 else 18).u() + insB).offset(y = if (g.kind == Geo.Kind.PHONE_L) 13.u() else 0.u())) { k ->
                 val gi = dishes.indexOf(inCat[k]); val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + gi)
             }
         }

@@ -162,6 +162,7 @@ private struct MenuStage: View {
                         if let gi = list.firstIndex(where: { $0.id == inCat[k].id }) { let cur = Int(pos.rounded()); goTo(cur - mod(cur, n) + gi) }
                     }
                     .padding(.bottom, g.x(g.kind == .phoneL ? 4 : (g.phone ? 10 : 18)) + bottomInset)
+                    .offset(y: g.kind == .phoneL ? g.x(13) : 0)          // on its side: below the card's gold base line, not on it
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 }
             }
