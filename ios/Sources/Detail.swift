@@ -25,22 +25,29 @@ struct DishDetail: View {
         let pad = g.x(g.phone ? 16 : (g.portrait ? 26 : 30))
         ZStack(alignment: .topTrailing) {
             ZStack { Color.black; p.detailBg }.ignoresSafeArea()     // solid: nothing of the menu shows through
+            /* the dish as one card, like the menu's: a square photo / video on top (beside it on a wide screen), the details under it */
+            let cp = g.x(g.phone ? 11 : 14)
+            let cardShape = RoundedRectangle(cornerRadius: g.x(g.phone ? 24 : 28), style: .continuous)
             Group {
                 if !g.portrait {
-                    HStack(spacing: g.x(30)) {
-                        media(d).frame(maxWidth: .infinity, maxHeight: .infinity).layoutPriority(1.45)
-                        ScrollView { DetailInfo(d: d, settings: settings, shared: sharedDevice).padding(.top, g.x(46)).padding(.bottom, g.x(6)) }
+                    HStack(alignment: .top, spacing: g.x(22)) {
+                        media(d).aspectRatio(1, contentMode: .fit).frame(maxHeight: .infinity, alignment: .top)
+                        ScrollView(showsIndicators: false) { DetailInfo(d: d, settings: settings, shared: sharedDevice).padding(.top, g.x(40)).padding(.bottom, g.x(6)).padding(.trailing, g.x(6)) }
                             .frame(maxWidth: .infinity)
                     }
+                    .padding(cp)
                 } else {
-                    GeometryReader { gp in
-                        VStack(spacing: g.x(g.phone ? 14 : 20)) {
-                            media(d).frame(maxWidth: .infinity).frame(height: (gp.size.height - g.x(20)) * 1.2 / 2.2)
-                            ScrollView { DetailInfo(d: d, settings: settings, shared: sharedDevice).padding(.horizontal, g.x(4)).padding(.bottom, g.x(20)) }
-                        }
+                    VStack(spacing: g.x(g.phone ? 14 : 20)) {
+                        media(d).aspectRatio(1, contentMode: .fit).frame(maxWidth: .infinity)
+                        ScrollView(showsIndicators: false) { DetailInfo(d: d, settings: settings, shared: sharedDevice).padding(.horizontal, g.x(6)).padding(.bottom, g.x(16)) }
                     }
+                    .padding(cp)
                 }
             }
+            .background(cardShape.fill(LinearGradient(colors: [p.cardTop, p.cardBot], startPoint: .top, endPoint: .bottom)))
+            .overlay(cardShape.strokeBorder(p.cardLineOn, lineWidth: p.id == "yangiyil" ? 3 : 1.5))
+            .clipShape(cardShape)
+            .shadow(color: Repo.shared.tabletMode ? .clear : p.glow.opacity(0.18), radius: g.x(18))
             .padding(.horizontal, g.phone || g.portrait ? pad : g.x(34)).padding(.vertical, pad)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .id(d.id)                                  // a fresh page per dish: scrolled to the top, no text blending into the next
@@ -51,7 +58,7 @@ struct DishDetail: View {
                     .frame(width: g.x(48), height: g.x(48)).background(Circle().fill(p.chip)).overlay(Circle().strokeBorder(p.line, lineWidth: 1))
             }
             .buttonStyle(PressDim())
-            .padding(.top, g.x(g.phone ? 8 : (g.portrait ? 12 : 0)) + pad).padding(.trailing, g.x(g.phone ? 8 : (g.portrait ? 14 : 0)) + pad)
+            .padding(.top, g.x(g.phone ? 19 : (g.portrait ? 26 : 14)) + pad).padding(.trailing, g.x(g.phone ? 19 : (g.portrait ? 28 : 14)) + pad)
         }
         /* swipe left / right anywhere to go to the next / previous dish */
         .simultaneousGesture(DragGesture(minimumDistance: 12)
@@ -122,9 +129,7 @@ struct DishDetail: View {
                 .buttonStyle(PressDim()).padding(g.x(18))
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: g.x(30), style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: g.x(30), style: .continuous).strokeBorder(p.gold.opacity(0.4), lineWidth: 1))
-        .shadow(color: Repo.shared.tabletMode ? .clear : p.gold.opacity(0.12), radius: g.x(20))
+        .clipShape(RoundedRectangle(cornerRadius: g.x(g.phone ? 17 : 20), style: .continuous))
     }
 }
 
