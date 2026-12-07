@@ -8,6 +8,7 @@ struct DishDetail: View {
     let sharedDevice: Bool
     let onClose: () -> Void
     let onStep: (Int) -> Void
+    var bottomInset: CGFloat = 0           // room for the floating tab bar, which stays visible
     @Environment(\.geo) private var g
     @ObservedObject private var th = Th.shared
     @ObservedObject private var lang = LangStore.shared
@@ -25,29 +26,21 @@ struct DishDetail: View {
         let pad = g.x(g.phone ? 16 : (g.portrait ? 26 : 30))
         ZStack(alignment: .topTrailing) {
             ZStack { Color.black; p.detailBg }.ignoresSafeArea()     // solid: nothing of the menu shows through
-            /* the dish as one card, like the menu's: a square photo / video on top (beside it on a wide screen), the details under it */
-            let cp = g.x(g.phone ? 11 : 14)
-            let cardShape = RoundedRectangle(cornerRadius: g.x(g.phone ? 24 : 28), style: .continuous)
+            /* as on the web: a square photo / video, and under it (beside it on a wide screen) the details in a glass card that scrolls */
             Group {
                 if !g.portrait {
-                    HStack(alignment: .top, spacing: g.x(22)) {
+                    HStack(alignment: .top, spacing: g.x(18)) {
                         media(d).aspectRatio(1, contentMode: .fit).frame(maxHeight: .infinity, alignment: .top)
-                        ScrollView(showsIndicators: false) { DetailInfo(d: d, settings: settings, shared: sharedDevice).padding(.top, g.x(40)).padding(.bottom, g.x(6)).padding(.trailing, g.x(6)) }
-                            .frame(maxWidth: .infinity)
+                        infoCard(d).frame(maxWidth: .infinity)
                     }
-                    .padding(cp)
                 } else {
                     VStack(spacing: g.x(g.phone ? 14 : 20)) {
                         media(d).aspectRatio(1, contentMode: .fit).frame(maxWidth: .infinity)
-                        ScrollView(showsIndicators: false) { DetailInfo(d: d, settings: settings, shared: sharedDevice).padding(.horizontal, g.x(6)).padding(.bottom, g.x(16)) }
+                        infoCard(d)
                     }
-                    .padding(cp)
                 }
             }
-            .background(cardShape.fill(LinearGradient(colors: [p.cardTop, p.cardBot], startPoint: .top, endPoint: .bottom)))
-            .overlay(cardShape.strokeBorder(p.cardLineOn, lineWidth: p.id == "yangiyil" ? 3 : 1.5))
-            .clipShape(cardShape)
-            .shadow(color: Repo.shared.tabletMode ? .clear : p.glow.opacity(0.18), radius: g.x(18))
+            .padding(.bottom, bottomInset)
             .padding(.horizontal, g.phone || g.portrait ? pad : g.x(34)).padding(.vertical, pad)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .id(d.id)                                  // a fresh page per dish: scrolled to the top, no text blending into the next
@@ -58,7 +51,7 @@ struct DishDetail: View {
                     .frame(width: g.x(48), height: g.x(48)).background(Circle().fill(p.chip)).overlay(Circle().strokeBorder(p.line, lineWidth: 1))
             }
             .buttonStyle(PressDim())
-            .padding(.top, g.x(g.phone ? 19 : (g.portrait ? 26 : 14)) + pad).padding(.trailing, g.x(g.phone ? 19 : (g.portrait ? 28 : 14)) + pad)
+            .padding(.top, g.x(g.phone ? 8 : (g.portrait ? 12 : 8)) + pad).padding(.trailing, g.x(g.phone ? 8 : (g.portrait ? 14 : 8)) + pad)
         }
         /* swipe left / right anywhere to go to the next / previous dish */
         .simultaneousGesture(DragGesture(minimumDistance: 12)
@@ -87,6 +80,33 @@ struct DishDetail: View {
     }
 
     private func close() { lp.stop(); onClose() }
+
+    private func infoCard(_ d: Dish) -> some View {
+        let p = th.p
+        let shape = RoundedRectangle(cornerRadius: g.x(20), style: .continuous)
+        return ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: g.x(12)) {
+                if p.id == "boarding" {
+                    Text("UNO AIRWAYS · BOARDING PASS · GATE F-30").font(.mono(g.x(10.5), .bold)).tracking(g.x(1.2))
+                        .foregroundColor(.white.opacity(0.6)).lineLimit(1)
+                        .padding(.bottom, g.x(10))
+                        .overlay(alignment: .bottom) {
+                            Line().stroke(Color.white.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])).frame(height: 1.5)
+                        }
+                }
+                DetailInfo(d: d, settings: settings, shared: sharedDevice)
+            }
+            .padding(.horizontal, g.x(20)).padding(.top, g.x(20)).padding(.bottom, g.x(18))
+        }
+        .background(
+            shape.fill(Color(argb: 0x4D0C183A))
+                .overlay(shape.fill(LinearGradient(stops: [.init(color: .white.opacity(0.16), location: 0), .init(color: .white.opacity(0.04), location: 0.4), .init(color: .white.opacity(0.09), location: 1)],
+                                                   startPoint: .topLeading, endPoint: .bottomTrailing)))
+        )
+        .overlay(shape.strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
+        .clipShape(shape)
+        .shadow(color: .black.opacity(0.4), radius: g.x(20), y: g.x(12))
+    }
 
     /* the page leaves to one side and the next dish comes in from the other */
     private func slide(_ dir: Int) {
@@ -129,7 +149,9 @@ struct DishDetail: View {
                 .buttonStyle(PressDim()).padding(g.x(18))
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: g.x(g.phone ? 17 : 20), style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: g.x(20), style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: g.x(20), style: .continuous).strokeBorder(p.id == "classic" ? p.gold.opacity(0.4) : Color.white.opacity(0.4), lineWidth: 1))
+        .shadow(color: .black.opacity(Repo.shared.tabletMode ? 0 : 0.5), radius: g.x(24), y: g.x(16))
     }
 }
 
@@ -410,4 +432,8 @@ extension View {
         if #available(iOS 16.0, *) { self.scrollContentBackground(.hidden) }
         else { self.onAppear { UITextView.appearance().backgroundColor = .clear } }
     }
+}
+
+private struct Line: Shape {
+    func path(in r: CGRect) -> Path { var p = Path(); p.move(to: CGPoint(x: 0, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)); return p }
 }

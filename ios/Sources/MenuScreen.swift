@@ -179,7 +179,7 @@ private struct MenuStage: View {
                            onStep: { dir in
                                Sfx.play("select"); let ni = di + dir; detail = ni; goTo(ni, animate: false)
                                if n > 0 { st.opened(list[mod(ni, n)].id) }
-                           })
+                           }, bottomInset: bottomInset)
                     .transition(.opacity).zIndex(450)
             }
             if cartOpen {

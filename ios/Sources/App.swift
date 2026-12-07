@@ -102,7 +102,7 @@ struct RootView: View {
                         }
                     }
                     .environment(\.locale, L.locale)
-                    if !nav.detailOpen {
+                    Group {
                         TabBar(land: land, dot: news.unseen && nav.tab != 3)
                             .padding(.bottom, barPad)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
