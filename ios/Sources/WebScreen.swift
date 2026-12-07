@@ -63,6 +63,7 @@ private final class WeakHandler: NSObject, WKScriptMessageHandler {
 
 final class StaffModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     @Published var loading = true
+    @Published var cover = true          // the logo over the page until it has drawn itself (no black screen, no half-built page)
     @Published var failed = false
     let page: String
     var onClose: () -> Void = {}
@@ -169,6 +170,7 @@ final class StaffModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         loading = false; failed = false; watchdog?.cancel()
+        if cover { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in withAnimation(.easeOut(duration: 0.25)) { self?.cover = false } } }
         if let u = webView.url { sync(u) }
     }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { fail(error) }
@@ -176,7 +178,7 @@ final class StaffModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
     private func fail(_ error: Error) {
         let e = error as NSError
         if e.code == NSURLErrorCancelled || (e.domain == "WebKitErrorDomain" && e.code == 102) { return }
-        loading = false; failed = true; watchdog?.cancel()
+        loading = false; failed = true; watchdog?.cancel(); cover = false
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
 
@@ -245,8 +247,17 @@ struct WebScreen: View {
         ZStack {
             Color(argb: 0xFF0A0908).ignoresSafeArea()
             StaffWebView(model: model)
-            if model.loading && !model.failed {
-                ProgressView().tint(C.pGold).scaleEffect(1.3)
+            if model.cover && !model.failed {
+                ZStack {
+                    Color(argb: 0xFF0A0908)
+                    VStack(spacing: 26) {
+                        Image(uiImage: Bundle.main.path(forResource: "uno_logo", ofType: "png").flatMap { UIImage(contentsOfFile: $0) } ?? UIImage(named: "Logo") ?? UIImage())
+                            .resizable().scaledToFit().frame(width: 110, height: 110).opacity(0.95)
+                        ProgressView().tint(Color(argb: 0xFFE8B04B)).scaleEffect(1.2)
+                    }
+                }
+                .ignoresSafeArea()
+                .transition(.opacity)
             }
             if model.failed {
                 VStack(spacing: 14) {

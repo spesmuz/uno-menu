@@ -4233,6 +4233,8 @@ document.addEventListener("focusout",function(){
 function renderAdmin(){
   if(S.view!=="admin") return;
   if(admTyping()){ ADM_DEFER=true; return; }   // redrawn when the field is left
+  /* still connecting (the first moments after opening): a calm loading card, not an "offline" error */
+  if(!S.db && !S.dbTried && navigator.onLine!==false){ if(A.dataset.mode!=="loading"){ A.dataset.mode="loading"; A.innerHTML='<div class="auth-wrap"><div class="auth"><p>Yuklanmoqda…</p><div class="progress"><i></i></div></div></div>'; } return; }
   if(!S.db){
     /* no connection: the panel cannot be used, but the tablet can still be unlocked with the PIN */
     if(A.dataset.mode!=="offline"){ A.dataset.mode="offline"; renderAuth("login"); msg($("auMsg"),"Internet yo'q: admin panelga kirib bo'lmaydi.","err"); }
@@ -7213,7 +7215,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v211";
+var APP_V="uno-v212";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
@@ -8080,6 +8082,7 @@ async function init(){
     try{ var gs=await S.sb.auth.getSession(); S.sbSession=gs.data&&gs.data.session||null; }catch(_){}
     S.sb.auth.onAuthStateChange(function(ev,ses){ S.sbSession=ses||null; if(ev==="SIGNED_OUT"&&S.view==="admin") renderAdmin(); });
   }
+  S.dbTried=true; if(S.view==="admin") renderAdmin();   // the connection attempt is over: login / panel (or the offline card)
   if(!S.db){
     var cc=null; try{ cc=JSON.parse(localStorage.getItem(CACHE_KEY)||"null"); }catch(_){}
     clearTimeout(timer);
