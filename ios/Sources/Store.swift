@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import UIKit
 
-/* ======= data layer: the same Supabase calls, caches and rules as the Android app (data/*.kt) ======= */
+/* ======= data layer: the same Supabase calls, caches and rules as the Android app (the data package) ======= */
 
 typealias JSON = [String: Any]
 
