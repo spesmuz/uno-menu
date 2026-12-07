@@ -4661,7 +4661,10 @@ Hub.click=function(e){
 };
 var DS_PLANE='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
 var DS_SPARK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 5.4L19 9l-5.2 1.6L12 16l-1.8-5.4L5 9l5.2-1.6zM19 14l.9 2.6L22.5 17l-2.6.9L19 20.5l-.9-2.6L15.5 17l2.6-.4z"/></svg>';
-function admGo(lab){ var t=A.querySelector(".adm-tabs"); if(!t) return; var b=[].slice.call(t.children).find(function(x){ return x.textContent===lab; }); if(b) b.click(); }
+/* where each section was opened from, so its back button returns there (not always to its own hub) */
+var ADM_FROM={};
+function admGo(lab, back){ var t=A.querySelector(".adm-tabs"); if(!t) return;
+  if(!back && typeof HUBS!=="undefined" && HUBS.indexOf(lab)<0 && S.admPage && S.admPage!==lab) ADM_FROM[lab]=S.admPage; var b=[].slice.call(t.children).find(function(x){ return x.textContent===lab; }); if(b) b.click(); }
 function agAsk(text){ agShow(true); var i=$("agIn"); if(!i) return; i.value=text; try{ agBarState(); }catch(_){} if(typeof agSendText==="function") agSendText(); }
 /* bottom bar: Bosh · Menyu · [UNO AI] · Xodimlar · Ko'proq */
 function admNav(tabs){
@@ -4678,7 +4681,13 @@ function admNavMark(lab){
   A.classList.toggle("on-home", lab==="Bosh");
   /* inside a section: a back link to its hub */
   var pg=A.querySelector('.adm-page[data-k="'+lab.replace(/"/g,'')+'"]');
-  if(pg && HUBS.indexOf(lab)<0 && !pg.querySelector(".adm-back")){ var bb=document.createElement("button"); bb.type="button"; bb.className="adm-back"; bb.textContent="‹ "+(hb==="Bosh"?"Bosh sahifa":hb); bb.onclick=function(){ admGo(hb); }; pg.insertBefore(bb,pg.firstChild); }
+  if(pg && HUBS.indexOf(lab)<0){
+    var to=(ADM_FROM[lab] && ADM_FROM[lab]!==lab) ? ADM_FROM[lab] : hb;
+    var bb=pg.querySelector(".adm-back");
+    if(!bb){ bb=document.createElement("button"); bb.type="button"; bb.className="adm-back"; pg.insertBefore(bb,pg.firstChild); }
+    bb.textContent="‹ "+(to==="Bosh"?"Bosh sahifa":to);
+    bb.onclick=function(){ admGo(to, true); };
+  }
 }
 /* ---------- admin sections as swipeable cards ---------- */
 var ADM_PAGES=[["Bosh",/^Bosh sahifa/],["Menyu",/^Menyu bo.limi/],["Ekipaj",/^Ekipaj bo.limi/],["Mehmonlar",/^Mehmonlar bo.limi/],["Ko'proq",/^Ko.proq bo.limi/],["Bronlar",/^Bronlar/],["Taomlar",/^Taomlar/],["Video",/Videolarni darhol/],["Kategoriyalar",/^Kategoriyalar/],["AI",/intellekt/i],["Davomat",/davomati/i],["Chat",/^Ofitsiant chati/],["Yetkazish",/^Yetkazib berish/],["Yangiliklar",/^Yangiliklar/],["Afisha",/^Afisha/],["Zallar",/^Zallar/],["Bonus",/^Bonus/],["Tug'ilgan kun",/^Tug.ilgan kunlar/],["Fikrlar",/^Mehmon fikrlari/],["Statistika",/^Statistika/],["Sertifikat",/^Sovg.a sertifikat/],["Mijozlar",/^Mijozlar/],["Baholar",/^Baholar/],["Stollar va QR",/^Stollar/],["Telegram",/^Telegram/],["Mini App",/^Mini App/],["Restoran",/^Restoran/],["Oflayn",/^Oflayn/],["Planshet",/^Planshet/],["Parol",/^Parol/]];
@@ -7189,7 +7198,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v209";
+var APP_V="uno-v210";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
