@@ -105,7 +105,7 @@ private fun Act(icon: ImageVector, label: String, modifier: Modifier, onClick: (
     Column(modifier.clip(RoundedCornerShape(18.dp)).background(C.pageMid).background(wCardBg).border(1.dp, C.wLine, RoundedCornerShape(18.dp)).clickable(onClick = onClick)
         .padding(vertical = 14.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(icon, null, tint = C.pGold, modifier = Modifier.size(22.dp))
-        Text(label, color = C.pGold, fontWeight = FontWeight.SemiBold, fontSize = 12.wp(), maxLines = 1, fontFamily = Manr)
+        AutoText(label, color = C.pGold, fontWeight = FontWeight.SemiBold, size = 12f, minSize = 8.5f, fontFamily = Manr, page = true)
     }
 }
 

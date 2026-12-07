@@ -587,12 +587,23 @@ private fun MoreBtn(d: Dish, onClick: () -> Unit) {
 
 /** One line of text that shrinks its font (down to minSize) until it fits the width — small phones and big system fonts */
 @Composable
-fun AutoText(text: String, modifier: Modifier = Modifier, color: Color, fontFamily: FontFamily, fontWeight: FontWeight, size: Float, minSize: Float, ellipsis: Boolean = false) {
+fun AutoText(text: String, modifier: Modifier = Modifier, color: Color, fontFamily: FontFamily, fontWeight: FontWeight, size: Float, minSize: Float,
+             ellipsis: Boolean = false, alt: String? = null, page: Boolean = false) {
     var sz by remember(text, size) { mutableStateOf(size) }
+    var useAlt by remember(text, size) { mutableStateOf(false) }
     var ready by remember(text, size) { mutableStateOf(false) }
-    Text(text, modifier.drawWithContent { if (ready) drawContent() }, color = color, fontFamily = fontFamily, fontWeight = fontWeight, fontSize = sz.fu(),
+    val shown = if (useAlt && alt != null) alt else text
+    Text(shown, modifier.drawWithContent { if (ready) drawContent() }, color = color, fontFamily = fontFamily, fontWeight = fontWeight,
+        fontSize = if (page) sz.wp() else sz.fu(),
         maxLines = 1, softWrap = false, overflow = if (ellipsis && sz <= minSize) TextOverflow.Ellipsis else TextOverflow.Clip,
-        onTextLayout = { r -> if (r.hasVisualOverflow && sz > minSize) sz = maxOf(minSize, sz * .92f) else ready = true })
+        onTextLayout = { r ->
+            when {
+                !r.hasVisualOverflow -> ready = true
+                sz > minSize -> sz = maxOf(minSize, sz * .92f)
+                alt != null && !useAlt -> { useAlt = true; sz = size }
+                else -> ready = true
+            }
+        })
 }
 
 /** "+ Savatchaga qo'shish" or the − n + stepper (stepHTML) */
@@ -605,7 +616,7 @@ fun Step(d: Dish, st: MenuState, big: Boolean = false) {
         Row(Modifier.height(h.u()).clip(RoundedCornerShape(50)).background(Brush.verticalGradient(listOf(Th.p.addTop, Th.p.addBot))).clickable { st.change(d, 1) }
             .padding(horizontal = (if (big) 26 else if (g.phone) 16 else 20).u()), verticalAlignment = Alignment.CenterVertically) {
             Icon(Ic.plus, null, tint = Th.p.addText, modifier = Modifier.size(14.u())); Spacer(Modifier.width(8.u()))
-            AutoText(t("add"), color = Th.p.addText, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, size = (if (big) 16f else if (g.phone) 13f else 14f), minSize = 9.5f)
+            AutoText(t("add"), color = Th.p.addText, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, size = (if (big) 16f else if (g.phone) 13f else 14f), minSize = 11f, alt = t("addS"))
         }
     } else Stepper(q, 38, onMinus = { st.change(d, -1) }, onPlus = { st.change(d, 1) })
 }

@@ -845,7 +845,7 @@ struct StepView: View {
             Button { cart.change(d, 1) } label: {
                 HStack(spacing: g.x(8)) {
                     Image(systemName: "plus").font(.system(size: g.x(13), weight: .bold)).foregroundColor(p.addText)
-                    Text(L.tr(lang.lang, "add")).font(.manr(g.x(big ? 16 : (g.phone ? 13 : 14)), .extrabold)).foregroundColor(p.addText).lineLimit(1).minimumScaleFactor(0.7).allowsTightening(true)
+                    Text(L.tr(lang.lang, UIScreen.main.bounds.width < 360 && !big ? "addS" : "add")).font(.manr(g.x(big ? 16 : (g.phone ? 13 : 14)), .extrabold)).foregroundColor(p.addText).lineLimit(1).minimumScaleFactor(0.7).allowsTightening(true)
                 }
                 .padding(.horizontal, g.x(big ? 26 : (g.phone ? 16 : 20))).frame(height: g.x(h))
                 .background(Capsule().fill(LinearGradient(colors: [p.addTop, p.addBot], startPoint: .top, endPoint: .bottom)))
