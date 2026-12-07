@@ -26,12 +26,21 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         PushManager.shared.setAPNs(deviceToken)
     }
-    /* show the booking reminder even while the app is open */
+    /* show reminders and calls even while the app is open */
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         completionHandler([.banner, .sound])
     }
+    /* "How was your visit?" tapped: show the question on the menu */
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        if (response.notification.request.content.userInfo["kind"] as? String) == "rate" {
+            DispatchQueue.main.async { AppNav.shared.tab = 0; NotificationCenter.default.post(name: .unoRateCheck, object: nil) }
+        }
+        completionHandler()
+    }
 }
+
+extension Notification.Name { static let unoRateCheck = Notification.Name("uno.rateCheck") }
 
 @main
 struct UNOAirwaysApp: App {
@@ -48,118 +57,101 @@ extension View {
     }
 }
 
+/* bottom inset of the screen itself; geo.safeAreaInsets grows by the keyboard's height while it is up */
+private func homeIndicator(_ fallback: CGFloat) -> CGFloat {
+    let w = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }.first { $0.isKeyWindow }
+    return w?.safeAreaInsets.bottom ?? min(fallback, 34)
+}
+
+/* The native app, as on Android: Menyu · Bron · UNO · Profil with the floating bar on phones; the menu alone on a table tablet.
+   Staff phones (waiter, attendance, admin, cashier) open their web page instead. */
 struct RootView: View {
-    @State private var tab: Int = {
-        /* screenshots in CI open a chosen tab: -tab 1 */
-        let a = ProcessInfo.processInfo.arguments
-        if let i = a.firstIndex(of: "-tab"), i + 1 < a.count, let n = Int(a[i + 1]) { return n }
-        return 0
-    }()
-    @ObservedObject private var news = NewsModel.shared
+    @ObservedObject private var nav = AppNav.shared
     @ObservedObject private var lang = LangStore.shared
-    @ObservedObject private var chrome = ChromeStore.shared
+    @ObservedObject private var repo = Repo.shared
+    @ObservedObject private var news = NewsStore.shared
+    @ObservedObject private var dm = DeviceMode.shared
+    @ObservedObject private var th = Th.shared
     @Environment(\.scenePhase) private var phase
+    @State private var rate: JSON? = nil
+    @State private var probing = !Prefs.modeChecked
+    @State private var table = Prefs.table
+
+    private var webPage: String? { nav.web ?? dm.staffPage }
+
     var body: some View {
         GeometryReader { geo in
             let land = geo.size.width > geo.size.height
-            let safeB = UNOBar.homeIndicator(geo.safeAreaInsets.bottom)   /* the screen edge, not the keyboard */
+            let safeB = homeIndicator(geo.safeAreaInsets.bottom)
+            let tabs = min(geo.size.width, geo.size.height) < 600 && table.isEmpty
+            let barPad: CGFloat = land ? 6 : max(8, safeB - 12)
+            let insB: CGFloat = tabs ? Bar.height(land) + barPad + 6 : 0
             ZStack(alignment: .bottom) {
-                page(0) { MenuView() }
-                page(1) { BookingView().id(lang.lang).environment(\.locale, L.locale).safeAreaInset(edge: .bottom) { Color.clear.frame(height: UNOBar.height(land)) } }
-                page(2) { AboutView().id(lang.lang).environment(\.locale, L.locale).safeAreaInset(edge: .bottom) { Color.clear.frame(height: UNOBar.height(land)) } }
-                page(3) { ProfileView().id(lang.lang).environment(\.locale, L.locale).safeAreaInset(edge: .bottom) { Color.clear.frame(height: UNOBar.height(land)) } }
-                /* our own floating bar: bigger buttons, nothing behind it, the menu background runs to the very bottom */
-                if !(chrome.staff && tab == 0) {   /* admin / kassa pages in the menu tab bring their own bar */
-                    UNOTabBar(tab: $tab, landscape: land, lang: lang.lang, dot: news.unseen && tab != 3 ? 3 : nil)
-                        .padding(.bottom, UNOBar.bottomPad(land, safe: safeB))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                        .ignoresSafeArea(.all, edges: .bottom)
-                        .ignoresSafeArea(.keyboard, edges: .bottom)   /* stays down behind the keyboard instead of riding on top of it */
-                }
-            }
-        }
-        .background(Config.bg.ignoresSafeArea())
-        .accentColor(Config.gold)
-        .onAppear { news.start(); news.visible = tab == 3; MenuVisibility.set(tab == 0) }
-        .onChange(of: tab) { t in
-            news.visible = t == 3
-            if t == 3 { news.load(); news.markSeen() }
-            MenuVisibility.set(t == 0 && phase == .active)
-        }
-        .onChange(of: phase) { p in
-            MenuVisibility.set(tab == 0 && p == .active)
-            news.active = p == .active
-        }
-        .onChange(of: lang.lang) { _ in news.load() }
-    }
-    @ViewBuilder private func page<V: View>(_ i: Int, @ViewBuilder _ v: () -> V) -> some View {
-        v().opacity(tab == i ? 1 : 0).allowsHitTesting(tab == i).accessibilityHidden(tab != i)
-    }
-}
-
-/* sizes shared with the menu page (it keeps its footer clear of the bar) */
-enum UNOBar {
-    /* bottom inset of the screen itself; geo.safeAreaInsets grows by the keyboard's height while it is up */
-    static func homeIndicator(_ fallback: CGFloat) -> CGFloat {
-        let w = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }.first { $0.isKeyWindow }
-        return w?.safeAreaInsets.bottom ?? min(fallback, 34)
-    }
-    static func height(_ landscape: Bool) -> CGFloat { landscape ? 50 : 62 }
-    static func bottomPad(_ landscape: Bool, safe: CGFloat) -> CGFloat { landscape ? 6 : max(8, safe - 12) }
-    static func reserved(_ landscape: Bool, safe: CGFloat) -> CGFloat { height(landscape) + bottomPad(landscape, safe: safe) + 6 }
-}
-
-struct UNOTabBar: View {
-    @Binding var tab: Int
-    let landscape: Bool
-    var lang: String = L.lang   /* a new value redraws the labels */
-    var dot: Int? = nil   /* a small gold dot: something new on that tab */
-    private let items: [(String, String)] = [("tab.menu", "fork.knife"), ("tab.book", "calendar.badge.plus"),
-                                             ("tab.about", "airplane"), ("tab.profile", "person.crop.circle")]
-    var body: some View {
-        HStack(spacing: landscape ? 6 : 2) {
-            ForEach(items.indices, id: \.self) { i in
-                let on = tab == i
-                Button {
-                    if tab != i { tab = i; UISelectionFeedbackGenerator().selectionChanged() }
-                } label: {
+                th.p.ink.ignoresSafeArea()
+                // the menu stays alive under the pages (its carousel position and video are kept)
+                MenuScreen(table: table, bottomInset: insB)
+                    .ignoresSafeArea(.container, edges: .bottom)
+                    .ignoresSafeArea(.keyboard)
+                if tabs {
                     Group {
-                        if landscape {
-                            HStack(spacing: 8) {
-                                Image(systemName: items[i].1).font(.system(size: 18, weight: .semibold)).overlay(badge(i), alignment: .topTrailing)
-                                Text(L.t(items[i].0)).font(.system(size: 15, weight: .semibold)).lineLimit(1)
-                            }
-                            .padding(.horizontal, 18)
-                        } else {
-                            VStack(spacing: 3) {
-                                Image(systemName: items[i].1).font(.system(size: 20, weight: .semibold)).overlay(badge(i), alignment: .topTrailing)
-                                Text(L.t(items[i].0)).font(.system(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                            }
-                            .frame(maxWidth: .infinity)
+                        switch nav.tab {
+                        case 1: BookingScreen()
+                        case 2: AboutScreen()
+                        case 3: ProfileScreen()
+                        default: EmptyView()
                         }
                     }
-                    .frame(height: UNOBar.height(landscape) - 10)
-                    .foregroundColor(on ? Config.gold : Color.white.opacity(0.8))
-                    .background(Capsule().fill(on ? Color.white.opacity(0.13) : Color.clear))
-                    .contentShape(Capsule())
+                    .environment(\.locale, L.locale)
+                    if !nav.detailOpen {
+                        TabBar(land: land, dot: news.unseen && nav.tab != 3)
+                            .padding(.bottom, barPad)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                            .ignoresSafeArea(.container, edges: .bottom)
+                            .ignoresSafeArea(.keyboard, edges: .bottom)
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
+                if let b = rate, nav.tab == 0, webPage == nil {
+                    RateVisit(b: b) { withAnimation(.easeOut(duration: 0.2)) { rate = nil } }.zIndex(5)
+                }
+                if let p = webPage {
+                    WebScreen(page: p) { nav.web = nil; table = Prefs.table }
+                        .id(p)
+                        .ignoresSafeArea()
+                        .zIndex(10)
+                }
+                if probing {
+                    ModeProbe { probing = false; table = Prefs.table }.frame(width: 2, height: 2).opacity(0.01).allowsHitTesting(false)
+                }
             }
         }
-        .padding(5)
-        .frame(height: UNOBar.height(landscape))
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
-        .padding(.horizontal, landscape ? 0 : 14)
-        .environment(\.colorScheme, .dark)
-        .animation(.easeOut(duration: 0.18), value: tab)
-    }
-    @ViewBuilder private func badge(_ i: Int) -> some View {
-        if dot == i {
-            Circle().fill(Color(red: 1, green: 0.32, blue: 0.3)).frame(width: 9, height: 9)
-                .overlay(Circle().stroke(Color.black.opacity(0.5), lineWidth: 1.5))
-                .offset(x: 5, y: -3)
+        .onAppear {
+            Sfx.setup()
+            /* screenshots in CI open a chosen tab: -tab 1 */
+            let a = ProcessInfo.processInfo.arguments
+            if let i = a.firstIndex(of: "-tab"), i + 1 < a.count, let n = Int(a[i + 1]) { nav.tab = n }
+            if !repo.settings.raw.isEmpty { th.set(repo.settings.theme) }
         }
+        .task {
+            /* menu data: now, and every 5 minutes while open (the admin may change prices or dishes) */
+            while !Task.isCancelled {
+                await repo.refresh()
+                let vids = repo.dishes.map { $0.videoId }.filter { !$0.blank }
+                VideoPreload.start(vids.compactMap { repo.media($0, video: true) })
+                if rate == nil { rate = rateCandidate() }
+                try? await Task.sleep(nanoseconds: 5 * 60 * 1_000_000_000)
+            }
+        }
+        .task(id: lang.lang) { await news.load(lang.lang) }
+        .task { try? await Task.sleep(nanoseconds: 2_500_000_000); if rate == nil { rate = rateCandidate() } }
+        .onChange(of: repo.settings.theme) { t in if !repo.settings.raw.isEmpty { th.set(t) } }
+        .onChange(of: phase) { p in
+            guard p == .active else { return }
+            table = Prefs.table
+            Task { await repo.refreshSettings() }
+            if rate == nil { rate = rateCandidate() }
+        }
+        .onChange(of: dm.mode) { _ in table = Prefs.table }
+        .onChange(of: nav.tab) { t in if t == 3 { news.markSeen() } }
+        .onReceive(NotificationCenter.default.publisher(for: .unoRateCheck)) { _ in if rate == nil { rate = rateCandidate() } }
     }
 }

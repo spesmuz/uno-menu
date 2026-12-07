@@ -7101,7 +7101,7 @@ function route(){
   if(h!=="admin" && waiterMode() && !/[?&]view=menu/.test(location.search)){ location.replace("ofitsiant.html"); return; }
   /* inside the native app this page is only the admin panel / AI chat: the web menu must never run here (it ran under the
      AI chat and could stay on screen after leaving the admin — a second, heavy menu on top of the app's own one) */
-  if(inNativeApp() && h!=="admin" && h!=="ai" && h!=="kassa"){ try{ if(window.UnoKiosk && UnoKiosk.closeWeb){ UnoKiosk.closeWeb(); return; } }catch(_){} }
+  if(inNativeApp() && h!=="admin" && h!=="ai" && h!=="kassa"){ try{ if(window.UnoKiosk && UnoKiosk.closeWeb){ UnoKiosk.closeWeb(); return; } var wk=window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.closeWeb; if(wk){ wk.postMessage(1); return; } }catch(_){} }
   S.view = h==="admin" ? "admin" : "menu";
   var noMenu=(inNativeApp() && h==="ai") || h==="kassa";   // nothing runs under the AI chat / the cashier page
   $("menuView").classList.toggle("hidden", S.view!=="menu" || noMenu);
@@ -7133,7 +7133,7 @@ function mediaUrls(){
    video; a guest's phone with the Android app must not download the whole menu media in the background */
 /* inside the native (Kotlin) app this page is only the admin / AI screen: the app keeps the menu's photos and videos itself,
    so the WebView must not download the whole media library again in the background (it slowed the tablet down) */
-function inNativeApp(){ return /[?&]app=android/.test(location.search); }
+function inNativeApp(){ return /[?&]app=(android|ios)/.test(location.search); }
 function offlineDevice(){ if(inNativeApp()) return false; try{ if(localStorage.getItem("uno_offline")==="1") return true; }catch(_){} try{ return !!(window.UnoKiosk && UnoKiosk.kioskOn && UnoKiosk.kioskOn()); }catch(_){ return false; } }
 async function syncMedia(force){
   if(!force && !offlineDevice()) return;
@@ -7189,7 +7189,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v208";
+var APP_V="uno-v209";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };

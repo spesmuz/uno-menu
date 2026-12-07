@@ -12,7 +12,7 @@ packages:
     from: "11.6.0"
 settings:
   base:
-    MARKETING_VERSION: "1.2.8"
+    MARKETING_VERSION: "1.3.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
 targets:
@@ -48,6 +48,7 @@ targets:
           UIImageName: Logo
           UIImageRespectsSafeAreaInsets: true
         UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIAppFonts: [UNOManrope-W400.ttf, UNOManrope-W500.ttf, UNOManrope-W600.ttf, UNOManrope-W700.ttf, UNOManrope-W800.ttf, UNOMontserrat-W500.ttf, UNOMontserrat-W600.ttf, UNOMontserrat-W700.ttf, UNOMontserrat-W800.ttf, UNOMontserrat-W900.ttf]
         UIStatusBarHidden: true
         UIViewControllerBasedStatusBarAppearance: false
         UIUserInterfaceStyle: Dark

@@ -12,11 +12,8 @@ final class DemoTests: XCTestCase {
         app.launch()
         pause(12)                                   // menu loads, first dish video starts
 
-        let web = app.webViews.firstMatch
-        if web.waitForExistence(timeout: 10) {
-            for _ in 0..<3 { web.swipeLeft(); pause(4.5) }
-            web.swipeRight(); pause(3)
-        }
+        for _ in 0..<3 { app.swipeLeft(); pause(4.5) }   // the native coverflow
+        app.swipeRight(); pause(3)
 
         /* the app draws its own tab bar (not a system UITabBar): its buttons are found by their labels */
         func tab(_ t: String) { let b = app.buttons[t].firstMatch; if b.waitForExistence(timeout: 3) { b.tap() } }
