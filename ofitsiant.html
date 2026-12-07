@@ -28,18 +28,19 @@
   html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
   /* hech narsa ekrandan kengroq bo'lib, sahifani yonga surmasin (Android chatida shunday bo'lgan edi) */
   html { overflow-x: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } body { max-width: 100%; } main, .msgs, .msgs > * { min-width: 0; } img { max-width: 100%; }
-  body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); min-height: 100vh;
+  body { padding: calc(63px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom); min-height: 100vh;
          background: radial-gradient(120% 60% at 50% -10%, #17295A 0%, var(--bg) 60%) fixed; }
   button, input, textarea { font-family: inherit; }
   :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
-  header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: rgba(11,21,48,.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  /* sarlavha qotirilgan (sticky Android chatida yo'qolib qolardi) */
+  header { position: fixed; top: 0; left: 0; right: 0; z-index: 9; display: flex; align-items: center; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 16px 12px; background: rgba(11,21,48,.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
   header img { width: 38px; height: 38px; border-radius: 50%; }
   header .t { flex: 1; min-width: 0; }
   header b { display: block; font-size: 17px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   header small { display: block; color: var(--muted); font-size: 13px; font-weight: 600; margin-top: 1px; }
-  .who { border: 1px solid var(--line2); background: transparent; color: var(--text); border-radius: 999px; padding: 9px 14px; font-size: 13px; font-weight: 700; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  main { padding: 14px 16px 40px; max-width: 640px; margin: 0 auto; }
+  .who { flex: none; border: 1px solid var(--line2); background: transparent; color: var(--text); border-radius: 999px; padding: 8px 12px; font-size: 12.5px; font-weight: 700; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  main { padding: 14px 16px 40px; max-width: 640px; margin: 0 auto; overflow-x: clip; }
 
   .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 600; margin: 2px 2px 14px; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(93,211,158,.16); }
@@ -188,13 +189,15 @@
   .fine .sum { font-size: 24px; font-weight: 800; color: var(--red); margin: 2px 0 6px; font-variant-numeric: tabular-nums; }
   .fine small { display: block; margin-top: 8px; color: var(--muted); font-size: 11.5px; font-weight: 600; }
   .day { align-self: center; color: var(--muted); font-size: 12px; font-weight: 600; margin: 6px 0 0; }
-  .compose { position: sticky; bottom: calc(86px + env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: flex-end; margin-top: 14px; padding: 10px 0 8px; background: linear-gradient(180deg, rgba(11,21,48,0), var(--bg) 30%); }
+  /* yozish maydoni ekran pastiga qotirilgan; xabarlar ro'yxati uning ostida qolmasligi uchun pastdan joy qoldiriladi */
+  #chatBox { padding-bottom: 78px; }
+  .compose { position: fixed; left: 0; right: 0; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 7; max-width: 640px; margin: 0 auto; display: flex; gap: 8px; align-items: flex-end; padding: 12px 16px 8px; background: linear-gradient(180deg, rgba(11,21,48,0), var(--bg) 28%); }
   .compose textarea { flex: 1 1 0; min-width: 0; width: 0; min-height: 50px; max-height: 140px; padding: 13px 15px; border-radius: 18px; border: 1px solid var(--line2); background: var(--card); color: var(--text); font-size: 16px; resize: none; }
   .compose textarea:focus { border-color: var(--gold); outline: none; }
   /* yozayotganda pastki menyu yashirinadi: klaviatura ustida faqat yozish maydoni qoladi */
   body.typing .tabs { display: none !important; }
-  body.typing .compose { bottom: calc(6px + env(safe-area-inset-bottom)); }
-  body.typing.in main { padding-bottom: 24px; }
+  body.typing .compose { bottom: 0; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  body.typing.in main { padding-bottom: 12px; }
   .compose button { flex: none; height: 50px; padding: 0 16px; border-radius: 18px; border: 0; background: var(--gold); color: var(--ink); font-weight: 800; font-size: 15px; }
   .callRow { display: flex; gap: 8px; margin: 0 0 12px; }
   .callRow .callAdm { flex: 1; margin: 0; display: flex; align-items: center; justify-content: center; text-decoration: none; }
@@ -451,7 +454,7 @@
     if (t === "menu") { openMenu(); return; }
     tab = t;
     document.querySelectorAll("#tabs [data-tab]").forEach(function (b) { b.classList.toggle("on", b.dataset.tab === t); });
-    show(); window.scrollTo(0, t === "chat" ? document.body.scrollHeight : 0);
+    show(); window.scrollTo(0, t === "chat" ? document.documentElement.scrollHeight : 0);
     if (t === "chat") { chatRender(); chatRead(); }
     if (t === "prof") profLoad();
   }
@@ -491,7 +494,7 @@
     });
     var atBottom = window.innerHeight + window.scrollY >= document.body.scrollHeight - 80;
     $("msgs").innerHTML = h;
-    if (atBottom) window.scrollTo(0, document.body.scrollHeight);
+    if (atBottom || document.body.classList.contains("typing")) window.scrollTo(0, document.documentElement.scrollHeight);
   }
   async function chatLoad(initial) {
     if (!sb || !token() || chat.busy) return; chat.busy = true;
@@ -540,10 +543,20 @@
     b.disabled = false;
     if (r.error || !r.data || !r.data.ok) { b.textContent = r.data && r.data.err === "too_fast" ? "Sekinroq" : "Xato"; setTimeout(function () { b.textContent = "Yuborish"; }, 2000); return; }
     inp.value = ""; inp.style.height = "auto";
-    chat.items.push(r.data.item); chat.last = Math.max(chat.last, r.data.item.id); chatRender(); window.scrollTo(0, document.body.scrollHeight);
+    chat.items.push(r.data.item); chat.last = Math.max(chat.last, r.data.item.id); chatRender(); window.scrollTo(0, document.documentElement.scrollHeight);
   };
-  $("chatIn").addEventListener("focus", function () { document.body.classList.add("typing"); var el = this; setTimeout(function () { try { el.scrollIntoView({ block: "end" }); } catch (_) {} }, 300); });
+  /* yozish: pastki menyu yashirinadi va eng oxirgi xabar yozish maydoni ustida ko'rinib turadi */
+  function chatBottom() { window.scrollTo(0, document.documentElement.scrollHeight); }
+  var fullH = window.innerHeight;
+  $("chatIn").addEventListener("focus", function () { document.body.classList.add("typing"); chatBottom(); setTimeout(chatBottom, 250); setTimeout(chatBottom, 600); });
   $("chatIn").addEventListener("blur", function () { setTimeout(function () { if (document.activeElement !== $("chatIn")) document.body.classList.remove("typing"); }, 150); });
+  window.addEventListener("resize", function () {
+    var h = window.innerHeight;
+    if (h > fullH) fullH = h;
+    if (!document.body.classList.contains("typing")) { fullH = Math.max(fullH, h); return; }
+    if (h >= fullH - 80) { var i = $("chatIn"); document.body.classList.remove("typing"); if (document.activeElement === i) i.blur(); setTimeout(chatBottom, 50); }   // klaviatura "orqaga" bilan yopildi
+    else chatBottom();   // klaviatura ochildi: oxirgi xabar ko'rinsin
+  });
   $("chatIn").addEventListener("input", function () { this.style.height = "auto"; this.style.height = Math.min(140, this.scrollHeight) + "px"; });
   document.addEventListener("click", function (e) {
     var z = e.target.closest("[data-zoom]");
