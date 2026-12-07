@@ -295,13 +295,17 @@ private struct BubbleShape: Shape {
 
 private struct Typing: View {
     @State private var start = Date()
+    static func lift(_ t: Double, _ i: Int) -> CGFloat {
+        let phase: Double = t * 2.0 * Double.pi / 1.1 - Double(i) * 0.6
+        return CGFloat(-4.0 * max(0.0, sin(phase)))
+    }
     var body: some View {
         TimelineView(.animation) { tl in
             let t = tl.date.timeIntervalSince(start)
             HStack(spacing: 5) {
                 ForEach(0..<3, id: \.self) { i in
                     Circle().fill(Color.white.opacity(0.75)).frame(width: 7, height: 7)
-                        .offset(y: -4 * CGFloat(max(0, sin((t * 2 * .pi / 1.1) - Double(i) * 0.6))))
+                        .offset(y: Typing.lift(t, i))
                 }
             }
             .padding(.horizontal, 14).padding(.vertical, 13)
