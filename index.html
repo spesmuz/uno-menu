@@ -4279,8 +4279,8 @@ function renderAdmin(){
      '<p class="help" style="margin-top:6px">Faqat shu qurilmada saqlanadi. Stol raqami bo\'lsa, menyuda "Ofitsiantni chaqirish" va savatchada "Hisobni so\'rash" tugmalari chiqadi.</p>'+
      '<h3 style="font-size:15px;margin:22px 0 6px">🔳 Stol QR-kodlari (hududlar bo\'yicha)</h3>'+
      '<p class="help">Har hudud uchun stollar 1 dan boshlab alohida raqamlanadi: BUSINESS 1, 2, 3…, COMFORT 1, 2, 3… Mijoz QR-kodni skanerlasa, menyu shu hudud va stol bilan ochiladi va chaqiruv rotatsiya bo\'yicha shu stol ofitsiantiga boradi. Hududlar va stollar sonini pastdagi <b>«Hududlar va stollar»</b> qismida belgilang va Saqlang.</p>'+
-     '<div class="a-row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><a class="btn gold" href="'+esc(base)+'qr.html?z='+encodeURIComponent(qrZonesParam(zonesCfg()))+'">Barcha hududlar QR-kodlari</a>'+
-       zonesCfg().map(function(z){ var c=parseTables(z.tables).length; return c?'<a class="btn" href="'+esc(base)+'qr.html?z='+encodeURIComponent(qrZonesParam([z]))+'">'+esc(z.name)+' · '+c+' ta</a>':''; }).join("")+'</div>'+
+     '<div class="a-row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><a class="btn gold" href="'+esc(base)+'qr.html?z='+encodeURIComponent(qrZonesParam(zonesCfg()))+(document.documentElement.classList.contains('th-yangiyil')?'&amp;theme=yangiyil':'')+'">Barcha hududlar QR-kodlari</a>'+
+       zonesCfg().map(function(z){ var c=parseTables(z.tables).length; return c?'<a class="btn" href="'+esc(base)+'qr.html?z='+encodeURIComponent(qrZonesParam([z]))+(document.documentElement.classList.contains('th-yangiyil')?'&amp;theme=yangiyil':'')+'">'+esc(z.name)+' · '+c+' ta</a>':''; }).join("")+'</div>'+
      '<p class="help" style="margin-top:6px">Kartalarni rasm qilib saqlab yoki ZIP qilib bosmaxonaga berishingiz mumkin. Eski (hududsiz, faqat raqamli) QR-kodlar ham ishlayveradi.</p>'+
      '<h3 style="font-size:15px;margin:22px 0 6px">📱 Ofitsiant telefoni rejimi</h3>'+
      (waiterMode()
@@ -7330,7 +7330,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v216";
+var APP_V="uno-v217";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };

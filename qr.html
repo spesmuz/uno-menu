@@ -39,6 +39,7 @@
   .card .txt b { color: #e8b04b; font-weight: 700; }
   .card.zoned .qr { width: 43mm; height: 43mm; margin-top: 3mm; }
   .card.zoned .tbl { font-size: 10mm; }
+  .nyimg { width: 90mm; height: 128mm; display: block; break-inside: avoid; page-break-inside: avoid; }
   @media print { body { background: #fff; } .bar, .save1 { display: none !important; } .sheet { padding: 0; grid-template-columns: repeat(2, 90mm); } }
 </style>
 </head>
@@ -55,6 +56,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   var base = location.origin + location.pathname.replace(/[^\/]*$/, "");
   var q = new URLSearchParams(location.search);
+  var NY = q.get("theme") === "yangiyil";
   var from = Math.max(1, parseInt(q.get("from")) || 1);
   var to = Math.max(from, parseInt(q.get("to")) || from + 19);
   to = Math.min(to, from + 199);
@@ -123,7 +125,125 @@
     x.textAlign = "center";
   }
   var FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+
+  /* ---------- New Year card (theme «yangiyil»): pine green, gold frame, garland, snow, red bow on the QR ---------- */
+  function rnd(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+  function flake(x, cx, cy, r, a) {
+    x.save(); x.translate(cx, cy); x.globalAlpha = a; x.strokeStyle = "#ffffff"; x.lineWidth = r * .16; x.lineCap = "round";
+    for (var k = 0; k < 6; k++) { x.rotate(Math.PI / 3); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -r); x.moveTo(0, -r * .55); x.lineTo(r * .25, -r * .8); x.moveTo(0, -r * .55); x.lineTo(-r * .25, -r * .8); x.stroke(); }
+    x.restore();
+  }
+  function fir(x, cx, by, h, m) {                    /* a small snowy fir in a bottom corner */
+    var w = h * .62;
+    x.fillStyle = "#5b3a22"; x.fillRect(cx - w * .07, by - h * .12, w * .14, h * .12);
+    for (var t = 0; t < 3; t++) {
+      var ty = by - h * .1 - t * h * .27, tw = w * (1 - t * .26), th = h * .42;
+      x.beginPath(); x.moveTo(cx, ty - th); x.lineTo(cx + tw / 2, ty); x.lineTo(cx - tw / 2, ty); x.closePath();
+      x.fillStyle = t % 2 ? "#164d31" : "#1b5c3a"; x.fill();
+      x.beginPath(); x.moveTo(cx - tw * .32, ty - th * .32); x.quadraticCurveTo(cx, ty - th * .5, cx + tw * .32, ty - th * .32); x.lineTo(cx + tw * .2, ty - th * .2); x.quadraticCurveTo(cx, ty - th * .36, cx - tw * .2, ty - th * .2); x.closePath();
+      x.fillStyle = "rgba(255,255,255,.85)"; x.fill();
+    }
+    x.save(); x.translate(cx, by - h * .1 - 2 * h * .27 - h * .42 - m(.6)); x.fillStyle = "#F3C55B"; x.beginPath();
+    for (var i = 0; i < 10; i++) { var rr2 = i % 2 ? m(.55) : m(1.3), an = -Math.PI / 2 + i * Math.PI / 5; x.lineTo(Math.cos(an) * rr2, Math.sin(an) * rr2); }
+    x.closePath(); x.fill(); x.restore();
+  }
+  function bow(x, cx, cy, s) {                       /* red ribbon bow, centre at (cx, cy), width ≈ 2s */
+    x.save(); x.translate(cx, cy);
+    var g = x.createLinearGradient(0, -s * .6, 0, s * .6); g.addColorStop(0, "#F0525C"); g.addColorStop(1, "#A3141F"); x.fillStyle = g;
+    [-1, 1].forEach(function (d) {
+      x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(d * s * .35, -s * .75, d * s * 1.05, -s * .55, d * s * .95, 0); x.bezierCurveTo(d * s * 1.05, s * .5, d * s * .35, s * .45, 0, 0); x.fill();
+      x.beginPath(); x.moveTo(d * s * .08, s * .1); x.lineTo(d * s * .55, s * .95); x.lineTo(d * s * .32, s * .85); x.lineTo(d * s * .2, s * 1.05); x.closePath(); x.fill();
+    });
+    x.beginPath(); x.ellipse(0, 0, s * .2, s * .24, 0, 0, Math.PI * 2); x.fillStyle = "#C8202F"; x.fill();
+    x.fillStyle = "rgba(255,255,255,.35)"; x.beginPath(); x.ellipse(-s * .45, -s * .22, s * .18, s * .07, -.5, 0, Math.PI * 2); x.fill();
+    x.restore();
+  }
+  var _blk = null;
+  function blackLogo() {                             /* same shape and inner lines, in black: dark ink where the logo is bright, the thin lines stay readable */
+    if (_blk) return _blk;
+    var c = document.createElement("canvas"); c.width = logo.naturalWidth; c.height = logo.naturalHeight;
+    var x = c.getContext("2d"); x.drawImage(logo, 0, 0);
+    var d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+    for (var i = 0; i < p.length; i += 4) { var L = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 255, v = Math.round(14 + (1 - L) * 30); p[i] = v; p[i + 1] = v; p[i + 2] = v; }
+    x.putImageData(d, 0, 0); return (_blk = c);
+  }
+  function drawCardNY(it) {
+    var n = it.n;
+    var c = document.createElement("canvas"); c.width = W; c.height = H;
+    var x = c.getContext("2d"), m = function (v) { return v * MM; }, R = rnd(1234 + n * 7 + (it.zone ? it.zone.length * 131 : 0));
+    x.imageSmoothingEnabled = true; try { x.imageSmoothingQuality = "high"; } catch (_) {}
+    x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+    rr(x, m(.3), m(.3), W - m(.6), H - m(.6), m(6));
+    var bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#1D5A3A"); bg.addColorStop(.55, "#0F3A25"); bg.addColorStop(1, "#08200F"); x.fillStyle = bg; x.fill();
+    x.save(); x.clip();
+    var glow = x.createRadialGradient(W / 2, m(30), m(2), W / 2, m(30), m(60)); glow.addColorStop(0, "rgba(255,200,110,.22)"); glow.addColorStop(1, "rgba(255,200,110,0)"); x.fillStyle = glow; x.fillRect(0, 0, W, H);
+    for (var i = 0; i < 90; i++) { var sx = R() * W, sy = m(9) + R() * (H - m(20)); if (sx > W * .2 && sx < W * .8 && sy > H * .74) continue; if (sx > W * .3 && sx < W * .7 && sy < m(32)) continue; x.globalAlpha = .25 + R() * .5; x.fillStyle = "#fff"; x.beginPath(); x.arc(sx, sy, m(.25 + R() * .45), 0, Math.PI * 2); x.fill(); }
+    x.globalAlpha = 1;
+    [[.11, .30, 2.6], [.88, .26, 2.2], [.09, .58, 1.8], [.91, .55, 2.6], [.14, .78, 1.6], [.86, .80, 1.9]].forEach(function (f) { flake(x, W * f[0], H * f[1], m(f[2]), .55); });
+    /* snowdrift along the bottom */
+    x.beginPath(); x.moveTo(0, H - m(9)); x.bezierCurveTo(W * .2, H - m(12.5), W * .35, H - m(7.5), W * .5, H - m(10)); x.bezierCurveTo(W * .66, H - m(12.5), W * .8, H - m(8), W, H - m(10.5)); x.lineTo(W, H); x.lineTo(0, H); x.closePath();
+    var sn = x.createLinearGradient(0, H - m(12), 0, H); sn.addColorStop(0, "#F7FAFF"); sn.addColorStop(1, "#D6E3F3"); x.fillStyle = sn; x.fill();
+    fir(x, m(9), H - m(8.5), m(17), m); fir(x, W - m(9), H - m(8.5), m(17), m);
+    /* garland: wire sagging in three loops with glowing bulbs */
+    var cols = ["#E8414C", "#F3C55B", "#6EC6FF", "#7CE0A0", "#FF9A3C"], gy = m(2.8), sag = m(2.3), loops = 3, gx0 = m(3), gx1 = W - m(3), seg = (gx1 - gx0) / loops;
+    x.strokeStyle = "#0b2416"; x.lineWidth = m(.35); x.beginPath(); x.moveTo(gx0, gy);
+    for (var l = 0; l < loops; l++) x.quadraticCurveTo(gx0 + seg * (l + .5), gy + sag * 2, gx0 + seg * (l + 1), gy);
+    x.stroke();
+    var bi = 0;
+    for (var l2 = 0; l2 < loops; l2++) for (var b = 1; b <= 4; b++) {
+      var tt = b / 5, bx = gx0 + seg * (l2 + tt), by = gy + sag * 2 * 2 * tt * (1 - tt), col = cols[bi++ % cols.length];
+      var hg = x.createRadialGradient(bx, by + m(1.2), 0, bx, by + m(1.2), m(3.2)); hg.addColorStop(0, col + "99"); hg.addColorStop(1, col + "00"); x.fillStyle = hg; x.beginPath(); x.arc(bx, by + m(1.2), m(3.2), 0, Math.PI * 2); x.fill();
+      x.fillStyle = "#3a3a3a"; x.fillRect(bx - m(.45), by - m(.2), m(.9), m(.8));
+      x.fillStyle = col; x.beginPath(); x.ellipse(bx, by + m(1.5), m(.85), m(1.15), 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "rgba(255,255,255,.7)"; x.beginPath(); x.arc(bx - m(.3), by + m(1.1), m(.25), 0, Math.PI * 2); x.fill();
+    }
+    x.restore();
+    rr(x, m(.3), m(.3), W - m(.6), H - m(.6), m(6)); x.lineWidth = m(.7); x.strokeStyle = "#F3C55B"; x.stroke();
+    rr(x, m(2), m(2), W - m(4), H - m(4), m(4.6)); x.lineWidth = m(.2); x.strokeStyle = "rgba(243,197,91,.45)"; x.stroke();
+    var y = m(8.6);
+    if (logo.naturalWidth) {
+      var s = m(21), cx0 = W / 2, cy0 = y + s / 2, rad = s / 2 + m(.6);  /* red medallion like the zone pill, the black logo sits on it */
+      x.save(); x.shadowColor = "rgba(0,0,0,.45)"; x.shadowBlur = m(1.6); x.shadowOffsetY = m(.7);
+      x.beginPath(); x.arc(cx0, cy0, rad, 0, Math.PI * 2);
+      var mg = x.createLinearGradient(0, cy0 - rad, 0, cy0 + rad); mg.addColorStop(0, "#E8414C"); mg.addColorStop(1, "#A3141F"); x.fillStyle = mg; x.fill(); x.restore();
+      x.beginPath(); x.arc(cx0, cy0, rad, 0, Math.PI * 2); x.lineWidth = m(.45); x.strokeStyle = "#F3C55B"; x.stroke();
+      x.drawImage(blackLogo(), Math.round(cx0 - s / 2), Math.round(y), Math.round(s), Math.round(s));
+    }
+    y += m(21) + m(1.4);
+    x.textAlign = "center"; x.textBaseline = "top";
+    x.fillStyle = "#F3C55B"; x.font = "700 " + m(3.4) + "px " + FONT; spaced(x, "UNO AIRWAYS", W / 2, y, m(3.4) * .3);
+    y += m(3.4) * 1.3 + m(2.3);
+    if (it.zone) {
+      var zt = it.zone.toUpperCase(); x.font = "800 " + m(3.3) + "px " + FONT;
+      var zw = 0; for (var zi = 0; zi < zt.length; zi++) zw += x.measureText(zt[zi]).width + m(3.3) * .25;
+      zw += m(8); rr(x, (W - zw) / 2, y - m(1.2), zw, m(6), m(3));
+      var zg = x.createLinearGradient(0, y - m(1.2), 0, y + m(4.8)); zg.addColorStop(0, "#E8414C"); zg.addColorStop(1, "#A3141F"); x.fillStyle = zg; x.fill();
+      x.lineWidth = m(.3); x.strokeStyle = "#F3C55B"; x.stroke();
+      x.fillStyle = "#FFF8EC"; spaced(x, zt, W / 2, y + m(.2), m(3.3) * .25); y += m(6) + m(1.4);
+    }
+    x.fillStyle = "#FFF8EC"; x.font = "800 " + m(9.8) + "px " + FONT; x.fillText(String(n), W / 2, y);
+    y += m(9.8) + m(1.2);
+    x.fillStyle = "#E2CFAE"; x.font = "600 " + m(3.1) + "px " + FONT; spaced(x, "STOL · СТОЛ · TABLE", W / 2, y, m(3.1) * .35);
+    y += m(3.1) * 1.3 + m(3.4);
+    var qs = m(it.zone ? 38 : 43), qx = (W - qs) / 2;
+    rr(x, qx - m(.9), y - m(.9), qs + m(1.8), qs + m(1.8), m(3.6)); x.fillStyle = "#F3C55B"; x.fill();
+    rr(x, qx, y, qs, qs, m(3)); x.fillStyle = "#ffffff"; x.fill();
+    if (typeof qrcode === "function") {
+      var qr = qrcode(0, "M"); qr.addData(qurl(it)); qr.make();
+      var cnt = qr.getModuleCount(), cell = Math.floor((qs - m(5)) / cnt), inner = cell * cnt, ox = Math.round(qx + (qs - inner) / 2), oy = Math.round(y + (qs - inner) / 2);
+      x.imageSmoothingEnabled = false; x.fillStyle = "#000000";
+      for (var r2 = 0; r2 < cnt; r2++) for (var c2 = 0; c2 < cnt; c2++) if (qr.isDark(r2, c2)) x.fillRect(ox + c2 * cell, oy + r2 * cell, cell, cell);
+      x.imageSmoothingEnabled = true;
+    }
+    bow(x, W / 2, y - m(.9), m(3.6));                 /* sits on the gold frame, above the QR's quiet zone */
+    var lines = [["700", "#F3C55B", "Menyuni ko'rish uchun skanerlang"], ["400", "#F1E6D0", "Сканируйте, чтобы открыть меню"], ["400", "#F1E6D0", "Scan to open the menu"]];
+    var lh2 = m(3) * 1.45, ty = H - m(12.5) - lh2 * 3;
+    lines.forEach(function (l, i) { x.font = l[0] + " " + m(3) + "px " + FONT; x.fillStyle = l[1]; x.fillText(l[2], W / 2, ty + i * lh2); });
+    x.fillStyle = "#B71C29"; x.font = "800 " + m(2.6) + "px " + FONT; spaced(x, "YANGI YIL MUBORAK · 2027", W / 2, H - m(5.6), m(2.6) * .22);
+    return c;
+  }
   function drawCard(it) {
+    if (NY) return drawCardNY(it);
     var n = it.n;
     var c = document.createElement("canvas"); c.width = W; c.height = H;
     var x = c.getContext("2d"), m = function (v) { return v * MM; };
@@ -162,6 +282,14 @@
     lines.forEach(function (l, i) { x.font = l[0] + " " + m(3) + "px " + FONT; x.fillStyle = l[1]; x.fillText(l[2], W / 2, ty + i * lh2); });
     return c;
   }
+  /* New Year: the on-screen cards are the same pictures that get saved */
+  if (NY) logoReady.then(function () {
+    sheet.querySelectorAll(".cell").forEach(function (cell) {
+      var b = cell.querySelector(".save1"), card = cell.querySelector(".card"); if (!b || !card) return;
+      var im = new Image(); im.className = "nyimg"; im.alt = ""; im.src = drawCard(ITEMS[Number(b.dataset.i)]).toDataURL("image/png");
+      card.replaceWith(im);
+    });
+  });
   function fname(it) { var n = it.n; return "UNO_" + (it.zone ? it.zone.replace(/[^A-Za-z0-9]+/g, "_") + "_" : "stol_") + (n < 10 ? "0" : "") + n + ".png"; }
   function toBlob(c) { return new Promise(function (ok) { c.toBlob(function (b) { ok(b); }, "image/png"); }); }
   function download(blob, name) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
