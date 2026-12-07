@@ -195,9 +195,8 @@ private struct RotateVeil: View {
                     if !repo.settings.logoId.isEmpty { RemoteImage(url: repo.media(repo.settings.logoId), fill: false) }
                     else { Image(uiImage: Bundle.main.path(forResource: "uno_logo", ofType: "png").flatMap { UIImage(contentsOfFile: $0) } ?? UIImage(named: "Logo") ?? UIImage()).resizable().scaledToFit() }
                 }
-                .frame(width: 130, height: 130)
-                .shadow(color: th.p.gold.opacity(0.45), radius: 26)
-                Text("UNO AIRWAYS").font(.system(size: 16, weight: .bold, design: .serif)).tracking(5).foregroundColor(th.p.gold)
+                .frame(width: 210, height: 210)
+                .shadow(color: th.p.gold.opacity(0.45), radius: 34)
             }
         }
     }

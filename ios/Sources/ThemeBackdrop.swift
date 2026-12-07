@@ -230,51 +230,151 @@ private struct LiquidSky: View {
 }
 
 /* ---------------- New Year: warm winter night, glowing lights, falling snow, a snowdrift ---------------- */
+/* New Year: a snowy winter night in a pine forest — stars, a garland of glowing bulbs across the top, warm lights,
+   three layers of falling snow, fir trees with snow on the sides and a snowdrift at the bottom. Same drawing on Android. */
+enum Winter {
+    static func rnd(_ i: Int, _ k: Double) -> Double { var a = sin(Double(i) * 12.9898 + k * 78.233) * 43758.5453; a -= floor(a); return a }
+    static let bulbs: [UInt32] = [0xFFFF4D5A, 0xFFFFD36B, 0xFF5BE38A, 0xFFCFE8FF]
+}
+
 private struct WinterSky: View {
     let moving: Bool
-    private static let flakes: [(CGFloat, CGFloat, Double, CGFloat, Double)] = (1...26).map { i in
-        var a = sin(Double(i) * 12.9898) * 43758.5453, b = sin(Double(i) * 78.233) * 12345.678
-        a -= floor(a); b -= floor(b)
-        return (CGFloat(a), CGFloat(3 + b * 5), 10 + b * 10, CGFloat(a * 44 - 22), b * 20)
-    }
-    private static let lights: [(CGFloat, CGFloat, CGFloat, UInt32)] = [
-        (0.10, 0.14, 0.024, 0x8CFFC460), (0.26, 0.06, 0.018, 0x73FF785A), (0.84, 0.10, 0.03, 0x80FFD278), (0.68, 0.22, 0.02, 0x59FF5A50),
-        (0.92, 0.34, 0.022, 0x4778DC8C), (0.06, 0.44, 0.026, 0x66FFB45A), (0.18, 0.70, 0.02, 0x52FF6E5A), (0.88, 0.66, 0.028, 0x6BFFC86E)]
+    var trees = true
+    var garland = true
     var body: some View {
-        GeometryReader { gp in
-            let w = gp.size.width, h = gp.size.height
-            ZStack {
-                LinearGradient(stops: [.init(color: Color(argb: 0xFF2B0E0B), location: 0), .init(color: Color(argb: 0xFF3A130F), location: 0.38), .init(color: Color(argb: 0xFF24170E), location: 0.7), .init(color: Color(argb: 0xFF132715), location: 1)], startPoint: .top, endPoint: .bottom)
-                ZStack {
-                    ForEach(0..<Self.lights.count, id: \.self) { i in
-                        let L = Self.lights[i], r = L.2 * max(w, h) * 2.2
-                        Circle().fill(RadialGradient(colors: [Color(argb: L.3), .clear], center: .center, startRadius: 0, endRadius: r))
-                            .frame(width: 2 * r, height: 2 * r).position(x: L.0 * w, y: L.1 * h)
-                    }
-                }.blur(radius: 10)
-                Clock(moving: moving, fps: 30) { t in
-                    Canvas { ctx, size in
-                        for f in Self.flakes {
-                            let ph = frac(t + f.4, f.2)
-                            let yy = -0.03 * h + CGFloat(ph) * h * 1.11
-                            let sway = f.3 * CGFloat(sin(ph * .pi))
-                            let xx = f.0 * size.width + sway
-                            ctx.fill(Path(ellipseIn: CGRect(x: xx - f.1 / 2, y: yy - f.1 / 2, width: f.1, height: f.1)), with: .color(.white.opacity(0.9)))
-                        }
-                    }
+        Clock(moving: moving, fps: 30) { t in
+            Canvas { ctx, size in WinterSky.draw(&ctx, size, t, trees: trees, garland: garland) }
+        }
+    }
+
+    static func draw(_ ctx: inout GraphicsContext, _ size: CGSize, _ t: Double, trees: Bool, garland: Bool) {
+        let w = size.width, h = size.height
+        let full = CGRect(origin: .zero, size: size)
+        // sky: midnight blue at the top into the pine forest at the bottom
+        ctx.fill(Path(full), with: .linearGradient(Gradient(stops: [.init(color: Color(argb: 0xFF020A14), location: 0), .init(color: Color(argb: 0xFF05160F), location: 0.45),
+                                                                     .init(color: Color(argb: 0xFF0A2617), location: 0.8), .init(color: Color(argb: 0xFF0D3020), location: 1)]),
+                                                   startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
+        // warm lights far away (slow breathing)
+        let glows: [(Double, Double, Double, UInt32)] = [(0.12, 0.30, 0.42, 0x38FFB347), (0.88, 0.22, 0.38, 0x2EFF4D5A), (0.70, 0.55, 0.46, 0x245BE38A), (0.20, 0.72, 0.40, 0x2EFFD36B), (0.50, 0.12, 0.50, 0x1F8FB8FF)]
+        for (i, gl) in glows.enumerated() {
+            let r = CGFloat(gl.2) * max(w, h) * CGFloat(0.85 + 0.15 * sin(t * 0.5 + Double(i)))
+            let c = CGPoint(x: CGFloat(gl.0) * w, y: CGFloat(gl.1) * h)
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
+                     with: .radialGradient(Gradient(colors: [Color(argb: gl.3), .clear]), center: c, startRadius: 0, endRadius: r))
+        }
+        // stars
+        for i in 0..<46 {
+            let x = CGFloat(rnd(i, 1)) * w, y = CGFloat(rnd(i, 2)) * h * 0.5
+            let sp: Double = 1.2 + rnd(i, 3) * 2
+            let a: Double = 0.25 + 0.75 * (0.5 + 0.5 * sin(t * sp + rnd(i, 4) * 6.28))
+            let r = CGFloat(0.6 + rnd(i, 5) * 1.1)
+            var c = ctx; c.opacity = a
+            c.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(Color(argb: 0xFFEAF3FF)))
+        }
+        // fir trees on both sides, with snow on the branches
+        if trees {
+            let firs: [(Double, Double, Double)] = [(0.02, 0.30, 0.20), (0.15, 0.20, 0.14), (0.98, 0.32, 0.21), (0.85, 0.22, 0.15)]
+            for f in firs {
+                let cx = CGFloat(f.0) * w, th = CGFloat(f.1) * h, tw = CGFloat(f.2) * w, base = h * 0.95
+                for tier in 0..<4 {
+                    let k = CGFloat(tier) / 4
+                    let top = base - th + th * k * 0.72
+                    let bot = top + th * 0.42
+                    let half = tw * (0.28 + 0.24 * k)
+                    var tree = Path(); tree.move(to: CGPoint(x: cx, y: top)); tree.addLine(to: CGPoint(x: cx + half, y: bot)); tree.addLine(to: CGPoint(x: cx - half, y: bot)); tree.closeSubpath()
+                    ctx.fill(tree, with: .linearGradient(Gradient(colors: [Color(argb: 0xFF0E3A24), Color(argb: 0xFF052014)]), startPoint: CGPoint(x: cx, y: top), endPoint: CGPoint(x: cx, y: bot)))
+                    var snow = Path()
+                    snow.move(to: CGPoint(x: cx - half * 0.92, y: bot - 1))
+                    snow.addQuadCurve(to: CGPoint(x: cx, y: bot - th * 0.05), control: CGPoint(x: cx - half * 0.45, y: bot - th * 0.07))
+                    snow.addQuadCurve(to: CGPoint(x: cx + half * 0.92, y: bot - 1), control: CGPoint(x: cx + half * 0.45, y: bot - th * 0.07))
+                    ctx.stroke(snow, with: .color(Color(argb: 0xE6F4F8FF)), style: StrokeStyle(lineWidth: max(2, tw * 0.035), lineCap: .round))
                 }
-                /* snowdrift */
-                Path { p in
-                    let top = h * 0.87
-                    p.move(to: CGPoint(x: 0, y: top + h * 0.065))
-                    p.addCurve(to: CGPoint(x: w * 0.3, y: top + h * 0.052), control1: CGPoint(x: w * 0.1, y: top + h * 0.02), control2: CGPoint(x: w * 0.2, y: top + h * 0.04))
-                    p.addCurve(to: CGPoint(x: w * 0.625, y: top + h * 0.048), control1: CGPoint(x: w * 0.4, y: top + h * 0.017), control2: CGPoint(x: w * 0.52, y: top + h * 0.022))
-                    p.addCurve(to: CGPoint(x: w, y: top + h * 0.057), control1: CGPoint(x: w * 0.72, y: top + h * 0.013), control2: CGPoint(x: w * 0.85, y: top + h * 0.026))
-                    p.addLine(to: CGPoint(x: w, y: h)); p.addLine(to: CGPoint(x: 0, y: h)); p.closeSubpath()
-                }
-                .fill(LinearGradient(colors: [Color(argb: 0xFFF4F8FF), Color(argb: 0xFFDCE7F5)], startPoint: .top, endPoint: .bottom))
-                .opacity(0.95)
             }
         }
+        // garland across the top: a sagging wire with glowing bulbs that twinkle in turn
+        if garland {
+            for row in 0..<2 {
+                let y0 = h * (row == 0 ? -0.005 : 0.06), sag = h * (row == 0 ? 0.075 : 0.05)
+                let x0 = row == 0 ? -0.04 * w : 0.30 * w, x1 = row == 0 ? 1.04 * w : 1.06 * w
+                let p0 = CGPoint(x: x0, y: y0), p2 = CGPoint(x: x1, y: y0), p1 = CGPoint(x: (x0 + x1) / 2, y: y0 + sag * 2)
+                var wire = Path(); wire.move(to: p0); wire.addQuadCurve(to: p2, control: p1)
+                ctx.stroke(wire, with: .color(Color(argb: 0xFF1C3A28)), lineWidth: 1.6)
+                let n = row == 0 ? 15 : 9
+                for i in 1..<n {
+                    let u = CGFloat(i) / CGFloat(n)
+                    let k0: CGFloat = (1 - u) * (1 - u)
+                    let k1: CGFloat = 2 * (1 - u) * u
+                    let k2: CGFloat = u * u
+                    let px: CGFloat = k0 * p0.x + k1 * p1.x + k2 * p2.x
+                    let py: CGFloat = k0 * p0.y + k1 * p1.y + k2 * p2.y + 5
+                    let pt = CGPoint(x: px, y: py)
+                    let col = Color(argb: bulbs[(i + row) % bulbs.count])
+                    let tw = 0.5 + 0.5 * sin(t * 2.2 + Double(i) * 1.7 + Double(row))
+                    let gr: CGFloat = 13 + 6 * CGFloat(tw)
+                    var g = ctx; g.opacity = 0.35 + 0.55 * tw
+                    g.fill(Path(ellipseIn: CGRect(x: pt.x - gr, y: pt.y - gr, width: 2 * gr, height: 2 * gr)), with: .radialGradient(Gradient(colors: [col, .clear]), center: pt, startRadius: 0, endRadius: gr))
+                    ctx.fill(Path(CGRect(x: pt.x - 1.6, y: pt.y - 7, width: 3.2, height: 3)), with: .color(Color(argb: 0xFF2C4A36)))
+                    var b = ctx; b.opacity = 0.7 + 0.3 * tw
+                    b.fill(Path(ellipseIn: CGRect(x: pt.x - 3.4, y: pt.y - 4.4, width: 6.8, height: 8.8)), with: .color(col))
+                    b.fill(Path(ellipseIn: CGRect(x: pt.x - 1.6, y: pt.y - 3.2, width: 2, height: 2.6)), with: .color(.white.opacity(0.8)))
+                }
+            }
+        }
+        // snowdrift with a little sparkle
+        var drift = Path()
+        let top = h * 0.9
+        drift.move(to: CGPoint(x: 0, y: top + h * 0.03))
+        drift.addCurve(to: CGPoint(x: w * 0.35, y: top + h * 0.035), control1: CGPoint(x: w * 0.1, y: top - h * 0.01), control2: CGPoint(x: w * 0.22, y: top + h * 0.005))
+        drift.addCurve(to: CGPoint(x: w * 0.68, y: top + h * 0.03), control1: CGPoint(x: w * 0.46, y: top + h * 0.0), control2: CGPoint(x: w * 0.56, y: top - h * 0.005))
+        drift.addCurve(to: CGPoint(x: w, y: top + h * 0.02), control1: CGPoint(x: w * 0.8, y: top - h * 0.012), control2: CGPoint(x: w * 0.9, y: top + h * 0.0))
+        drift.addLine(to: CGPoint(x: w, y: h)); drift.addLine(to: CGPoint(x: 0, y: h)); drift.closeSubpath()
+        ctx.fill(drift, with: .linearGradient(Gradient(colors: [Color(argb: 0xFFF2F7FF), Color(argb: 0xFFC9D8EC)]), startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: h)))
+        for i in 0..<14 {
+            let a = max(0, sin(t * 1.6 + Double(i) * 2.3))
+            if a < 0.6 { continue }
+            let x = CGFloat(rnd(i, 7)) * w, y = top + h * 0.04 + CGFloat(rnd(i, 8)) * h * 0.05
+            var c = ctx; c.opacity = (a - 0.6) * 2.5
+            c.fill(Path(ellipseIn: CGRect(x: x - 1.5, y: y - 1.5, width: 3, height: 3)), with: .color(.white))
+        }
+        // falling snow: far (small, slow), middle, near (big, soft)
+        let layers: [(Int, Double, Double, Double, Double)] = [(34, 1.2, 0.45, 22, 0), (24, 2.4, 0.8, 14, 0), (10, 4.2, 0.9, 9, 1.4)]
+        for (li, L) in layers.enumerated() {
+            var c = ctx
+            if L.4 > 0 { c.addFilter(.blur(radius: CGFloat(L.4))) }
+            c.opacity = L.2
+            for i in 0..<L.0 {
+                let k = i + li * 100
+                let period = L.3 * (0.8 + 0.4 * rnd(k, 9))
+                let ph = frac(t + rnd(k, 10) * period, period)
+                let y = -0.04 * h + CGFloat(ph) * h * 1.08
+                let sway: Double = sin(ph * 9.42 + rnd(k, 12) * 6.28) * (10 + 14 * rnd(k, 13))
+                let x = CGFloat(rnd(k, 11)) * w + CGFloat(sway)
+                let r = CGFloat(L.1 * (0.7 + 0.6 * rnd(k, 14)))
+                c.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(.white))
+            }
+        }
+    }
+}
+
+/* light snow over the pages (Bron / UNO / Profil) on the New Year theme */
+struct PageSnow: View {
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
+            Canvas { ctx, size in
+                let t = tl.date.timeIntervalSinceReferenceDate
+                let w = size.width, h = size.height
+                for i in 0..<36 {
+                    let period: Double = 12 + 10 * Winter.rnd(i, 21)
+                    let ph = frac(t + Winter.rnd(i, 22) * period, period)
+                    let sway: Double = sin(ph * 9.42 + Winter.rnd(i, 23) * 6.28) * 14
+                    let x = CGFloat(Winter.rnd(i, 24)) * w + CGFloat(sway)
+                    let y = -0.03 * h + CGFloat(ph) * h * 1.06
+                    let r = CGFloat(1 + 2.2 * Winter.rnd(i, 25))
+                    var c = ctx; c.opacity = 0.35 + 0.45 * Winter.rnd(i, 26)
+                    c.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(.white))
+                }
+            }
+        }
+        .allowsHitTesting(false)
     }
 }

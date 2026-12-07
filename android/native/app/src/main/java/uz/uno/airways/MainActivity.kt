@@ -194,11 +194,9 @@ private fun RotateVeil() {
     val logoId = Repo.settings.collectAsState().value.raw.optString("logoId")
     Box(Modifier.fillMaxSize().background(C.ink.copy(alpha = .6f)).pointerInput(Unit) {}, contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            val m = Modifier.size(130.dp)
+            val m = Modifier.size(210.dp)
             if (logoId.isNotBlank()) coil.compose.AsyncImage(Repo.media(logoId), null, m, contentScale = androidx.compose.ui.layout.ContentScale.Fit)
             else androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.uno_logo), null, m)
-            androidx.compose.material3.Text("UNO AIRWAYS", color = C.gold, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 16.sp, letterSpacing = 5.sp)
         }
     }
 }

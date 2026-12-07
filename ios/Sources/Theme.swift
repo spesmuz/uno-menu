@@ -47,13 +47,13 @@ enum Pals {
         desc: Color(argb: 0xFFFFFFFF), dark: Color(argb: 0xFF0A0C10), onTop: Color(argb: 0xF2FFFFFF), onBot: Color(argb: 0xA6FFFFFF), onText: Color(argb: 0xFF0A0C10),
         addTop: Color(argb: 0xFFE6F6FF), addBot: Color(argb: 0xFF6FC3F5), addText: Color(argb: 0xFF06121C), price: Color(argb: 0xFF9BDCFF), badgeBg: Color(argb: 0x99000000),
         detailBg: Color(argb: 0xF2060708), glow: Color(argb: 0xFF96D2FF))
-    /* New Year: warm winter night, green velvet cards, red buttons, cream chips (web html.th-yangiyil) */
-    static let yangiyil = Pal(id: "yangiyil", ink: Color(argb: 0xFF2B0E0B), panel: Color(argb: 0xF5123C24), chip: Color(argb: 0xFFF6E9D0), chipLine: Color(argb: 0x00000000),
-        cardTop: Color(argb: 0xFF1E5A37), cardBot: Color(argb: 0xFF123C24), cardLine: Color(argb: 0xFFC8202F), cardLineOn: Color(argb: 0xFFC8202F), media1: Color(argb: 0xFFFFF8EC), media2: Color(argb: 0xFFEBD8B6),
-        line: Color(argb: 0x38FFF6E6), gold: Color(argb: 0xFFF3C55B), gold2: Color(argb: 0xFFFFE19A), text: Color(argb: 0xFFFFF6E6), muted: Color(argb: 0xFFE2CFAE), tabText: Color(argb: 0xFFF6E9D0),
-        desc: Color(argb: 0xD6FFF6E6), dark: Color(argb: 0xFF1E0B08), onTop: Color(argb: 0xFFE8414C), onBot: Color(argb: 0xFFC8202F), onText: Color(argb: 0xFFFFF6E6),
-        addTop: Color(argb: 0xFFE8414C), addBot: Color(argb: 0xFF9E121C), addText: Color(argb: 0xFFFFF6E6), price: Color(argb: 0xFFF3C55B), badgeBg: Color(argb: 0xFFFFF6E6),
-        detailBg: Color(argb: 0xF52B0E0B), glow: Color(argb: 0xFFFF9646))
+    /* New Year: a snowy night in a pine forest — emerald velvet cards with gold edges, red buttons, frosted glass chips, a garland of lights */
+    static let yangiyil = Pal(id: "yangiyil", ink: Color(argb: 0xFF04110C), panel: Color(argb: 0xF20B2A1C), chip: Color(argb: 0xB3082016), chipLine: Color(argb: 0x66F6E9D0),
+        cardTop: Color(argb: 0xFF1D5A3A), cardBot: Color(argb: 0xFF0C3020), cardLine: Color(argb: 0x99F3C55B), cardLineOn: Color(argb: 0xFFF3C55B), media1: Color(argb: 0xFF0E2B1D), media2: Color(argb: 0xFF061710),
+        line: Color(argb: 0x33FFF6E6), gold: Color(argb: 0xFFF3C55B), gold2: Color(argb: 0xFFFFE19A), text: Color(argb: 0xFFFFF8EC), muted: Color(argb: 0xFFD8C9A8), tabText: Color(argb: 0xFFF6E9D0),
+        desc: Color(argb: 0xE0FFF6E6), dark: Color(argb: 0xFF1E0B08), onTop: Color(argb: 0xFFE8414C), onBot: Color(argb: 0xFFB71C29), onText: Color(argb: 0xFFFFF8EC),
+        addTop: Color(argb: 0xFFE8414C), addBot: Color(argb: 0xFFA3141F), addText: Color(argb: 0xFFFFF8EC), price: Color(argb: 0xFFF3C55B), badgeBg: Color(argb: 0xB3061710),
+        detailBg: Color(argb: 0xFF07180F), glow: Color(argb: 0xFFFFB347))
     static let all: [String: Pal] = ["classic": classic, "aurora": aurora, "boarding": boarding, "liquid": liquid, "yangiyil": yangiyil]
 }
 
@@ -68,17 +68,23 @@ final class Th: ObservableObject {
 
 /* colours of the pages (Bron / UNO / Profil): their own navy look, as on the web's .wpage */
 enum C {
-    static let pGold = Color(argb: 0xFFE8B04B)
+    private static var xmas: Bool { Th.shared.p.id == "yangiyil" }
+    static var pGold: Color { xmas ? Color(argb: 0xFFF3C55B) : Color(argb: 0xFFE8B04B) }
     static let red = Color(argb: 0xFFFF9C9C)
     static let green = Color(argb: 0xFF7CE0A6)
-    static let pageTop = Color(argb: 0xFF02040C)
-    static let pageMid = Color(argb: 0xFF06102A)
-    static let pageBot = Color(argb: 0xFF081634)
+    /* New Year: the pages turn into a snowy pine night too */
+    static var pageTop: Color { xmas ? Color(argb: 0xFF030C09) : Color(argb: 0xFF02040C) }
+    static var pageMid: Color { xmas ? Color(argb: 0xFF0A2618) : Color(argb: 0xFF06102A) }
+    static var pageBot: Color { xmas ? Color(argb: 0xFF0E3322) : Color(argb: 0xFF081634) }
+    static var glowA: Color { xmas ? Color(argb: 0x38E8414C) : Color(argb: 0x2E4F6EFF) }
+    static var glowB: Color { xmas ? Color(argb: 0x2EF3C55B) : Color(argb: 0x1AFFAA5A) }
+    static var barTop: Color { xmas ? Color(argb: 0xF7123A26) : Color(argb: 0xF7181E34) }
+    static var barBot: Color { xmas ? Color(argb: 0xFA071A10) : Color(argb: 0xFA090C1A) }
     static let wGold = Color(argb: 0xFFFFC94D)
     static let wGold1 = Color(argb: 0xFFFFE08A)
     static let wDark = Color(argb: 0xFF1A1306)
-    static let wField = Color(argb: 0x8C020814)
-    static let wLine = Color(argb: 0x29FFFFFF)
+    static var wField: Color { xmas ? Color(argb: 0x8C02100A) : Color(argb: 0x8C020814) }
+    static var wLine: Color { xmas ? Color(argb: 0x38F6E9D0) : Color(argb: 0x29FFFFFF) }
     static let miles = Color(argb: 0xFFFFD27A)
 }
 

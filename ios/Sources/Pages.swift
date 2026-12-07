@@ -14,11 +14,12 @@ struct WPage<Content: View>: View {
             LinearGradient(stops: [.init(color: C.pageTop, location: 0), .init(color: C.pageMid, location: 0.55), .init(color: C.pageBot, location: 1)], startPoint: .top, endPoint: .bottom)
             GeometryReader { gp in
                 ZStack {
-                    RadialGradient(colors: [Color(argb: 0x2E4F6EFF), .clear], center: UnitPoint(x: 0.18, y: 0.08), startRadius: 0, endRadius: gp.size.width * 0.8)
-                    RadialGradient(colors: [Color(argb: 0x1AFFAA5A), .clear], center: UnitPoint(x: 0.9, y: 0.16), startRadius: 0, endRadius: gp.size.width * 0.7)
+                    RadialGradient(colors: [C.glowA, .clear], center: UnitPoint(x: 0.18, y: 0.08), startRadius: 0, endRadius: gp.size.width * 0.8)
+                    RadialGradient(colors: [C.glowB, .clear], center: UnitPoint(x: 0.9, y: 0.16), startRadius: 0, endRadius: gp.size.width * 0.7)
                 }
             }
         }
+        .overlay(Group { if Th.shared.p.id == "yangiyil" { PageSnow() } })
         .ignoresSafeArea()
         .overlay(
             ScrollView {
@@ -339,7 +340,7 @@ struct TabBar: View {
         .padding(5)
         .frame(height: Bar.height(land))
         .frame(maxWidth: land ? min(520, UIScreen.main.bounds.width * 0.7) : .infinity)
-        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(LinearGradient(colors: [Color(argb: 0xF7181E34), Color(argb: 0xFA090C1A)], startPoint: .top, endPoint: .bottom)))
+        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(LinearGradient(colors: [C.barTop, C.barBot], startPoint: .top, endPoint: .bottom)))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color(argb: 0x24FFFFFF), lineWidth: 1))
         .shadow(color: .black.opacity(0.5), radius: 12, y: 6)
         .padding(.horizontal, land ? 0 : 10)

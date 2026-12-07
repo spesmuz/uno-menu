@@ -748,7 +748,7 @@ private struct DishCard: View {
         .padding(pad)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(shape.fill(LinearGradient(colors: [p.cardTop, p.cardBot], startPoint: .top, endPoint: .bottom)))
-        .overlay(shape.strokeBorder(center ? p.cardLineOn : p.cardLine, lineWidth: p.id == "classic" ? 1 : (p.id == "yangiyil" ? 3 : 1.5)))
+        .overlay(shape.strokeBorder(center ? p.cardLineOn : p.cardLine, lineWidth: p.id == "classic" ? 1 : (p.id == "yangiyil" ? 2 : 1.5)))
         .overlay(alignment: .top) { if p.id == "yangiyil" { SnowCap().frame(height: g.x(30)).offset(y: -g.x(13)).padding(.horizontal, -g.x(6)).allowsHitTesting(false) } }
         .overlay(alignment: .topLeading) { if p.id == "yangiyil" && center { Bow().frame(width: g.x(80), height: g.x(70)).offset(x: -g.x(22), y: -g.x(30)).allowsHitTesting(false) } }
         .shadow(color: center && !Repo.shared.tabletMode ? p.glow.opacity(0.22) : .clear, radius: g.x(20))
@@ -785,7 +785,7 @@ struct BadgeView: View {
         let p = th.p
         HStack(spacing: g.x(6)) {
             if dot { Circle().fill(Color(argb: 0xFFE5484D)).frame(width: g.x(7), height: g.x(7)) }
-            Text(text).font(.manr(g.x(11), .bold)).tracking(g.x(0.9)).foregroundColor(p.id == "yangiyil" ? Color(argb: 0xFF7A0B13) : (gold ? p.gold : p.text)).lineLimit(1)
+            Text(text).font(.manr(g.x(11), .bold)).tracking(g.x(0.9)).foregroundColor(gold ? p.gold : p.text).lineLimit(1)
         }
         .padding(.horizontal, g.x(12)).frame(height: g.x(26))
         .background(RoundedRectangle(cornerRadius: g.x(p.mono ? 7 : 13)).fill(p.badgeBg))
@@ -800,7 +800,7 @@ struct RatingBadge: View {
         let p = th.p
         HStack(spacing: g.x(5)) {
             Image(systemName: "star.fill").font(.system(size: g.x(11))).foregroundColor(p.gold)
-            Text(String(format: "%.1f", s.avg)).font(.manr(g.x(11), .bold)).foregroundColor(p.id == "yangiyil" ? Color(argb: 0xFF7A0B13) : p.text)
+            Text(String(format: "%.1f", s.avg)).font(.manr(g.x(11), .bold)).foregroundColor(p.text)
             Text("(\(s.cnt))").font(.manr(g.x(11), .semibold)).foregroundColor(p.muted)
         }
         .padding(.horizontal, g.x(12)).frame(height: g.x(26))
@@ -818,13 +818,13 @@ private struct MoreBtn: View {
         let p = th.p, kc = d.kcal > 0, xmas = p.id == "yangiyil"
         Button(action: action) {
             HStack(spacing: g.x(7)) {
-                Image(systemName: kc ? "flame" : "info.circle").font(.system(size: g.x(kc ? 12 : 15), weight: .semibold)).foregroundColor(xmas ? Color(argb: 0xFFC8202F) : (kc ? p.gold : p.text))
+                Image(systemName: kc ? "flame" : "info.circle").font(.system(size: g.x(kc ? 12 : 15), weight: .semibold)).foregroundColor(xmas ? Color(argb: 0xFFFF6B74) : (kc ? p.gold : p.text))
                 Text(kc ? (d.kcalEst ? "≈ " : "") + num(Int64(d.kcal)) + " " + L.tr(lang.lang, "kcal") : L.tr(lang.lang, "more"))
-                    .font(.manr(g.x(13), .bold)).foregroundColor(xmas ? Color(argb: 0xFF164A2C) : .white).lineLimit(1)
+                    .font(.manr(g.x(13), .bold)).foregroundColor(xmas ? p.text : .white).lineLimit(1)
             }
             .padding(.horizontal, g.x(16)).frame(height: g.x(g.phone ? 42 : 44))
-            .background(Capsule().fill(xmas ? Color(argb: 0xFFF6E9D0) : Color(argb: 0xFF23252B)))
-            .overlay(Capsule().strokeBorder(xmas ? .clear : (kc ? p.gold.opacity(0.45) : Color(argb: 0x29FFFFFF)), lineWidth: 1))
+            .background(Capsule().fill(xmas ? Color(argb: 0xB3082016) : Color(argb: 0xFF23252B)))
+            .overlay(Capsule().strokeBorder(xmas ? Color(argb: 0x59F6E9D0) : (kc ? p.gold.opacity(0.45) : Color(argb: 0x29FFFFFF)), lineWidth: 1))
         }
         .buttonStyle(PressDim())
     }
@@ -950,7 +950,7 @@ private struct Langs: View {
                 let on = lang.lang == code
                 Button { lang.set(code) } label: {
                     Text(code.uppercased()).font(.manr(g.x(g.phone ? 11 : 12), .extrabold)).tracking(g.x(0.5))
-                        .foregroundColor(on ? p.onText : (p.id == "yangiyil" ? Color(argb: 0xFF7A0B13) : p.tabText))
+                        .foregroundColor(on ? p.onText : p.tabText)
                         .padding(.horizontal, g.x(8)).frame(minWidth: g.x(g.phone ? 36 : 42)).frame(height: g.x(g.phone ? 32 : 36))
                         .background(Capsule().fill(on ? AnyShapeStyle(LinearGradient(colors: [p.onTop, p.onBot], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(Color.clear)))
                 }
