@@ -264,10 +264,10 @@ private struct WinterSky: View {
         }
         // stars
         for i in 0..<46 {
-            let x = CGFloat(rnd(i, 1)) * w, y = CGFloat(rnd(i, 2)) * h * 0.5
-            let sp: Double = 1.2 + rnd(i, 3) * 2
-            let a: Double = 0.25 + 0.75 * (0.5 + 0.5 * sin(t * sp + rnd(i, 4) * 6.28))
-            let r = CGFloat(0.6 + rnd(i, 5) * 1.1)
+            let x = CGFloat(Winter.rnd(i, 1)) * w, y = CGFloat(Winter.rnd(i, 2)) * h * 0.5
+            let sp: Double = 1.2 + Winter.rnd(i, 3) * 2
+            let a: Double = 0.25 + 0.75 * (0.5 + 0.5 * sin(t * sp + Winter.rnd(i, 4) * 6.28))
+            let r = CGFloat(0.6 + Winter.rnd(i, 5) * 1.1)
             var c = ctx; c.opacity = a
             c.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(Color(argb: 0xFFEAF3FF)))
         }
@@ -308,7 +308,7 @@ private struct WinterSky: View {
                     let px: CGFloat = k0 * p0.x + k1 * p1.x + k2 * p2.x
                     let py: CGFloat = k0 * p0.y + k1 * p1.y + k2 * p2.y + 5
                     let pt = CGPoint(x: px, y: py)
-                    let col = Color(argb: bulbs[(i + row) % bulbs.count])
+                    let col = Color(argb: Winter.bulbs[(i + row) % Winter.bulbs.count])
                     let tw = 0.5 + 0.5 * sin(t * 2.2 + Double(i) * 1.7 + Double(row))
                     let gr: CGFloat = 13 + 6 * CGFloat(tw)
                     var g = ctx; g.opacity = 0.35 + 0.55 * tw
@@ -332,7 +332,7 @@ private struct WinterSky: View {
         for i in 0..<14 {
             let a = max(0, sin(t * 1.6 + Double(i) * 2.3))
             if a < 0.6 { continue }
-            let x = CGFloat(rnd(i, 7)) * w, y = top + h * 0.04 + CGFloat(rnd(i, 8)) * h * 0.05
+            let x = CGFloat(Winter.rnd(i, 7)) * w, y = top + h * 0.04 + CGFloat(Winter.rnd(i, 8)) * h * 0.05
             var c = ctx; c.opacity = (a - 0.6) * 2.5
             c.fill(Path(ellipseIn: CGRect(x: x - 1.5, y: y - 1.5, width: 3, height: 3)), with: .color(.white))
         }
@@ -344,12 +344,12 @@ private struct WinterSky: View {
             c.opacity = L.2
             for i in 0..<L.0 {
                 let k = i + li * 100
-                let period = L.3 * (0.8 + 0.4 * rnd(k, 9))
-                let ph = frac(t + rnd(k, 10) * period, period)
+                let period = L.3 * (0.8 + 0.4 * Winter.rnd(k, 9))
+                let ph = frac(t + Winter.rnd(k, 10) * period, period)
                 let y = -0.04 * h + CGFloat(ph) * h * 1.08
-                let sway: Double = sin(ph * 9.42 + rnd(k, 12) * 6.28) * (10 + 14 * rnd(k, 13))
-                let x = CGFloat(rnd(k, 11)) * w + CGFloat(sway)
-                let r = CGFloat(L.1 * (0.7 + 0.6 * rnd(k, 14)))
+                let sway: Double = sin(ph * 9.42 + Winter.rnd(k, 12) * 6.28) * (10 + 14 * Winter.rnd(k, 13))
+                let x = CGFloat(Winter.rnd(k, 11)) * w + CGFloat(sway)
+                let r = CGFloat(L.1 * (0.7 + 0.6 * Winter.rnd(k, 14)))
                 c.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(.white))
             }
         }
