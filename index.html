@@ -1223,6 +1223,9 @@ html.th-yangiyil .wava{border:2px solid var(--y-cream);background:linear-gradien
 html.th-yangiyil .wava i{background:var(--y-cream);color:#7A0B13}
 html.th-yangiyil .wnews small{color:var(--gold)}
 html.th-yangiyil .wpass::before,html.th-yangiyil .wpass::after{background:#2A120E}
+html.framed #sky{display:none!important} html.framed #menuView::before,html.framed #menuView::after{animation:none!important} html.framed .slide.center .media::after{display:none!important}
+html.framed *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.framed #wtabs,html.framed .wpage{display:none!important}
 /* ================= Admin panel in the menu's look (glass on the theme's night sky) ================= */
 html.th-boarding #adminView,html.th-boarding #editorHost{--gold:#FFC94D;--gold2:#FFE08A;--panel:rgba(14,26,58,.55);--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.16);--text:#F2F6FF;--muted:#A9B8D6;--fieldBg:rgba(3,7,20,.55)}
 html.th-aurora #adminView,html.th-aurora #editorHost{--gold:#F3C873;--gold2:#FFE2A8;--panel:rgba(20,26,58,.55);--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.15);--text:#EEF2FF;--muted:#A6AFCF;--fieldBg:rgba(2,5,16,.55)}
@@ -1581,6 +1584,8 @@ var LIGHT_MEDIA=(function(){ try{ var dm=navigator.deviceMemory||0, hc=navigator
 /* every Android device gets the light design (before: only phone-sized screens, so tablets ran the full heavy one);
    weak devices also drop the soft shadows and fades that make swiping stutter */
 try{ if(/Android/i.test(navigator.userAgent||"")) document.documentElement.classList.add("and"); if(LIGHT_MEDIA) document.documentElement.classList.add("lite"); }catch(_){}
+/* ofitsiant telefonidagi "Menyu" (ichki oyna): engil rejim — fon animatsiyalari va xira qatlamlarsiz */
+try{ if(window.self!==window.top && /[?&]view=menu/.test(location.search)) document.documentElement.classList.add("framed","and"); }catch(_){}
 /* iPhone / iPad: the 1440 HEVC copy (sharper, hardware-decoded); weak devices: 720, then 540 */
 var APPLE_HQ=(function(){ try{ var v=document.createElement("video"); return (/iPhone|iPad|iPod/.test(navigator.userAgent||"")||(/Macintosh/.test(navigator.userAgent||"")&&navigator.maxTouchPoints>1)||window.UNO_INSETS!==undefined) && !!v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1"')!==""; }catch(_){ return false; } })();
 function vblob(id){ if(!id) return blob(id); if(APPLE_HQ&&!LIGHT_MEDIA&&VOPT[id+"@l"]) return VOPT[id+"@l"]; if(!LIGHT_MEDIA) return blob(id); return VOPT[id+"@m"]||VOPT[id+"@s"]||blob(id); }
@@ -7184,7 +7189,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v207";
+var APP_V="uno-v208";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };

@@ -28,8 +28,13 @@
   html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
   /* hech narsa ekrandan kengroq bo'lib, sahifani yonga surmasin (Android chatida shunday bo'lgan edi) */
   html { overflow-x: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } body { max-width: 100%; } main, .msgs, .msgs > * { min-width: 0; } img { max-width: 100%; }
-  body { padding: calc(63px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom); min-height: 100vh;
-         background: radial-gradient(120% 60% at 50% -10%, #17295A 0%, var(--bg) 60%) fixed; }
+  body { padding: calc(63px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom); min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(120% 60% at 50% -10%, #17295A 0%, var(--bg) 60%); }
+  /* menyu ochiq bo'lsa orqadagi sahifa umuman chizilmaydi (Android'da menyu sekinlashardi) */
+  body.wm-open > header, body.wm-open > main, body.wm-open > .tabs, body.wm-open::before { display: none !important; }
+  /* Android: xira (blur) qatlamlar o'rniga to'q fon — WebView'da ular har kadrda qayta chiziladi */
+  html.and header, html.and .tabs, html.and .tpop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html.and header { background: rgba(11,21,48,.98); } html.and .tabs { background: rgba(19,34,74,.98); }
   button, input, textarea { font-family: inherit; }
   :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
@@ -257,6 +262,7 @@
   <button type="button" data-tab="prof"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg></i>Profil<span class="bd" id="profBd">!</span></button>
 </nav>
 <script>
+try { if (/Android/i.test(navigator.userAgent || "")) document.documentElement.classList.add("and"); } catch (_) {}
 (function () {
   var SB_URL = "https://eaxavnixuqgwashplnhz.supabase.co", SB_KEY = "sb_publishable_gILXDU_L8vepyEbsF87Tcg_hYyMpril";
   var app = window.UnoWaiter || null;   // native app: it rings by itself
@@ -394,6 +400,7 @@
   }
   function render() {
     if (!data) return;
+    if (document.body.classList.contains("wm-open")) { try { alarm((data.calls || []).some(function (c) { return c.status === "new" && (c.mine || c.common || !data.me || data.me.unmapped); })); } catch (_) {} return; }   // menyu ochiq: faqat jiringlash, sahifa yopilganda chiziladi
     var list = data.calls || [];
     var fresh = list.filter(function (c) { return c.status === "new"; }).sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); });
     var unm = !data.me || data.me.unmapped;
@@ -465,12 +472,13 @@
     if ($("wmenu")) return;
     var box = document.createElement("div"); box.className = "wmenu"; box.id = "wmenu";
     box.innerHTML = '<div class="bar"><button type="button" id="wmBack">← Orqaga</button><span>Menyu · faqat ko\'rish</span></div><iframe src="index.html?view=menu" title="Menyu"></iframe>';
-    document.body.appendChild(box);
+    document.body.appendChild(box); document.body.classList.add("wm-open");
     $("wmBack").onclick = function () { closeMenu(true); };
     try { history.pushState({ wmenu: 1 }, ""); } catch (_) {}
   }
   function closeMenu(fromButton) {
-    var m = $("wmenu"); if (!m) return; m.remove();
+    var m = $("wmenu"); if (!m) return; m.remove(); document.body.classList.remove("wm-open");
+    try { render(); chatRender(); } catch (_) {}
     if (fromButton) { try { if (history.state && history.state.wmenu) history.back(); } catch (_) {} }
   }
   window.addEventListener("popstate", function () { closeMenu(false); });
@@ -481,6 +489,7 @@
   function badge() { var b = $("chatBd"); b.textContent = chat.unread > 99 ? "99+" : String(chat.unread); b.style.display = chat.unread > 0 && tab !== "chat" ? "block" : "none"; }
   function chatRender() {
     badge();
+    if (document.body.classList.contains("wm-open")) return;
     if (tab !== "chat") return;
     $("debtBox").innerHTML = chat.debt > 0 ? '<div class="debt"><span>Jarimalar bo\'yicha qarzingiz</span><b>' + money(chat.debt) + '</b></div>' : "";
     if (!chat.loaded) return;
