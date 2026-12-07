@@ -151,6 +151,7 @@ jobs:
         run: |
           cd out
           rm -f *-full.log.tmp
+          find . -type f -size +90M -print -delete   # GitHub refuses files over 100 MB (long demo video)
           for f in *-full.log; do [ -f "$f" ] && tail -n 300 "$f" > "${f%.log}-tail.log" && rm "$f"; done
           echo "run ${{ github.run_number }} ${{ job.status }} $(date -u)" > status.txt
           git init -q -b ios-ci
