@@ -14,6 +14,7 @@ concurrency:
 jobs:
   shots:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -21,9 +22,6 @@ jobs:
           - name: phone
             profile: pixel_6
             ram: 4096
-          - name: tablet
-            profile: pixel_tablet
-            ram: 2048
           - name: small        # a small phone with "large display size" and big system text
             profile: Nexus 5
             ram: 2048

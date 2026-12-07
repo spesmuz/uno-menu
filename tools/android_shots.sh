@@ -15,7 +15,7 @@ sleep 30
 tap "Wait" 2
 n=0
 shot(){ n=$((n+1)); adb exec-out screencap -p > "$OUT/${P}_$(printf %02d $n)_$1.png"; echo "shot $1"; }
-tap(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
+tap(){ timeout 25 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
   xy=$(python3 tools/ui_tap.py /tmp/u.xml "$1") && adb shell input tap $xy || echo "not found: $1"; sleep ${2:-4}; }
 size=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${size%x*}; H=${size#*x}
 swipe(){ adb shell input swipe $((W*8/10)) $((H/2)) $((W*2/10)) $((H/2)) 250; sleep 5; }
