@@ -54,8 +54,8 @@ adb shell input keyevent 4; sleep 4; shot after_ai
 tap "tab_profile" 3; adb shell input keyevent 4; sleep 2; shot back_to_menu
 adb shell am start -n $PKG/.MainActivity; sleep 4
 adb shell rotation 2>/dev/null
-adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 6; shot landscape
-adb shell settings put system user_rotation 0; sleep 3
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; adb shell cmd window user-rotation lock 1 2>/dev/null; sleep 7; shot landscape; adb shell input swipe $((H*70/100)) $((W/2)) $((H*30/100)) $((W/2)) 300; sleep 3; shot landscape2
+adb shell settings put system user_rotation 0; adb shell cmd window user-rotation lock 0 2>/dev/null; sleep 3
 # themes: switch live many times (the admin's choice arrives the same way) and check the app keeps drawing smoothly
 adb shell am start -n $PKG/.MainActivity; sleep 3
 tap "tab_menu" 3
