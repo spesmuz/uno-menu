@@ -121,7 +121,7 @@ private struct MenuStage: View {
         let l = lang.lang
         let p = th.p
         let seq = cats.filter { c in list.contains { $0.cat == c.id } }
-        let pad = g.phone ? EdgeInsets(top: g.x(12), leading: g.x(14), bottom: 0, trailing: g.x(14)) : EdgeInsets(top: g.x(22), leading: g.x(32), bottom: 0, trailing: g.x(32))
+        let pad = g.phone ? EdgeInsets(top: g.kind == .phone && Geo.windowSafe.top > 30 ? -6 : g.x(12), leading: g.x(14), bottom: 0, trailing: g.x(14)) : EdgeInsets(top: g.x(22), leading: g.x(32), bottom: 0, trailing: g.x(32))
         let bottomPad = g.x(g.phone ? 54 : 66) + bottomInset
         ZStack {
             ThemeBackdrop(moving: nav.tab == 0 && detail == nil && !cartOpen)
@@ -131,6 +131,8 @@ private struct MenuStage: View {
                            onCat: { pickCat($0, list) },
                            onWaiter: { st.send("waiter", table: table, all: list, service: repo.settings.service, lang: l) },
                            onCart: { Sfx.play("tick"); cartOpen = true })
+                    /* phone on its side: logo in the top-left corner, search and cart in the top-right, the sections get the room between */
+                    .padding(.horizontal, g.kind == .phoneL ? -max(0, Geo.windowSafe.left + g.x(14) - 22) : 0)
                 if searchOpen && !query.blank {
                     SearchResults(dishes: list, query: query) { d in
                         Sfx.play("dish"); searchOpen = false; query = ""
@@ -244,8 +246,9 @@ private struct MenuHeader: View {
                 middle
             }
         } else {
-            HStack(spacing: g.x(14)) {
-                LogoView(settings: settings).frame(minWidth: g.x(150), maxWidth: g.x(250), alignment: .leading)
+            HStack(spacing: g.x(g.phone ? 12 : 14)) {
+                if g.phone { LogoView(settings: settings).fixedSize() }
+                else { LogoView(settings: settings).frame(minWidth: g.x(150), maxWidth: g.x(250), alignment: .leading) }
                 middle.frame(maxWidth: searchOpen ? g.x(480) : .infinity).frame(maxWidth: .infinity)
                 buttons
             }

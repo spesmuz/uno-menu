@@ -110,6 +110,10 @@ struct Geo {
     var phone: Bool { kind == .phone || kind == .phoneL }
     var portrait: Bool { kind == .phone || kind == .port }
     func x(_ v: CGFloat) -> CGFloat { v * u }
+    /* the screen's own safe area (Dynamic Island / notch, rounded corners), whatever the view sits in */
+    static var windowSafe: UIEdgeInsets {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }.first { $0.isKeyWindow }?.safeAreaInsets ?? .zero
+    }
 
     static let OP: [CGFloat] = [1, 1, 0.8, 0, 0]
     static let BR: [CGFloat] = [1, 0.55, 0.36, 0.3, 0.3]
