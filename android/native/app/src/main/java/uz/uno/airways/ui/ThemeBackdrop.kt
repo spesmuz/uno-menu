@@ -314,23 +314,23 @@ private fun winterTime(moving: Boolean): State<Float> {
 
 @Composable
 private fun WinterSky(moving: Boolean, modifier: Modifier) {
-    val time by winterTime(moving)
-    Canvas(modifier.fillMaxSize()) {
-        val t = time; val w = size.width; val h = size.height; val d = density
+    Box(modifier.fillMaxSize()) {
+        WinterStill(Modifier.fillMaxSize())      // drawn once: sky, far lights, fir trees, snowdrift, garland wires
+        WinterLive(moving, Modifier.fillMaxSize()) // each frame only the light things: stars, bulbs, falling snow
+    }
+}
+
+@Composable
+private fun WinterStill(modifier: Modifier) {
+    Canvas(modifier) {
+        val w = size.width; val h = size.height; val d = density
         drawRect(Brush.verticalGradient(0f to Color(0xFF020A14), .45f to Color(0xFF05160F), .8f to Color(0xFF0A2617), 1f to Color(0xFF0D3020)))
-        // warm lights far away (slow breathing)
         val glows = listOf(floatArrayOf(.12f, .30f, .42f) to Color(0x38FFB347), floatArrayOf(.88f, .22f, .38f) to Color(0x2EFF4D5A), floatArrayOf(.70f, .55f, .46f) to Color(0x245BE38A),
             floatArrayOf(.20f, .72f, .40f) to Color(0x2EFFD36B), floatArrayOf(.50f, .12f, .50f) to Color(0x1F8FB8FF))
-        glows.forEachIndexed { i, (g, c) ->
-            val r = g[2] * max(w, h) * (.85f + .15f * sin(t * .5f + i))
+        glows.forEach { (g, c) ->
+            val r = g[2] * max(w, h)
             drawCircle(Brush.radialGradient(listOf(c, Color.Transparent), center = Offset(g[0] * w, g[1] * h), radius = r), r, Offset(g[0] * w, g[1] * h))
         }
-        // stars
-        for (i in 0 until 46) {
-            val a = .25f + .75f * (.5f + .5f * sin(t * (1.2f + wr(i, 3.0) * 2) + wr(i, 4.0) * 6.28f))
-            drawCircle(Color(0xFFEAF3FF).copy(alpha = a), (.6f + wr(i, 5.0) * 1.1f) * d, Offset(wr(i, 1.0) * w, wr(i, 2.0) * h * .5f))
-        }
-        // fir trees on both sides, with snow on the branches
         val firs = listOf(floatArrayOf(.02f, .30f, .20f), floatArrayOf(.15f, .20f, .14f), floatArrayOf(.98f, .32f, .21f), floatArrayOf(.85f, .22f, .15f))
         for (f in firs) {
             val cx = f[0] * w; val th = f[1] * h; val tw = f[2] * w; val base = h * .95f
@@ -343,26 +343,10 @@ private fun WinterSky(moving: Boolean, modifier: Modifier) {
                     Color(0xE6F4F8FF), style = Stroke(width = max(2 * d, tw * .035f), cap = StrokeCap.Round))
             }
         }
-        // garland across the top: a sagging wire with glowing bulbs that twinkle in turn
         for (row in 0 until 2) {
-            val y0 = h * (if (row == 0) -.005f else .06f); val sag = h * (if (row == 0) .075f else .05f)
-            val x0 = if (row == 0) -.04f * w else .30f * w; val x1 = if (row == 0) 1.04f * w else 1.06f * w
-            val p1x = (x0 + x1) / 2; val p1y = y0 + sag * 2
-            drawPath(Path().apply { moveTo(x0, y0); quadraticBezierTo(p1x, p1y, x1, y0) }, Color(0xFF1C3A28), style = Stroke(width = 1.6f * d))
-            val n = if (row == 0) 15 else 9
-            for (i in 1 until n) {
-                val u = i / n.toFloat(); val k0 = (1 - u) * (1 - u); val k1 = 2 * (1 - u) * u; val k2 = u * u
-                val pt = Offset(k0 * x0 + k1 * p1x + k2 * x1, k0 * y0 + k1 * p1y + k2 * y0 + 5 * d)
-                val col = BULBS[(i + row) % BULBS.size]
-                val tw = .5f + .5f * sin(t * 2.2f + i * 1.7f + row)
-                val gr = (13 + 6 * tw) * d
-                drawCircle(Brush.radialGradient(listOf(col.copy(alpha = .35f + .55f * tw), Color.Transparent), center = pt, radius = gr), gr, pt)
-                drawRect(Color(0xFF2C4A36), Offset(pt.x - 1.6f * d, pt.y - 7 * d), Size(3.2f * d, 3 * d))
-                drawOval(col.copy(alpha = .7f + .3f * tw), Offset(pt.x - 3.4f * d, pt.y - 4.4f * d), Size(6.8f * d, 8.8f * d))
-                drawOval(Color.White.copy(alpha = .8f), Offset(pt.x - 1.6f * d, pt.y - 3.2f * d), Size(2 * d, 2.6f * d))
-            }
+            val g = garland(row, w, h)
+            drawPath(Path().apply { moveTo(g[0], g[1]); quadraticBezierTo(g[2], g[3], g[4], g[1]) }, Color(0xFF1C3A28), style = Stroke(width = 1.6f * d))
         }
-        // snowdrift with a little sparkle
         val top = h * .9f
         drawPath(Path().apply {
             moveTo(0f, top + h * .03f)
@@ -371,12 +355,47 @@ private fun WinterSky(moving: Boolean, modifier: Modifier) {
             cubicTo(w * .8f, top - h * .012f, w * .9f, top, w, top + h * .02f)
             lineTo(w, h); lineTo(0f, h); close()
         }, Brush.verticalGradient(listOf(Color(0xFFF2F7FF), Color(0xFFC9D8EC)), startY = top, endY = h))
+    }
+}
+
+/** x0, y0, control x, control y, x1 of a garland wire */
+private fun garland(row: Int, w: Float, h: Float): FloatArray {
+    val y0 = h * (if (row == 0) -.005f else .06f); val sag = h * (if (row == 0) .075f else .05f)
+    val x0 = if (row == 0) -.04f * w else .30f * w; val x1 = if (row == 0) 1.04f * w else 1.06f * w
+    return floatArrayOf(x0, y0, (x0 + x1) / 2, y0 + sag * 2, x1)
+}
+
+@Composable
+private fun WinterLive(moving: Boolean, modifier: Modifier) {
+    val time by winterTime(moving)
+    Canvas(modifier) {
+        val t = time; val w = size.width; val h = size.height; val d = density
+        for (i in 0 until 40) {
+            val a = .25f + .75f * (.5f + .5f * sin(t * (1.2f + wr(i, 3.0) * 2) + wr(i, 4.0) * 6.28f))
+            drawCircle(Color(0xFFEAF3FF).copy(alpha = a), (.6f + wr(i, 5.0) * 1.1f) * d, Offset(wr(i, 1.0) * w, wr(i, 2.0) * h * .5f))
+        }
+        for (row in 0 until 2) {
+            val g = garland(row, w, h)
+            val n = if (row == 0) 15 else 9
+            for (i in 1 until n) {
+                val u = i / n.toFloat(); val k0 = (1 - u) * (1 - u); val k1 = 2 * (1 - u) * u; val k2 = u * u
+                val pt = Offset(k0 * g[0] + k1 * g[2] + k2 * g[4], k0 * g[1] + k1 * g[3] + k2 * g[1] + 5 * d)
+                val col = BULBS[(i + row) % BULBS.size]
+                val tw = .5f + .5f * sin(t * 2.2f + i * 1.7f + row)
+                // the glow as a few soft rings (cheaper than a gradient per bulb per frame)
+                drawCircle(col.copy(alpha = .10f + .12f * tw), (12 + 6 * tw) * d, pt)
+                drawCircle(col.copy(alpha = .16f + .18f * tw), (7 + 3 * tw) * d, pt)
+                drawRect(Color(0xFF2C4A36), Offset(pt.x - 1.6f * d, pt.y - 7 * d), Size(3.2f * d, 3 * d))
+                drawOval(col.copy(alpha = .7f + .3f * tw), Offset(pt.x - 3.4f * d, pt.y - 4.4f * d), Size(6.8f * d, 8.8f * d))
+                drawOval(Color.White.copy(alpha = .8f), Offset(pt.x - 1.6f * d, pt.y - 3.2f * d), Size(2 * d, 2.6f * d))
+            }
+        }
+        val top = h * .9f
         for (i in 0 until 14) {
             val a = max(0f, sin(t * 1.6f + i * 2.3f)); if (a < .6f) continue
             drawCircle(Color.White.copy(alpha = ((a - .6f) * 2.5f).coerceAtMost(1f)), 1.5f * d, Offset(wr(i, 7.0) * w, top + h * .04f + wr(i, 8.0) * h * .05f))
         }
-        // falling snow: far (small, slow), middle, near (big)
-        val layers = listOf(floatArrayOf(34f, 1.2f, .45f, 22f), floatArrayOf(24f, 2.4f, .8f, 14f), floatArrayOf(10f, 4.2f, .75f, 9f))
+        val layers = listOf(floatArrayOf(28f, 1.2f, .45f, 22f), floatArrayOf(20f, 2.4f, .8f, 14f), floatArrayOf(8f, 4.2f, .75f, 9f))
         layers.forEachIndexed { li, L ->
             for (i in 0 until L[0].toInt()) {
                 val k = i + li * 100

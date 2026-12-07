@@ -242,14 +242,19 @@ private struct WinterSky: View {
     var trees = true
     var garland = true
     var body: some View {
-        Clock(moving: moving, fps: 30) { t in
-            Canvas { ctx, size in WinterSky.draw(&ctx, size, t, trees: trees, garland: garland) }
+        ZStack {
+            // drawn once: sky, far lights, fir trees, snowdrift, garland wires; each frame only stars, bulbs and falling snow
+            Canvas { ctx, size in WinterSky.draw(&ctx, size, 0, trees: trees, garland: garland, still: true) }
+            Clock(moving: moving, fps: 30) { t in
+                Canvas { ctx, size in WinterSky.draw(&ctx, size, t, trees: trees, garland: garland, still: false) }
+            }
         }
     }
 
-    static func draw(_ ctx: inout GraphicsContext, _ size: CGSize, _ t: Double, trees: Bool, garland: Bool) {
+    static func draw(_ ctx: inout GraphicsContext, _ size: CGSize, _ t: Double, trees: Bool, garland: Bool, still: Bool) {
         let w = size.width, h = size.height
         let full = CGRect(origin: .zero, size: size)
+        if still {
         // sky: midnight blue at the top into the pine forest at the bottom
         ctx.fill(Path(full), with: .linearGradient(Gradient(stops: [.init(color: Color(argb: 0xFF020A14), location: 0), .init(color: Color(argb: 0xFF05160F), location: 0.45),
                                                                      .init(color: Color(argb: 0xFF0A2617), location: 0.8), .init(color: Color(argb: 0xFF0D3020), location: 1)]),
@@ -257,22 +262,23 @@ private struct WinterSky: View {
         // warm lights far away (slow breathing)
         let glows: [(Double, Double, Double, UInt32)] = [(0.12, 0.30, 0.42, 0x38FFB347), (0.88, 0.22, 0.38, 0x2EFF4D5A), (0.70, 0.55, 0.46, 0x245BE38A), (0.20, 0.72, 0.40, 0x2EFFD36B), (0.50, 0.12, 0.50, 0x1F8FB8FF)]
         for (i, gl) in glows.enumerated() {
-            let r = CGFloat(gl.2) * max(w, h) * CGFloat(0.85 + 0.15 * sin(t * 0.5 + Double(i)))
+            let r = CGFloat(gl.2) * max(w, h) * CGFloat(0.92 + 0.0 * Double(i))
             let c = CGPoint(x: CGFloat(gl.0) * w, y: CGFloat(gl.1) * h)
             ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
                      with: .radialGradient(Gradient(colors: [Color(argb: gl.3), .clear]), center: c, startRadius: 0, endRadius: r))
         }
+        }
         // stars
-        for i in 0..<46 {
+        if !still { for i in 0..<40 {
             let x = CGFloat(Winter.rnd(i, 1)) * w, y = CGFloat(Winter.rnd(i, 2)) * h * 0.5
             let sp: Double = 1.2 + Winter.rnd(i, 3) * 2
             let a: Double = 0.25 + 0.75 * (0.5 + 0.5 * sin(t * sp + Winter.rnd(i, 4) * 6.28))
             let r = CGFloat(0.6 + Winter.rnd(i, 5) * 1.1)
             var c = ctx; c.opacity = a
             c.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(Color(argb: 0xFFEAF3FF)))
-        }
+        } }
         // fir trees on both sides, with snow on the branches
-        if trees {
+        if trees && still {
             let firs: [(Double, Double, Double)] = [(0.02, 0.30, 0.20), (0.15, 0.20, 0.14), (0.98, 0.32, 0.21), (0.85, 0.22, 0.15)]
             for f in firs {
                 let cx = CGFloat(f.0) * w, th = CGFloat(f.1) * h, tw = CGFloat(f.2) * w, base = h * 0.95
@@ -297,8 +303,11 @@ private struct WinterSky: View {
                 let y0 = h * (row == 0 ? -0.005 : 0.06), sag = h * (row == 0 ? 0.075 : 0.05)
                 let x0 = row == 0 ? -0.04 * w : 0.30 * w, x1 = row == 0 ? 1.04 * w : 1.06 * w
                 let p0 = CGPoint(x: x0, y: y0), p2 = CGPoint(x: x1, y: y0), p1 = CGPoint(x: (x0 + x1) / 2, y: y0 + sag * 2)
-                var wire = Path(); wire.move(to: p0); wire.addQuadCurve(to: p2, control: p1)
-                ctx.stroke(wire, with: .color(Color(argb: 0xFF1C3A28)), lineWidth: 1.6)
+                if still {
+                    var wire = Path(); wire.move(to: p0); wire.addQuadCurve(to: p2, control: p1)
+                    ctx.stroke(wire, with: .color(Color(argb: 0xFF1C3A28)), lineWidth: 1.6)
+                    continue
+                }
                 let n = row == 0 ? 15 : 9
                 for i in 1..<n {
                     let u = CGFloat(i) / CGFloat(n)
@@ -311,8 +320,12 @@ private struct WinterSky: View {
                     let col = Color(argb: Winter.bulbs[(i + row) % Winter.bulbs.count])
                     let tw = 0.5 + 0.5 * sin(t * 2.2 + Double(i) * 1.7 + Double(row))
                     let gr: CGFloat = 13 + 6 * CGFloat(tw)
-                    var g = ctx; g.opacity = 0.35 + 0.55 * tw
-                    g.fill(Path(ellipseIn: CGRect(x: pt.x - gr, y: pt.y - gr, width: 2 * gr, height: 2 * gr)), with: .radialGradient(Gradient(colors: [col, .clear]), center: pt, startRadius: 0, endRadius: gr))
+                    // the glow as soft rings (cheaper than a gradient per bulb per frame)
+                    var g = ctx; g.opacity = 0.10 + 0.12 * tw
+                    g.fill(Path(ellipseIn: CGRect(x: pt.x - gr, y: pt.y - gr, width: 2 * gr, height: 2 * gr)), with: .color(col))
+                    let g2 = gr * 0.55
+                    var g3 = ctx; g3.opacity = 0.16 + 0.18 * tw
+                    g3.fill(Path(ellipseIn: CGRect(x: pt.x - g2, y: pt.y - g2, width: 2 * g2, height: 2 * g2)), with: .color(col))
                     ctx.fill(Path(CGRect(x: pt.x - 1.6, y: pt.y - 7, width: 3.2, height: 3)), with: .color(Color(argb: 0xFF2C4A36)))
                     var b = ctx; b.opacity = 0.7 + 0.3 * tw
                     b.fill(Path(ellipseIn: CGRect(x: pt.x - 3.4, y: pt.y - 4.4, width: 6.8, height: 8.8)), with: .color(col))
@@ -321,14 +334,17 @@ private struct WinterSky: View {
             }
         }
         // snowdrift with a little sparkle
-        var drift = Path()
         let top = h * 0.9
+        if still {
+        var drift = Path()
         drift.move(to: CGPoint(x: 0, y: top + h * 0.03))
         drift.addCurve(to: CGPoint(x: w * 0.35, y: top + h * 0.035), control1: CGPoint(x: w * 0.1, y: top - h * 0.01), control2: CGPoint(x: w * 0.22, y: top + h * 0.005))
         drift.addCurve(to: CGPoint(x: w * 0.68, y: top + h * 0.03), control1: CGPoint(x: w * 0.46, y: top + h * 0.0), control2: CGPoint(x: w * 0.56, y: top - h * 0.005))
         drift.addCurve(to: CGPoint(x: w, y: top + h * 0.02), control1: CGPoint(x: w * 0.8, y: top - h * 0.012), control2: CGPoint(x: w * 0.9, y: top + h * 0.0))
         drift.addLine(to: CGPoint(x: w, y: h)); drift.addLine(to: CGPoint(x: 0, y: h)); drift.closeSubpath()
         ctx.fill(drift, with: .linearGradient(Gradient(colors: [Color(argb: 0xFFF2F7FF), Color(argb: 0xFFC9D8EC)]), startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: h)))
+        return
+        }
         for i in 0..<14 {
             let a = max(0, sin(t * 1.6 + Double(i) * 2.3))
             if a < 0.6 { continue }
@@ -337,7 +353,7 @@ private struct WinterSky: View {
             c.fill(Path(ellipseIn: CGRect(x: x - 1.5, y: y - 1.5, width: 3, height: 3)), with: .color(.white))
         }
         // falling snow: far (small, slow), middle, near (big, soft)
-        let layers: [(Int, Double, Double, Double, Double)] = [(34, 1.2, 0.45, 22, 0), (24, 2.4, 0.8, 14, 0), (10, 4.2, 0.9, 9, 1.4)]
+        let layers: [(Int, Double, Double, Double, Double)] = [(28, 1.2, 0.45, 22, 0), (20, 2.4, 0.8, 14, 0), (8, 4.2, 0.9, 9, 0)]   // no blur filter: cheap on older phones
         for (li, L) in layers.enumerated() {
             var c = ctx
             if L.4 > 0 { c.addFilter(.blur(radius: CGFloat(L.4))) }
