@@ -107,6 +107,22 @@ func aiParse(_ t: String) -> (String, [String]) {
     return (s.trimmed, ids)
 }
 
+/* the chat follows the menu theme: on the New Year theme it is a snowy pine night with red accents */
+private struct AiLook {
+    let xmas: Bool
+    var bgTop: Color { xmas ? Color(argb: 0xFF04110C) : Color(argb: 0xFF101A3A) }
+    var bgBot: Color { xmas ? Color(argb: 0xFF0D3020) : Color(argb: 0xFF070B1C) }
+    var accent: [Color] { xmas ? [Color(argb: 0xFFFF6B74), Color(argb: 0xFFC8202F)] : [Color(argb: 0xFFFFE08A), Color(argb: 0xFFFFC94D)] }
+    var onAccent: Color { xmas ? Color(argb: 0xFFFFF8EC) : Color(argb: 0xFF1A1306) }
+    var ava: [Color] { xmas ? [Color(argb: 0xFFFF9AA0), Color(argb: 0xFFE8414C), Color(argb: 0xFF8E1019)] : [Color(argb: 0xFFFFF1C2), Color(argb: 0xFFFFC94D), Color(argb: 0xFFD99A22)] }
+    var sub: Color { xmas ? Color(argb: 0xFFD8C9A8) : Color(argb: 0xFFA9B8D6) }
+    var bubble: Color { xmas ? Color(argb: 0x8C0B2A1C) : Color.white.opacity(0.08) }
+    var bubbleLine: Color { xmas ? Color(argb: 0x4DF6E9D0) : Color.white.opacity(0.12) }
+    var chip: Color { xmas ? Color(argb: 0x8C0B2A1C) : Color(argb: 0x14FFC94D) }
+    var chipLine: Color { xmas ? Color(argb: 0x80F3C55B) : Color(argb: 0x59FFC94D) }
+    var gold: Color { xmas ? Color(argb: 0xFFF3C55B) : Color(argb: 0xFFFFD67A) }
+}
+
 struct AiChatScreen: View {
     let onClose: () -> Void
     @ObservedObject private var chat = AiChat.shared
@@ -118,17 +134,18 @@ struct AiChatScreen: View {
 
     var body: some View {
         let p = th.p
+        let k = AiLook(xmas: p.id == "yangiyil")
         VStack(spacing: 0) {
             /* header */
             HStack(spacing: 12) {
                 ZStack {
-                    Circle().fill(RadialGradient(colors: [Color(argb: 0xFFFFF1C2), Color(argb: 0xFFFFC94D), Color(argb: 0xFFD99A22)], center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 30))
-                    Image(systemName: "sparkles").font(.system(size: 19, weight: .semibold)).foregroundColor(Color(argb: 0xFF1A1306))
+                    Circle().fill(RadialGradient(colors: k.ava, center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 30))
+                    Image(systemName: "sparkles").font(.system(size: 19, weight: .semibold)).foregroundColor(k.onAccent)
                 }
                 .frame(width: 42, height: 42)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("UNO AI").font(.manr(18, .extrabold)).foregroundColor(.white)
-                    Text(aiT("sub")).font(.manr(12.5)).foregroundColor(Color(argb: 0xFFA9B8D6))
+                    Text(aiT("sub")).font(.manr(12.5)).foregroundColor(k.sub)
                 }
                 Spacer(minLength: 6)
                 if chat.msgs.contains(where: { $0.user }) {
@@ -149,7 +166,7 @@ struct AiChatScreen: View {
             ScrollViewReader { sp in
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 10) {
-                        ForEach(chat.msgs) { m in bubble(m).id(m.id) }
+                        ForEach(chat.msgs) { m in bubble(m, k).id(m.id) }
                         if chat.busy { Typing().id("typing") }
                         Color.clear.frame(height: 4).id("end")
                     }
@@ -168,9 +185,9 @@ struct AiChatScreen: View {
                     HStack(spacing: 8) {
                         ForEach(aiChips(), id: \.self) { c in
                             Button { Task { await chat.send(c) } } label: {
-                                Text(c).font(.manr(13.5, .semibold)).foregroundColor(Color(argb: 0xFFFFD67A))
+                                Text(c).font(.manr(13.5, .semibold)).foregroundColor(k.gold)
                                     .padding(.horizontal, 14).frame(height: 36)
-                                    .background(Capsule().fill(Color(argb: 0x14FFC94D))).overlay(Capsule().strokeBorder(Color(argb: 0x59FFC94D), lineWidth: 1))
+                                    .background(Capsule().fill(k.chip)).overlay(Capsule().strokeBorder(k.chipLine, lineWidth: 1))
                             }.buttonStyle(PressDim())
                         }
                     }
@@ -194,9 +211,9 @@ struct AiChatScreen: View {
                     let t = input; input = ""
                     Task { await chat.send(t) }
                 } label: {
-                    Image(systemName: "arrow.up").font(.system(size: 18, weight: .bold)).foregroundColor(Color(argb: 0xFF1A1306))
+                    Image(systemName: "arrow.up").font(.system(size: 18, weight: .bold)).foregroundColor(k.onAccent)
                         .frame(width: 46, height: 46)
-                        .background(Circle().fill(LinearGradient(colors: [Color(argb: 0xFFFFE08A), Color(argb: 0xFFFFC94D)], startPoint: .top, endPoint: .bottom)))
+                        .background(Circle().fill(LinearGradient(colors: k.accent, startPoint: .top, endPoint: .bottom)))
                         .opacity(input.trimmed.isEmpty || chat.busy ? 0.45 : 1)
                 }
                 .buttonStyle(PressDim())
@@ -206,21 +223,25 @@ struct AiChatScreen: View {
         }
         .background(
             ZStack {
-                LinearGradient(colors: [Color(argb: 0xFF101A3A), Color(argb: 0xFF070B1C)], startPoint: .top, endPoint: .bottom)
-                p.glow.opacity(0.06)
+                LinearGradient(colors: [k.bgTop, k.bgBot], startPoint: .top, endPoint: .bottom)
+                if k.xmas {
+                    RadialGradient(colors: [Color(argb: 0x30E8414C), .clear], center: UnitPoint(x: 0.15, y: 0.1), startRadius: 0, endRadius: 360)
+                    RadialGradient(colors: [Color(argb: 0x26F3C55B), .clear], center: UnitPoint(x: 0.9, y: 0.25), startRadius: 0, endRadius: 320)
+                    PageSnow()
+                } else { p.glow.opacity(0.06) }
             }
             .ignoresSafeArea()
         )
         .onAppear { chat.greet() }
     }
 
-    @ViewBuilder private func bubble(_ m: AiMsg) -> some View {
+    @ViewBuilder private func bubble(_ m: AiMsg, _ k: AiLook) -> some View {
         if m.user {
             HStack {
                 Spacer(minLength: 50)
-                Text(m.text).font(.manr(15)).foregroundColor(Color(argb: 0xFF1A1306)).lineSpacing(3)
+                Text(m.text).font(.manr(15)).foregroundColor(k.onAccent).lineSpacing(3)
                     .padding(.horizontal, 13).padding(.vertical, 10)
-                    .background(BubbleShape(user: true).fill(LinearGradient(colors: [Color(argb: 0xFFFFE08A), Color(argb: 0xFFFFC94D)], startPoint: .top, endPoint: .bottom)))
+                    .background(BubbleShape(user: true).fill(LinearGradient(colors: k.accent, startPoint: .top, endPoint: .bottom)))
             }
         } else {
             let parsed = aiParse(m.text)
@@ -235,8 +256,8 @@ struct AiChatScreen: View {
                     }
                 }
                 .padding(.horizontal, 13).padding(.vertical, 10)
-                .background(BubbleShape(user: false).fill(Color.white.opacity(0.08)))
-                .overlay(BubbleShape(user: false).stroke(m.err ? Color(argb: 0x73FF7878) : Color.white.opacity(0.12), lineWidth: 1))
+                .background(BubbleShape(user: false).fill(k.bubble))
+                .overlay(BubbleShape(user: false).stroke(m.err ? Color(argb: 0x73FF7878) : k.bubbleLine, lineWidth: 1))
                 Spacer(minLength: 30)
             }
         }

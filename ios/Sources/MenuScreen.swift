@@ -749,7 +749,6 @@ private struct DishCard: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(shape.fill(LinearGradient(colors: [p.cardTop, p.cardBot], startPoint: .top, endPoint: .bottom)))
         .overlay(shape.strokeBorder(center ? p.cardLineOn : p.cardLine, lineWidth: p.id == "classic" ? 1 : (p.id == "yangiyil" ? 2 : 1.5)))
-        .overlay(alignment: .top) { if p.id == "yangiyil" { SnowCap().frame(height: g.x(30)).offset(y: -g.x(13)).padding(.horizontal, -g.x(6)).allowsHitTesting(false) } }
         .overlay(alignment: .topLeading) { if p.id == "yangiyil" && center { Bow().frame(width: g.x(80), height: g.x(70)).offset(x: -g.x(22), y: -g.x(30)).allowsHitTesting(false) } }
         .shadow(color: center && !Repo.shared.tabletMode ? p.glow.opacity(0.22) : .clear, radius: g.x(20))
     }
@@ -850,7 +849,6 @@ struct StepView: View {
                 }
                 .padding(.horizontal, g.x(big ? 26 : (g.phone ? 16 : 20))).frame(height: g.x(h))
                 .background(Capsule().fill(LinearGradient(colors: [p.addTop, p.addBot], startPoint: .top, endPoint: .bottom)))
-                .overlay(alignment: .top) { if p.id == "yangiyil" { SnowCap().frame(height: g.x(14)).offset(y: -g.x(6)).padding(.horizontal, g.x(8)).allowsHitTesting(false) } }
             }
             .buttonStyle(PressDim())
             .accessibilityIdentifier("add_\(d.id)")
