@@ -400,6 +400,8 @@ final class AppNav: ObservableObject {
     @Published var bookPreAt: Date? = nil
     @Published var bookPreOcc: Int? = nil
     @Published var detailOpen = false
+    @Published var aiOpen = false            // the native UNO AI chat
+    @Published var goDish: String? = nil     // a dish to show in the menu (from the AI chat)
     @Published var web: String? = nil        // staff web screen open: "admin" | "ai" | "waiter" | "att" | "kassa"
 }
 

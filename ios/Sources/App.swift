@@ -110,7 +110,12 @@ struct RootView: View {
                             .ignoresSafeArea(.keyboard, edges: .bottom)
                     }
                 }
-                if let b = rate, nav.tab == 0, webPage == nil {
+                if nav.aiOpen {
+                    AiChatScreen { withAnimation(.easeOut(duration: 0.22)) { nav.aiOpen = false } }
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .zIndex(6)
+                }
+                if let b = rate, nav.tab == 0, webPage == nil, !nav.aiOpen {
                     RateVisit(b: b) { withAnimation(.easeOut(duration: 0.2)) { rate = nil } }.zIndex(5)
                 }
                 if let p = webPage {
@@ -152,6 +157,7 @@ struct RootView: View {
         }
         .onChange(of: dm.mode) { _ in table = Prefs.table }
         .onChange(of: nav.tab) { t in if t == 3 { news.markSeen() } }
+        .animation(.easeOut(duration: 0.25), value: nav.aiOpen)
         .onReceive(NotificationCenter.default.publisher(for: .unoRateCheck)) { _ in if rate == nil { rate = rateCandidate() } }
     }
 }

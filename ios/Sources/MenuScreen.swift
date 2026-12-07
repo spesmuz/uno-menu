@@ -166,7 +166,7 @@ private struct MenuStage: View {
                 }
             }
             let sideOut: CGFloat = g.kind == .phoneL ? max(0, Geo.windowSafe.left + g.x(12) - 22) : 0   // on its side: out to the corners
-            AiFab { nav.web = "ai" }
+            AiFab { Sfx.play("tick"); nav.aiOpen = true }
                 .padding(.leading, g.x(g.phone ? 12 : 32) - sideOut).padding(.bottom, g.x(g.phone ? 6 : 17) + bottomInset)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             Langs()
@@ -192,6 +192,17 @@ private struct MenuStage: View {
             }
         }
         .animation(.easeOut(duration: 0.25), value: cartOpen)
+        /* a dish picked in the AI chat: bring it to the middle and open it */
+        .onChange(of: nav.goDish) { id in
+            guard let id = id else { return }
+            nav.goDish = nil
+            let list = dishes, n = list.count
+            guard n > 0, let gi = list.firstIndex(where: { $0.id == id }) else { return }
+            searchOpen = false; query = ""; cartOpen = false; detail = nil
+            let cur = Int(pos.rounded()); let target = cur - mod(cur, n) + gi
+            goTo(target, animate: false)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { openDetail(target, list) }
+        }
         .animation(.easeOut(duration: 0.2), value: detail != nil)
         .animation(.easeOut(duration: 0.2), value: st.toast)
         .onChange(of: center?.id) { id in if detail == nil { st.center(id) } }
@@ -641,9 +652,9 @@ private struct Coverflow: View {
                     onSettle(dragBase + step)
                 })
             .onChange(of: cd.id) { _ in if vidFor != cd.id { lp.stop(); vidFor = nil } }
-            .task(id: "\(cd.id)|\(settled)|\(nav.tab)|\(nav.detailOpen)|\(phase == .active)") {
+            .task(id: "\(cd.id)|\(settled)|\(nav.tab)|\(nav.detailOpen)|\(nav.aiOpen)|\(phase == .active)") {
                 /* a page or the dish detail (it has its own player) covers the menu: this one stops */
-                if nav.tab != 0 || nav.detailOpen || phase != .active { lp.pause(); return }
+                if nav.tab != 0 || nav.detailOpen || nav.aiOpen || phase != .active { lp.pause(); return }
                 if settled && !cd.videoId.isEmpty {
                     if vidFor == cd.id { lp.resume(); return }
                     try? await Task.sleep(nanoseconds: 350_000_000)
