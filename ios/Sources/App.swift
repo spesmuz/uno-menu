@@ -76,8 +76,20 @@ struct RootView: View {
     @State private var rate: JSON? = nil
     @State private var probing = !Prefs.modeChecked
     @State private var table = Prefs.table
+    @State private var veil = false          // blurred screen with the logo while the phone turns
+    @State private var veilTok = 0
 
     private var webPage: String? { nav.web ?? dm.staffPage }
+
+    /* the screen blurs and shows the logo, the new layout appears under it, then the veil fades away */
+    private func showVeil() {
+        veilTok += 1; let tok = veilTok
+        var t = Transaction(); t.disablesAnimations = true
+        withTransaction(t) { veil = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) {
+            if tok == veilTok { withAnimation(.easeOut(duration: 0.35)) { veil = false } }
+        }
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -124,12 +136,21 @@ struct RootView: View {
                         .ignoresSafeArea()
                         .zIndex(10)
                 }
+                if veil {
+                    RotateVeil().ignoresSafeArea().zIndex(20).transition(.opacity).allowsHitTesting(false)
+                }
                 if probing {
                     ModeProbe { probing = false; table = Prefs.table }.frame(width: 2, height: 2).opacity(0.01).allowsHitTesting(false)
                 }
             }
+            .onChange(of: land) { _ in showVeil() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+            let o = UIDevice.current.orientation
+            if o.isPortrait || o.isLandscape { showVeil() }
         }
         .onAppear {
+            UIDevice.current.beginGeneratingDeviceOrientationNotifications()
             Sfx.setup()
             /* screenshots in CI open a chosen tab: -tab 1 */
             let a = ProcessInfo.processInfo.arguments
@@ -159,5 +180,25 @@ struct RootView: View {
         .onChange(of: nav.tab) { t in if t == 3 { news.markSeen() } }
         .animation(.easeOut(duration: 0.25), value: nav.aiOpen)
         .onReceive(NotificationCenter.default.publisher(for: .unoRateCheck)) { _ in if rate == nil { rate = rateCandidate() } }
+    }
+}
+
+private struct RotateVeil: View {
+    @ObservedObject private var repo = Repo.shared
+    @ObservedObject private var th = Th.shared
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.ultraThinMaterial)
+            th.p.ink.opacity(0.55)
+            VStack(spacing: 14) {
+                Group {
+                    if !repo.settings.logoId.isEmpty { RemoteImage(url: repo.media(repo.settings.logoId), fill: false) }
+                    else { Image(uiImage: Bundle.main.path(forResource: "uno_logo", ofType: "png").flatMap { UIImage(contentsOfFile: $0) } ?? UIImage(named: "Logo") ?? UIImage()).resizable().scaledToFit() }
+                }
+                .frame(width: 130, height: 130)
+                .shadow(color: th.p.gold.opacity(0.45), radius: 26)
+                Text("UNO AIRWAYS").font(.system(size: 16, weight: .bold, design: .serif)).tracking(5).foregroundColor(th.p.gold)
+            }
+        }
     }
 }
