@@ -129,6 +129,39 @@ jobs:
             sleep 6; xcrun simctl io "$DEV" screenshot "out/screens/ru-$T.png"
           done
 
+      - name: Screenshots on other phone sizes (small SE, standard) with large text
+        continue-on-error: true
+        timeout-minutes: 14
+        run: |
+          set -x
+          APP=$(ls -d build/Build/Products/Debug-iphonesimulator/UNOAirways.app)
+          pick(){ xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          want=sys.argv[1]; d=json.load(sys.stdin)["devices"]; best=None
+          for rt,l in d.items():
+            if "iOS" not in rt: continue
+            for x in l:
+              n=x["name"]; ok=("SE" in n) if want=="se" else (n.startswith("iPhone 1") and "Pro" not in n and "Plus" not in n and "e" not in n.split()[-1])
+              if ok:
+                k=(rt,n)
+                if best is None or k>best[0]: best=(k,x["udid"])
+          print(best[1] if best else "")' "$1"; }
+          for S in se mid; do
+            D=$(pick $S); [ -n "$D" ] || continue
+            xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b
+            xcrun simctl status_bar "$D" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+            xcrun simctl install "$D" "$APP"
+            # people with big system text: the layout must still hold
+            [ $S = se ] && xcrun simctl ui "$D" content_size extra-extra-large || true
+            for T in 0 1 2 3; do
+              xcrun simctl terminate "$D" uz.uno.airways || true
+              xcrun simctl launch "$D" uz.uno.airways -tab $T -AppleLanguages "(uz)" -AppleLocale uz_UZ
+              if [ $T = 0 ]; then sleep 22; else sleep 7; fi
+              xcrun simctl io "$D" screenshot "out/screens/$S-$T.png"
+            done
+            xcrun simctl shutdown "$D" || true
+          done
+
       - name: Demo video
         continue-on-error: true
         timeout-minutes: 12

@@ -69,7 +69,9 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() { if (!Kiosk.on()) moveTaskToBack(true) }
         })
         setContent {
-            CompositionLocalProvider(LocalLang provides lang.lang) {
+            /* the layout is drawn to the screen's own size: a big system text setting would push words out of buttons and cards */
+            val dn = androidx.compose.ui.platform.LocalDensity.current
+            CompositionLocalProvider(LocalLang provides lang.lang, androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dn.density, 1f)) {
                 UnoTheme { Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) { Root(lang, kioskState.value, tableState.value) } }
             }
         }

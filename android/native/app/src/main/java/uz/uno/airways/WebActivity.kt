@@ -103,6 +103,7 @@ class WebActivity : Activity() {
         }
         web.settings.apply {
             javaScriptEnabled = true; domStorageEnabled = true; @Suppress("DEPRECATION") databaseEnabled = true
+            textZoom = 100   // the pages size their text to the screen themselves
             mediaPlaybackRequiresUserGesture = false; setGeolocationEnabled(true)
             allowFileAccess = false; allowContentAccess = true; cacheMode = WebSettings.LOAD_DEFAULT
             textZoom = 100; setSupportZoom(false)

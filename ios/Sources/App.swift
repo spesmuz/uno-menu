@@ -46,7 +46,7 @@ extension Notification.Name { static let unoRateCheck = Notification.Name("uno.r
 struct UNOAirwaysApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
     var body: some Scene {
-        WindowGroup { RootView().preferredColorScheme(.dark).statusBarHidden(true).fullScreenOverlays() }
+        WindowGroup { RootView().preferredColorScheme(.dark).statusBarHidden(true).fullScreenOverlays().dynamicTypeSize(.xSmall ... .large) }   // a huge system text setting must not break the layout
     }
 }
 

@@ -24,6 +24,12 @@ jobs:
           - name: tablet
             profile: pixel_tablet
             ram: 2048
+          - name: small        # a small phone with "large display size" and big system text
+            profile: Nexus 5
+            ram: 2048
+          - name: big
+            profile: pixel_7_pro
+            ram: 3072
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

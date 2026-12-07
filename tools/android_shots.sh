@@ -5,6 +5,8 @@ mkdir -p "$OUT"
 adb install -r "$APK"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 adb shell settings put secure immersive_mode_confirmations confirmed
+# the "small" run: display zoomed in (320 dp wide) and big system text, the worst case people actually set
+if [ "$P" = small ]; then adb shell wm density 540; adb shell settings put system font_scale 1.3; fi
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
 sleep 40
 adb shell input keyevent 3; sleep 5
