@@ -55,6 +55,26 @@ class WebActivity : Activity() {
     }
 
     private lateinit var web: WebView
+    private var cover: View? = null
+
+    /** the logo on the app's dark background until the page has drawn itself */
+    private fun buildCover(): View {
+        val d = resources.displayMetrics.density
+        val box = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#0A0908")); isClickable = true
+        }
+        box.addView(android.widget.ImageView(this).apply { setImageResource(R.drawable.uno_logo); alpha = .95f }, android.widget.LinearLayout.LayoutParams((110 * d).toInt(), (110 * d).toInt()))
+        box.addView(android.widget.ProgressBar(this).apply {
+            isIndeterminate = true
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#E8B04B"))
+        }, android.widget.LinearLayout.LayoutParams((34 * d).toInt(), (34 * d).toInt()).apply { topMargin = (26 * d).toInt() })
+        return box
+    }
+    private fun hideCover() {
+        val c = cover ?: return; cover = null
+        c.animate().alpha(0f).setDuration(220).withEndAction { c.visibility = View.GONE }.start()
+    }
     private lateinit var page: String
     private val h = Handler(Looper.getMainLooper())
     private var loading = false
@@ -72,11 +92,14 @@ class WebActivity : Activity() {
         super.onCreate(b)
         page = intent.getStringExtra(EXTRA_PAGE) ?: "admin"
         Kiosk.screenOn(this); Kiosk.setupOwner(this); immersive()
-        web = WebView(this).apply { setBackgroundColor(Color.parseColor("#0A0908")) }
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#0A0908")); addView(web, FrameLayout.LayoutParams(-1, -1)) }
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.parseColor("#0A0908")))   // no black flash while it opens
+        web = WebView(this).apply { setBackgroundColor(Color.parseColor("#0A0908")); isVerticalScrollBarEnabled = false; isHorizontalScrollBarEnabled = false }
+        cover = buildCover()
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#0A0908")); addView(web, FrameLayout.LayoutParams(-1, -1)); addView(cover, FrameLayout.LayoutParams(-1, -1)) }
         setContentView(root)
+        /* the bars are hidden like in the menu (no jump when the page opens); keep clear of the camera cut-out and the keyboard */
         if (Build.VERSION.SDK_INT >= 30) root.setOnApplyWindowInsetsListener { v, ins ->
-            val i = ins.getInsets(WindowInsets.Type.ime() or (if (Kiosk.on()) 0 else WindowInsets.Type.systemBars())); v.setPadding(i.left, i.top, i.right, i.bottom); WindowInsets.CONSUMED
+            val i = ins.getInsets(WindowInsets.Type.ime() or WindowInsets.Type.displayCutout() or WindowInsets.Type.systemBars()); v.setPadding(i.left, i.top, i.right, i.bottom); WindowInsets.CONSUMED
         }
         web.settings.apply {
             javaScriptEnabled = true; domStorageEnabled = true; @Suppress("DEPRECATION") databaseEnabled = true
@@ -92,7 +115,9 @@ class WebActivity : Activity() {
             override fun onPageStarted(v: WebView, url: String?, icon: android.graphics.Bitmap?) {
                 if (url?.startsWith(site) == true) { loading = true; h.removeCallbacks(watchdog); h.postDelayed(watchdog, 20000) }
             }
+            override fun onPageCommitVisible(v: WebView, url: String?) { h.postDelayed({ hideCover() }, 350) }
             override fun onPageFinished(v: WebView, url: String?) {
+                h.postDelayed({ hideCover() }, 250)
                 if (url?.startsWith(site) == true) { loading = false; h.removeCallbacks(watchdog); sync(url) }
             }
             /* hash changes (#admin → #menyu) arrive here, not in onPageFinished */
@@ -329,7 +354,15 @@ class WebActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun immersive() {
         /* full screen only on locked kiosk tablets; on phones the status bar stays (no "Viewing full screen" prompt) */
-        if (!Kiosk.on()) { window.decorView.systemUiVisibility = 0; return }
+        if (!Kiosk.on()) {
+            /* phones: the same as the menu screen — bars hidden, a swipe shows them for a moment */
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+            androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
+                hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+            return
+        }
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
     }
