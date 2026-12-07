@@ -44,9 +44,10 @@ const val TABBAR_H = 76      // 62 bar + 8 bottom gap + 6 (webTabsH)
 @Composable
 fun WPage(scroll: ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to C.pageTop, .55f to C.pageMid, 1f to C.pageBot)).drawBehind {
-        drawRect(Brush.radialGradient(listOf(Color(0x2E4F6EFF), Color.Transparent), center = Offset(size.width * .18f, size.height * .08f), radius = size.width * .8f))
-        drawRect(Brush.radialGradient(listOf(Color(0x1AFFAA5A), Color.Transparent), center = Offset(size.width * .9f, size.height * .16f), radius = size.width * .7f))
+        drawRect(Brush.radialGradient(listOf(C.glowA, Color.Transparent), center = Offset(size.width * .18f, size.height * .08f), radius = size.width * .8f))
+        drawRect(Brush.radialGradient(listOf(C.glowB, Color.Transparent), center = Offset(size.width * .9f, size.height * .16f), radius = size.width * .7f))
     }) {
+        if (Th.p.id == "yangiyil") PageSnow()
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = (TABBAR_H + 18).dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
         }
@@ -188,7 +189,7 @@ fun TabBar(tab: Int, dot: Boolean, modifier: Modifier, onTab: (Int) -> Unit) {
     Row(modifier.then(if (land) Modifier.width(minOf(520, (LocalConfiguration.current.screenWidthDp * .7f).toInt()).dp) else Modifier.fillMaxWidth().padding(horizontal = 10.dp))
         .padding(bottom = if (land) 6.dp else 8.dp).height(if (land) 50.dp else 62.dp)
         .shadow(17.dp, shape, ambientColor = Color.Black.copy(alpha = .5f), spotColor = Color.Black.copy(alpha = .5f)).clip(shape)
-        .background(Brush.verticalGradient(listOf(Color(0xF7181E34), Color(0xFA090C1A)))).border(1.dp, Color(0x24FFFFFF), shape).padding(5.dp),
+        .background(Brush.verticalGradient(listOf(C.barTop, C.barBot))).border(1.dp, Color(0x24FFFFFF), shape).padding(5.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         items.forEach { (k, icon, i) ->
             val on = tab == i

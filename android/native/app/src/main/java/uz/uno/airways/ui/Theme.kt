@@ -47,7 +47,14 @@ object Th {
         desc = Color(0xFFFFFFFF), dark = Color(0xFF0A0C10), onTop = Color(0xF2FFFFFF), onBot = Color(0xA6FFFFFF), onText = Color(0xFF0A0C10),
         addTop = Color(0xFFE6F6FF), addBot = Color(0xFF6FC3F5), addText = Color(0xFF06121C), price = Color(0xFF9BDCFF), badgeBg = Color(0x99000000),
         detailBg = Color(0xF2060708), glow = Color(0xFF96D2FF))
-    private val ALL = listOf(CLASSIC, AURORA, BOARDING, LIQUID).associateBy { it.id }
+    /* New Year: a snowy night in a pine forest — emerald velvet cards with gold edges, red buttons, frosted glass chips, a garland of lights */
+    val YANGIYIL = Pal("yangiyil", ink = Color(0xFF04110C), panel = Color(0xF20B2A1C), chip = Color(0xB3082016), chipLine = Color(0x66F6E9D0),
+        cardTop = Color(0xFF1D5A3A), cardBot = Color(0xFF0C3020), cardLine = Color(0x99F3C55B), cardLineOn = Color(0xFFF3C55B), media1 = Color(0xFF0E2B1D), media2 = Color(0xFF061710),
+        line = Color(0x33FFF6E6), gold = Color(0xFFF3C55B), gold2 = Color(0xFFFFE19A), text = Color(0xFFFFF8EC), muted = Color(0xFFD8C9A8), tabText = Color(0xFFF6E9D0),
+        desc = Color(0xE0FFF6E6), dark = Color(0xFF1E0B08), onTop = Color(0xFFE8414C), onBot = Color(0xFFB71C29), onText = Color(0xFFFFF8EC),
+        addTop = Color(0xFFE8414C), addBot = Color(0xFFA3141F), addText = Color(0xFFFFF8EC), price = Color(0xFFF3C55B), badgeBg = Color(0xB3061710),
+        detailBg = Color(0xFF07180F), glow = Color(0xFFFFB347))
+    private val ALL = listOf(CLASSIC, AURORA, BOARDING, LIQUID, YANGIYIL).associateBy { it.id }
 
     var p by mutableStateOf(ALL[Prefs.theme] ?: CLASSIC); private set
     /** set by the screenshot test only: wins over the admin's choice */
@@ -74,7 +81,8 @@ object C {
     val detailBg get() = Th.p.detailBg
     val price get() = Th.p.price
     /** the classic gold, for the pages */
-    val pGold = Color(0xFFE8B04B)
+    private val xmas get() = Th.p.id == "yangiyil"
+    val pGold get() = if (xmas) Color(0xFFF3C55B) else Color(0xFFE8B04B)
     val pText = Color(0xFFF3EFE7)
     val pMuted = Color(0xFFA39E94)
     val pDark = Color(0xFF17130A)
@@ -82,14 +90,19 @@ object C {
     val red = Color(0xFFFF9C9C)
     val green = Color(0xFF7CE0A6)
     // pages (Bron / UNO / Profil)
-    val pageTop = Color(0xFF02040C)
-    val pageMid = Color(0xFF06102A)
-    val pageBot = Color(0xFF081634)
+    /* New Year: the pages turn into a snowy pine night too */
+    val pageTop get() = if (xmas) Color(0xFF030C09) else Color(0xFF02040C)
+    val pageMid get() = if (xmas) Color(0xFF0A2618) else Color(0xFF06102A)
+    val pageBot get() = if (xmas) Color(0xFF0E3322) else Color(0xFF081634)
+    val glowA get() = if (xmas) Color(0x38E8414C) else Color(0x2E4F6EFF)
+    val glowB get() = if (xmas) Color(0x2EF3C55B) else Color(0x1AFFAA5A)
+    val barTop get() = if (xmas) Color(0xF7123A26) else Color(0xF7181E34)
+    val barBot get() = if (xmas) Color(0xFA071A10) else Color(0xFA090C1A)
     val wGold = Color(0xFFFFC94D)
     val wGold1 = Color(0xFFFFE08A)
     val wDark = Color(0xFF1A1306)
-    val wField = Color(0x8C020814)       // rgba(2,8,20,.55)
-    val wLine = Color(0x29FFFFFF)        // rgba(255,255,255,.16)
+    val wField get() = if (xmas) Color(0x8C02100A) else Color(0x8C020814)       // rgba(2,8,20,.55)
+    val wLine get() = if (xmas) Color(0x38F6E9D0) else Color(0x29FFFFFF)        // rgba(255,255,255,.16)
     val miles = Color(0xFFFFD27A)
 }
 

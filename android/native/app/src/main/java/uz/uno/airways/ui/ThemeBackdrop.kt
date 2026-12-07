@@ -53,6 +53,7 @@ fun ThemeBackdrop(moving0: Boolean, modifier: Modifier = Modifier) {
         "aurora" -> Aurora(moving && AppLife.resumed, m)
         "boarding" -> Boarding(moving && AppLife.resumed, m)
         "liquid" -> Liquid(moving && AppLife.resumed, m)
+        "yangiyil" -> WinterSky(moving && AppLife.resumed, m)
         else -> Box(modifier.fillMaxSize().background(C.ink).drawBehind {
             // radial-gradient(ellipse 110% 46% at 50% 26%, rgba(232,176,75,.09), transparent 70%)
             drawRect(Brush.radialGradient(listOf(Color(0xFFE8B04B).copy(alpha = .09f), Color.Transparent), center = Offset(size.width / 2, size.height * .26f), radius = size.width * .77f), size = size)
@@ -292,3 +293,114 @@ private fun LiquidFallback(moving: Boolean) {
 }
 
 private fun Modifier.blurCompat(): Modifier = this.blur(24.dp)
+
+
+/* ======= New Year: a snowy winter night in a pine forest — stars, a garland of glowing bulbs across the top, warm lights,
+   three layers of falling snow, fir trees with snow on the sides and a snowdrift at the bottom. Same drawing as on iPhone. ======= */
+private fun wr(i: Int, k: Double): Float { var a = sin(i * 12.9898 + k * 78.233) * 43758.5453; a -= kotlin.math.floor(a); return a.toFloat() }
+private val BULBS = listOf(Color(0xFFFF4D5A), Color(0xFFFFD36B), Color(0xFF5BE38A), Color(0xFFCFE8FF))
+private fun fracF(t: Float, p: Float): Float { val x = (t % p) / p; return if (x < 0) x + 1 else x }
+
+@Composable
+private fun winterTime(moving: Boolean): State<Float> {
+    val time = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(moving) {
+        if (!moving) return@LaunchedEffect
+        var last = withFrameMillis { it }
+        while (isActive) { delay(33); val now = withFrameMillis { it }; time.floatValue += (now - last) / 1000f; last = now }
+    }
+    return time
+}
+
+@Composable
+private fun WinterSky(moving: Boolean, modifier: Modifier) {
+    val time by winterTime(moving)
+    Canvas(modifier.fillMaxSize()) {
+        val t = time; val w = size.width; val h = size.height; val d = density
+        drawRect(Brush.verticalGradient(0f to Color(0xFF020A14), .45f to Color(0xFF05160F), .8f to Color(0xFF0A2617), 1f to Color(0xFF0D3020)))
+        // warm lights far away (slow breathing)
+        val glows = listOf(floatArrayOf(.12f, .30f, .42f) to Color(0x38FFB347), floatArrayOf(.88f, .22f, .38f) to Color(0x2EFF4D5A), floatArrayOf(.70f, .55f, .46f) to Color(0x245BE38A),
+            floatArrayOf(.20f, .72f, .40f) to Color(0x2EFFD36B), floatArrayOf(.50f, .12f, .50f) to Color(0x1F8FB8FF))
+        glows.forEachIndexed { i, (g, c) ->
+            val r = g[2] * max(w, h) * (.85f + .15f * sin(t * .5f + i))
+            drawCircle(Brush.radialGradient(listOf(c, Color.Transparent), center = Offset(g[0] * w, g[1] * h), radius = r), r, Offset(g[0] * w, g[1] * h))
+        }
+        // stars
+        for (i in 0 until 46) {
+            val a = .25f + .75f * (.5f + .5f * sin(t * (1.2f + wr(i, 3.0) * 2) + wr(i, 4.0) * 6.28f))
+            drawCircle(Color(0xFFEAF3FF).copy(alpha = a), (.6f + wr(i, 5.0) * 1.1f) * d, Offset(wr(i, 1.0) * w, wr(i, 2.0) * h * .5f))
+        }
+        // fir trees on both sides, with snow on the branches
+        val firs = listOf(floatArrayOf(.02f, .30f, .20f), floatArrayOf(.15f, .20f, .14f), floatArrayOf(.98f, .32f, .21f), floatArrayOf(.85f, .22f, .15f))
+        for (f in firs) {
+            val cx = f[0] * w; val th = f[1] * h; val tw = f[2] * w; val base = h * .95f
+            for (tier in 0 until 4) {
+                val k = tier / 4f
+                val top = base - th + th * k * .72f; val bot = top + th * .42f; val half = tw * (.28f + .24f * k)
+                drawPath(Path().apply { moveTo(cx, top); lineTo(cx + half, bot); lineTo(cx - half, bot); close() },
+                    Brush.verticalGradient(listOf(Color(0xFF0E3A24), Color(0xFF052014)), startY = top, endY = bot))
+                drawPath(Path().apply { moveTo(cx - half * .92f, bot - 1); quadraticBezierTo(cx - half * .45f, bot - th * .07f, cx, bot - th * .05f); quadraticBezierTo(cx + half * .45f, bot - th * .07f, cx + half * .92f, bot - 1) },
+                    Color(0xE6F4F8FF), style = Stroke(width = max(2 * d, tw * .035f), cap = StrokeCap.Round))
+            }
+        }
+        // garland across the top: a sagging wire with glowing bulbs that twinkle in turn
+        for (row in 0 until 2) {
+            val y0 = h * (if (row == 0) -.005f else .06f); val sag = h * (if (row == 0) .075f else .05f)
+            val x0 = if (row == 0) -.04f * w else .30f * w; val x1 = if (row == 0) 1.04f * w else 1.06f * w
+            val p1x = (x0 + x1) / 2; val p1y = y0 + sag * 2
+            drawPath(Path().apply { moveTo(x0, y0); quadraticBezierTo(p1x, p1y, x1, y0) }, Color(0xFF1C3A28), style = Stroke(width = 1.6f * d))
+            val n = if (row == 0) 15 else 9
+            for (i in 1 until n) {
+                val u = i / n.toFloat(); val k0 = (1 - u) * (1 - u); val k1 = 2 * (1 - u) * u; val k2 = u * u
+                val pt = Offset(k0 * x0 + k1 * p1x + k2 * x1, k0 * y0 + k1 * p1y + k2 * y0 + 5 * d)
+                val col = BULBS[(i + row) % BULBS.size]
+                val tw = .5f + .5f * sin(t * 2.2f + i * 1.7f + row)
+                val gr = (13 + 6 * tw) * d
+                drawCircle(Brush.radialGradient(listOf(col.copy(alpha = .35f + .55f * tw), Color.Transparent), center = pt, radius = gr), gr, pt)
+                drawRect(Color(0xFF2C4A36), Offset(pt.x - 1.6f * d, pt.y - 7 * d), Size(3.2f * d, 3 * d))
+                drawOval(col.copy(alpha = .7f + .3f * tw), Offset(pt.x - 3.4f * d, pt.y - 4.4f * d), Size(6.8f * d, 8.8f * d))
+                drawOval(Color.White.copy(alpha = .8f), Offset(pt.x - 1.6f * d, pt.y - 3.2f * d), Size(2 * d, 2.6f * d))
+            }
+        }
+        // snowdrift with a little sparkle
+        val top = h * .9f
+        drawPath(Path().apply {
+            moveTo(0f, top + h * .03f)
+            cubicTo(w * .1f, top - h * .01f, w * .22f, top + h * .005f, w * .35f, top + h * .035f)
+            cubicTo(w * .46f, top, w * .56f, top - h * .005f, w * .68f, top + h * .03f)
+            cubicTo(w * .8f, top - h * .012f, w * .9f, top, w, top + h * .02f)
+            lineTo(w, h); lineTo(0f, h); close()
+        }, Brush.verticalGradient(listOf(Color(0xFFF2F7FF), Color(0xFFC9D8EC)), startY = top, endY = h))
+        for (i in 0 until 14) {
+            val a = max(0f, sin(t * 1.6f + i * 2.3f)); if (a < .6f) continue
+            drawCircle(Color.White.copy(alpha = ((a - .6f) * 2.5f).coerceAtMost(1f)), 1.5f * d, Offset(wr(i, 7.0) * w, top + h * .04f + wr(i, 8.0) * h * .05f))
+        }
+        // falling snow: far (small, slow), middle, near (big)
+        val layers = listOf(floatArrayOf(34f, 1.2f, .45f, 22f), floatArrayOf(24f, 2.4f, .8f, 14f), floatArrayOf(10f, 4.2f, .75f, 9f))
+        layers.forEachIndexed { li, L ->
+            for (i in 0 until L[0].toInt()) {
+                val k = i + li * 100
+                val period = L[3] * (.8f + .4f * wr(k, 9.0))
+                val ph = fracF(t + wr(k, 10.0) * period, period)
+                val y = -.04f * h + ph * h * 1.08f
+                val x = wr(k, 11.0) * w + sin(ph * 9.42f + wr(k, 12.0) * 6.28f) * (10 + 14 * wr(k, 13.0)) * d
+                drawCircle(Color.White.copy(alpha = L[2]), L[1] * (.7f + .6f * wr(k, 14.0)) * d, Offset(x, y))
+            }
+        }
+    }
+}
+
+/** light snow over the pages (Bron / UNO / Profil) on the New Year theme */
+@Composable
+fun PageSnow() {
+    val time by winterTime(AppLife.resumed)
+    Canvas(Modifier.fillMaxSize()) {
+        val t = time; val w = size.width; val h = size.height; val d = density
+        for (i in 0 until 36) {
+            val period = 12 + 10 * wr(i, 21.0)
+            val ph = fracF(t + wr(i, 22.0) * period, period)
+            val x = wr(i, 24.0) * w + sin(ph * 9.42f + wr(i, 23.0) * 6.28f) * 14 * d
+            drawCircle(Color.White.copy(alpha = .35f + .45f * wr(i, 26.0)), (1 + 2.2f * wr(i, 25.0)) * d, Offset(x, -.03f * h + ph * h * 1.06f))
+        }
+    }
+}
