@@ -1271,6 +1271,31 @@ html.th-yangiyil .wcard:not(.np){padding-top:16px}
 html.th-yangiyil .wacts a,html.th-yangiyil .wacts button{background:var(--y-chip);color:#F3C55B;border:1px solid var(--y-chipline);box-shadow:none}
 html.th-yangiyil .wacts a:nth-child(even),html.th-yangiyil .wacts button:nth-child(even){background:var(--y-chip);color:#F3C55B;box-shadow:none}
 html.th-yangiyil .wbtn.ghost{background:var(--y-chip);color:#F6E9D0;border:1px solid var(--y-chipline)}
+/* loading cover: the UNO logo on the theme's night until the menu is ready */
+#unoSplash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:radial-gradient(60% 40% at 50% 45%,rgba(232,176,75,.16),transparent 70%),#0E0F12;transition:opacity .45s ease}
+html.th-yangiyil #unoSplash{background:radial-gradient(60% 40% at 50% 45%,rgba(255,179,71,.18),transparent 70%),linear-gradient(180deg,#020A14,#0A2617 80%,#0D3020)}
+:is(html.th-aurora,html.th-boarding) #unoSplash{background:radial-gradient(60% 40% at 50% 45%,rgba(120,150,255,.16),transparent 70%),linear-gradient(180deg,#02040c,#081634)}
+#unoSplash img{width:150px;height:150px;object-fit:contain;filter:drop-shadow(0 10px 30px rgba(0,0,0,.5));animation:spIn .7s ease both}
+#unoSplash i{width:44px;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,#E8B04B,transparent);background-size:200% 100%;animation:spBar 1.1s linear infinite}
+#unoSplash.out{opacity:0;pointer-events:none}
+@keyframes spIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes spBar{from{background-position:100% 0}to{background-position:-100% 0}}
+/* install offer: above the bottom tab bar, and never over the AI chat */
+#instBar:not(.iosc):not(.howto){bottom:calc(max(8px,env(safe-area-inset-bottom) - 12px) + 72px)}
+html:has(#gai.on) #instBar{display:none!important}
+/* iPhone date field: never wider than its card */
+.wfld input[type=date]{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
+.wfld input[type=date]::-webkit-date-and-time-value{text-align:left}
+/* New Year: UNO AI chat in the same colours as the apps */
+html.th-yangiyil #gai .gai-sheet{background:linear-gradient(180deg,#04110C,#0D3020);border-color:rgba(243,197,91,.35);-webkit-backdrop-filter:none;backdrop-filter:none;color:#FFF8EC}
+html.th-yangiyil .gai-ava{background:radial-gradient(circle at 35% 30%,#FF9AA0,#E8414C 55%,#8E1019);color:#FFF8EC}
+html.th-yangiyil .gai-head p,html.th-yangiyil .gai-card i{color:#D8C9A8}
+html.th-yangiyil .gai-m.ai,html.th-yangiyil .gai-typing{background:rgba(11,42,28,.55);border-color:rgba(246,233,208,.3)}
+html.th-yangiyil .gai-m.me,html.th-yangiyil .gai-in button{background:linear-gradient(180deg,#FF6B74,#C8202F);color:#FFF8EC}
+html.th-yangiyil .gai-chips button{background:rgba(11,42,28,.55);border-color:rgba(243,197,91,.5);color:#F3C55B}
+html.th-yangiyil .gai-card{background:rgba(4,26,16,.6);border-color:rgba(243,197,91,.4)} html.th-yangiyil .gai-card small{color:#F3C55B}
+html.th-yangiyil .gai-in textarea{background:rgba(4,26,16,.6);border-color:rgba(246,233,208,.25)} html.th-yangiyil .gai-in textarea:focus{border-color:#F3C55B}
+html.th-yangiyil .gai-typing span{background:#F3C55B}
 html.framed #sky{display:none!important} html.framed #menuView::before,html.framed #menuView::after{animation:none!important} html.framed .slide.center .media::after{display:none!important}
 html.framed *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.framed #wtabs,html.framed .wpage{display:none!important}
@@ -1566,6 +1591,8 @@ h2.wsec{margin-top:22px}
 </style>
 </head>
 <body>
+<div id="unoSplash" aria-hidden="true"><img src="media/logo.png" alt="" width="150" height="150"><i></i></div>
+<script>try{ var _st=(location.search.match(/[?&]theme=(\w+)/)||[])[1]||localStorage.getItem("uno_theme"); if(_st&&_st!=="classic") document.documentElement.classList.add("th-"+_st); if(/UNOAirwaysApp|; wv\)/.test(navigator.userAgent)||/[?&]app=/.test(location.search)||/#(admin|ofitsiant|davomat)/.test(location.hash)) document.getElementById("unoSplash").remove(); else setTimeout(function(){ var e=document.getElementById("unoSplash"); if(e){ e.classList.add("out"); setTimeout(function(){ e.remove(); },500); } },9000); }catch(_){}</script>
 <div id="menuView"><div id="sky" aria-hidden="true"></div>
   <div id="stage" role="application" aria-label="Restoran menyusi">
     <header class="m-head">
@@ -7304,6 +7331,8 @@ window.addEventListener("hashchange",route);
 
 function onData(){
   try{ autoTr(); }catch(_){}
+  /* the UNO logo shown while the page loads (QR scan) goes away once the menu is in */
+  try{ var sp=$("unoSplash"); if(sp && S.loadedDishes && !sp.classList.contains("out")){ setTimeout(function(){ sp.classList.add("out"); setTimeout(function(){ sp.remove(); },500); },250); } }catch(_){}
   if(S.view==="admin") renderAdmin(); else refreshMenu();
   clearTimeout(Offline.t); Offline.t=setTimeout(syncMedia,4000);
 }
@@ -7378,7 +7407,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v222";
+var APP_V="uno-v223";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
