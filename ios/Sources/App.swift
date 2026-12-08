@@ -145,10 +145,8 @@ struct RootView: View {
             }
             .onChange(of: land) { _ in showVeil() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
-            let o = UIDevice.current.orientation
-            if o.isPortrait || o.isLandscape { showVeil() }
-        }
+        /* the veil shows only when the layout really turns (portrait ⇄ landscape); tilting the phone flat and back,
+           or turning it with the rotation lock on, no longer flashes the logo over the menu */
         .onAppear {
             UIDevice.current.beginGeneratingDeviceOrientationNotifications()
             Sfx.setup()
