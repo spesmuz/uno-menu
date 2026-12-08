@@ -364,7 +364,9 @@
           document.querySelector(".acts").after(btn);
         } else {
           download(zip, zname);
-          status("✅ " + zname + " — telefonning «Yuklanmalar» (Downloads) papkasiga tushdi: Fayllar ilovasi → Yuklanmalar.");
+          if (/UNOAirwaysApp/.test(navigator.userAgent)) status("✅ ZIP tayyor — ochilgan oynada «Fayllarga saqlash» (Сохранить в Файлы) ni tanlang. Oyna chiqmasa, ilovani App Store / TestFlight'dan yangilang.");
+          else if (ios) status("✅ " + zname + " — Safari yuklab oldi: manzil satridagi ↓ belgisi yoki Fayllar ilovasi → Загрузки (Downloads).");
+          else status("✅ " + zname + " — telefonning «Yuklanmalar» (Downloads) papkasiga tushdi: Fayllar ilovasi → Yuklanmalar.");
         }
       }
     } catch (e) { status("Xatolik: " + (e && e.message || e)); }

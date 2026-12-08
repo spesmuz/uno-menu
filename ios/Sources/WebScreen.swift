@@ -61,7 +61,8 @@ private final class WeakHandler: NSObject, WKScriptMessageHandler {
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) { target?.userContentController(c, didReceive: m) }
 }
 
-final class StaffModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+final class StaffModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKDownloadDelegate {
+    private var dlFile: [ObjectIdentifier: URL] = [:]
     @Published var loading = true
     @Published var cover = true          // the logo over the page until it has drawn itself (no black screen, no half-built page)
     @Published var failed = false
@@ -186,11 +187,36 @@ final class StaffModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
     func webView(_ webView: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = a.request.url else { decisionHandler(.cancel); return }
         let sc = (url.scheme ?? "").lowercased()
+        if a.shouldPerformDownload { decisionHandler(.download); return }   // <a download> (QR ZIP, PNG): saved through the share sheet
         if sc == "about" || sc == "blob" || sc == "data" { decisionHandler(.allow); return }
         if (sc == "https" || sc == "http") && onSite(url) && a.targetFrame != nil { decisionHandler(.allow); return }
         if a.targetFrame?.isMainFrame == false && (sc == "https" || sc == "http") { decisionHandler(.allow); return }
         decisionHandler(.cancel)
         UIApplication.shared.open(url, options: [:], completionHandler: nil)
+    }
+    /* downloads: WKWebView saves nothing by itself — write the file to a temporary folder, then offer «Save to Files» */
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { download.delegate = self }
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("uno-dl", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let name = suggestedFilename.isEmpty ? "UNO" : suggestedFilename
+        let url = dir.appendingPathComponent(name)
+        try? FileManager.default.removeItem(at: url)
+        dlFile[ObjectIdentifier(download)] = url
+        completionHandler(url)
+    }
+    func downloadDidFinish(_ download: WKDownload) {
+        guard let url = dlFile.removeValue(forKey: ObjectIdentifier(download)) else { return }
+        DispatchQueue.main.async { self.share(url) }
+    }
+    func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) { dlFile.removeValue(forKey: ObjectIdentifier(download)) }
+    private func share(_ url: URL) {
+        guard var top = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first?.rootViewController else { return }
+        while let p = top.presentedViewController { top = p }
+        let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        if let pop = vc.popoverPresentationController { pop.sourceView = top.view; pop.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 1, height: 1); pop.permittedArrowDirections = [] }
+        top.present(vc, animated: true)
     }
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         if let url = a.request.url {
