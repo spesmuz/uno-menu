@@ -619,6 +619,13 @@ private struct Coverflow: View {
                 .allowsHitTesting(showVid)
                 .position(x: cx - g.x(cw / 2) + g.x(padC) + g.x(ms / 2), y: g.x(top + padC + ms / 2))
                 .zIndex(120)
+                /* New Year bow: the video surface sits above the card, so the bow is drawn again on top of it while a video plays */
+                if th.p.id == "yangiyil" {
+                    Bow().frame(width: g.x(80), height: g.x(70))
+                        .position(x: cx - g.x(cw / 2) - g.x(22) + g.x(40), y: g.x(top) - g.x(30) + g.x(35))
+                        .opacity(showVid ? 1 : 0)
+                        .zIndex(125).allowsHitTesting(false)
+                }
                 if !dragging {
                     Capsule().fill(th.p.gold).frame(width: g.x(150), height: g.x(3)).shadow(color: th.p.gold, radius: g.x(5))
                         .position(x: cx, y: g.x(top + ch))
