@@ -39,6 +39,7 @@
   .card .txt b { color: #e8b04b; font-weight: 700; }
   .card.zoned .qr { width: 43mm; height: 43mm; margin-top: 3mm; }
   .card.zoned .tbl { font-size: 10mm; }
+  .bar .zipgo { display: block; width: 100%; height: 46px; margin-top: 10px; font-size: 16px; }
   .nyimg { width: 90mm; height: 128mm; display: block; break-inside: avoid; page-break-inside: avoid; }
   @media print { body { background: #fff; } .bar, .save1 { display: none !important; } .sheet { padding: 0; grid-template-columns: repeat(2, 90mm); } }
 </style>
@@ -349,8 +350,22 @@
         var r = window.UnoKiosk.saveFile(zname, await dataUrl(zip), "application/zip");
         status(r === "ok" ? "✅ ZIP saqlandi: Fayllar → Yuklanmalar (Download) → UNO → " + zname : r === "perm" ? "Xotiraga yozish uchun ruxsat bering va qayta bosing." : "Saqlab bo'lmadi.");
       } else {
-        download(zip, zname);
-        status("✅ " + zname + " — telefonning «Yuklanmalar» (Downloads) papkasiga tushdi: Fayllar ilovasi → Yuklanmalar.");
+        var zf = null; try { zf = new File([zip], zname, { type: "application/zip" }); } catch (_) {}
+        var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        if (ios && zf && navigator.canShare && navigator.canShare({ files: [zf] })) {
+          /* iPhone (Safari and the UNO app) does not save a download by itself: the share sheet needs a fresh tap, so offer one */
+          status("✅ ZIP tayyor (" + Math.round(zip.size / 1048576) + " MB). Pastdagi tugmani bosing va «Fayllarga saqlash» ni tanlang.");
+          var btn = document.createElement("button"); btn.type = "button"; btn.className = "main zipgo"; btn.textContent = "ZIP faylni saqlash";
+          btn.onclick = async function () {
+            try { await navigator.share({ files: [zf], title: zname }); status("✅ Saqlandi: Fayllar ilovasida siz tanlagan papkada — " + zname); btn.remove(); }
+            catch (err) { if (!(err && err.name === "AbortError")) { download(zip, zname); status("ZIP yuklab olinmoqda — Fayllar → Yuklanmalar."); } }
+          };
+          var old = document.querySelector(".zipgo"); if (old) old.remove();
+          document.querySelector(".acts").after(btn);
+        } else {
+          download(zip, zname);
+          status("✅ " + zname + " — telefonning «Yuklanmalar» (Downloads) papkasiga tushdi: Fayllar ilovasi → Yuklanmalar.");
+        }
       }
     } catch (e) { status("Xatolik: " + (e && e.message || e)); }
     busy(false);
