@@ -4,7 +4,7 @@
    - dish photos and videos: the page downloads them all in advance into "uno-media";
      videos are served from it with byte ranges, so they play without internet
    - menu data and calls (Supabase API) are never cached here: the app keeps its own copy */
-var VERSION = "uno-v218";   // keep APP_V in index.html the same: open pages reload themselves when they differ
+var VERSION = "uno-v219";   // keep APP_V in index.html the same: open pages reload themselves when they differ
 var MEDIA = "uno-media-v1";
 var CORE = ["./", "index.html", "davomat.html", "manifest.webmanifest", "media/logo.png", "media/emblem.png", "icons/menu-192.png", "icons/menu-512.png", "icons/menu-180.png", "icons/menu-maskable-512.png", "icons/menu-maskable-192.png", "media/n-stars.webp", "media/n-stars2.webp", "media/n-starsr.webp", "media/n-aur1.webp", "media/n-aur2.webp", "media/n-aur1r.webp", "media/n-aur2r.webp", "media/n-waves.webp", "media/city-lights.svg"];
 
@@ -24,10 +24,10 @@ function networkFirst(req, ms) {
   return caches.open(VERSION).then(function (cache) {
     /* bypass the browser's HTTP cache for pages, so a new version shows up on the next open */
     var fresh = new Request(req.url, { cache: "no-store", credentials: "same-origin" });
-    return Promise.race([fetch(fresh), timeout(ms)]).then(function (res) {
-      if (res && res.ok) cache.put(req, res.clone());
-      return res;
-    }).catch(function () {
+    /* the download keeps going after the time-out and still refreshes the saved copy, so the next open is the new version */
+    var net = fetch(fresh).then(function (res) { if (res && res.ok) cache.put(req, res.clone()); return res; });
+    net.catch(function () {});
+    return Promise.race([net, timeout(ms)]).catch(function () {
       return cache.match(req, { ignoreSearch: req.mode === "navigate" }).then(function (hit) {
         return hit || cache.match("index.html") || cache.match("./") || Response.error();
       });
