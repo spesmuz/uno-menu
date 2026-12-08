@@ -3648,7 +3648,7 @@ function setTableNo(v){ try{ v=String(v||"").trim().slice(0,30); if(v){ localSto
   var iosOther = ios && !iosSafari;            /* Chrome and other browsers on iPhone can also add to the home screen (iOS 16.4+) */
   var iosAny = ios;
   var android = /Android/i.test(navigator.userAgent);
-  var APK = "https://github.com/spesmuz/uno-menu/releases/download/apk/UNO-Airways.apk";
+  var APK = "https://github.com/spesmuz/uno-menu/releases/download/apk-native/UNO-Airways.apk";   /* the native app (same package and key, so it updates the old one) */
   function skip(){
     if(standalone || window.UnoKiosk) return true;                          /* already an app / restaurant tablet */
     if(/UNOAirwaysApp/.test(navigator.userAgent||"")) return true;          /* inside our iPhone app */
@@ -7330,7 +7330,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v217";
+var APP_V="uno-v218";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
