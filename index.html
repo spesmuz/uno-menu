@@ -6858,7 +6858,7 @@ Att.rotHTML=function(){
   if(!R.plan){ if(!R.busy){ R.busy=true; Att.rotLoad().then(function(){ R.busy=false; }); } return '<div class="msg">Yuklanmoqda…</div>'; }
   var P=R.plan, today=attDay(Date.now()-6*36e5), isToday=R.day===today, after18=isToday&&new Date().getHours()>=18;
   var h='<div class="a-row" style="align-items:center;gap:8px;margin-bottom:10px"><button class="btn sm" data-att="rotDay" data-v="-1">◀</button><b style="font-size:16px;min-width:120px;text-align:center">'+dd(R.day)+(isToday?' · bugun':'')+'</b><button class="btn sm" data-att="rotDay" data-v="1">▶</button>'+(isToday?'':'<button class="btn sm" data-att="rotDay" data-v="0">Bugun</button>')+'</div>';
-  h+='<p class="help">'+(P.saved?'✅ Yakuniy taqsimot'+(P.final?' (davomat bo\'yicha)':'')+' — Telegram guruhga yuborilgan.':isToday?'⏳ Soat 18:00 da kelmaganlarning stollari avtomatik qayta taqsimlanadi va Telegramga yuboriladi. Hozir — shu paytgacha kelganlar bo\'yicha holat.':R.day<today?'Bu kun uchun yakuniy taqsimot saqlanmagan.':'Asosiy reja (PDF bo\'yicha).')+'</p>';
+  if(!P.off) h+='<p class="help">'+(P.saved?'✅ Yakuniy taqsimot'+(P.final?' (davomat bo\'yicha)':'')+' — Telegram guruhga yuborilgan.':isToday?'⏳ Soat 18:00 da kelmaganlarning stollari avtomatik qayta taqsimlanadi va Telegramga yuboriladi. Hozir — shu paytgacha kelganlar bo\'yicha holat.':R.day<today?'Bu kun uchun yakuniy taqsimot saqlanmagan.':'Asosiy reja (PDF bo\'yicha).')+'</p>';
   /* restaurant day off: no tables that day, the rotation continues on the next working day */
   var canOff=R.day>=today;
   if(P.off){
@@ -7422,7 +7422,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v224";
+var APP_V="uno-v225";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
