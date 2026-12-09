@@ -6461,11 +6461,13 @@ function ksViewHTML(){
     return h;
   }
   var st=D.staff||[], g=+D.grace||0, came=0, late=0, no=0;
-  var rows=st.map(function(x){ var s, c;
+  /* the day's unpaid fine next to each person (fines list is per staff, matched by name) */
+  var fday={}; (KS.fines||[]).forEach(function(f){ (f.items||[]).forEach(function(it){ if(it.day===D.day){ var k=String(f.name||"").trim().toLowerCase(); fday[k]=(fday[k]||0)+(+it.amount||0); } }); });
+  var rows=st.map(function(x){ var s, c, fn=fday[String(x.name||"").trim().toLowerCase()];
     if(x["in"]){ came++; if((+x.late||0)>g){ late++; s="kechikdi "+x.late+" daq"; c="#FFB08A"; } else { s="vaqtida"; c="#8FE3B4"; } s=ksHM(x["in"])+" · "+s+(x.out?" · ketdi "+ksHM(x.out):""); }
     else if(x.planned&&x.started){ no++; s="kelmadi"; c="#FF8A80"; }
     else { s="smena "+x.start+" da"; c="rgba(255,255,255,.55)"; }
-    return '<div class="krow" style="border-top:1px solid rgba(255,255,255,.08);padding-top:8px;margin-top:8px;align-items:center"><span><b>'+esc(x.name)+'</b><br><small style="color:rgba(255,255,255,.55)">'+esc([x.role,x.team].filter(Boolean).join(" · "))+(x.start?' · '+x.start+'–'+x.end:'')+'</small></span><b style="color:'+c+';text-align:right;font-size:14px">'+esc(s)+'</b></div>'; });
+    return '<div class="krow" style="border-top:1px solid rgba(255,255,255,.08);padding-top:8px;margin-top:8px;align-items:center"><span><b>'+esc(x.name)+'</b><br><small style="color:rgba(255,255,255,.55)">'+esc([x.role,x.team].filter(Boolean).join(" · "))+(x.start?' · '+x.start+'–'+x.end:'')+'</small></span><b style="color:'+c+';text-align:right;font-size:14px">'+esc(s)+(fn?'<br><span style="color:#FF8A80;font-size:13px">⚠️ jarima '+esc(ksFmt(fn))+'</span>':'')+'</b></div>'; });
   h+='<div class="kcard"><div class="krow"><span>Keldi</span><b style="color:#8FE3B4">'+came+' / '+st.length+'</b></div><div class="krow"><span>Kechikdi</span><b style="color:#FFB08A">'+late+'</b></div><div class="krow"><span>Kelmadi</span><b style="color:#FF8A80">'+no+'</b></div></div>';
   h+='<div class="kcard">'+(rows.join("")||'<p>'+(isT?'Bugun':'Bu kuni')+' smenada hech kim yo\'q.</p>')+'</div>';
   return h;
@@ -6476,10 +6478,12 @@ function ksRender(){
   if(!KS.pin){
     h+='<div class="kcard" style="text-align:center"><p>Kassir PIN-kodini kiriting</p><input id="ksPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" style="text-align:center;font-size:26px;letter-spacing:8px"><button class="kbtn dflt" type="button" data-ks="login">Kirish</button></div>';
   } else {
-    h+='<div class="ktabs"><button type="button" data-ks="tab" data-v="bonus" class="'+(KS.tab==="bonus"?"on":"")+'">💳 Bonus</button><button type="button" data-ks="tab" data-v="gift" class="'+(KS.tab==="gift"?"on":"")+'">🎁 Sertifikat</button><button type="button" data-ks="tab" data-v="fines" class="'+(KS.tab==="fines"?"on":"")+'">⚠️ Jarimalar</button><button type="button" data-ks="tab" data-v="rot" class="'+(KS.tab==="rot"?"on":"")+'">🔄 Rotatsiya</button><button type="button" data-ks="tab" data-v="att" class="'+(KS.tab==="att"?"on":"")+'">🕒 Davomat</button></div>';
-    if(KS.tab==="rot"||KS.tab==="att") h+=ksViewHTML();
+    h+='<div class="ktabs"><button type="button" data-ks="tab" data-v="bonus" class="'+(KS.tab==="bonus"?"on":"")+'">💳 Bonus</button><button type="button" data-ks="tab" data-v="gift" class="'+(KS.tab==="gift"?"on":"")+'">🎁 Sertifikat</button><button type="button" data-ks="tab" data-v="att" class="'+(KS.tab==="att"||KS.tab==="fines"?"on":"")+'">🕒 Davomat va jarimalar</button><button type="button" data-ks="tab" data-v="rot" class="'+(KS.tab==="rot"?"on":"")+'">🔄 Rotatsiya</button></div>';
+    if(KS.tab==="rot") h+=ksViewHTML();
     else
-    if(KS.tab==="fines"){
+    if(KS.tab==="att"||KS.tab==="fines"){
+      /* attendance and fines on one tab: the day's attendance first, then unpaid fines */
+      h+=ksViewHTML()+'<h3 style="margin:22px 4px 10px;font-size:17px;color:#FFD27A">⚠️ Jarimalar</h3>';
       if(!KS.fines) h+='<div class="kcard"><p>Yuklanmoqda…</p></div>';
       else {
         var tot=KS.fines.reduce(function(a,x){ return a+(+x.debt||0); },0);
@@ -6520,7 +6524,7 @@ async function ksClick(e){
   var b=e.target.closest("[data-ks]"); if(!b||KS.busy) return; var a=b.dataset.ks;
   if(a==="exit"){ location.hash="#menyu"; return; }
   if(a==="admin"){ location.hash="#admin"; return; }
-  if(a==="tab"){ KS.tab=b.dataset.v; KS.msg=null; KS.ask=""; ksRender(); if(KS.tab==="fines"){ KS.fines=null; KS.hist=null; ksRender(); try{ KS.fines=await ksFines("list"); }catch(err){ KS.fines=[]; KS.msg=["err",esc(ksFErr(err))]; } ksRender(); } if(KS.tab==="rot"||KS.tab==="att") ksViewLoad(KS.tab); return; }
+  if(a==="tab"){ KS.tab=b.dataset.v; KS.msg=null; KS.ask=""; ksRender(); if(KS.tab==="fines") KS.tab="att"; if(KS.tab==="rot"||KS.tab==="att") ksViewLoad(KS.tab); if(KS.tab==="att"){ KS.fines=null; KS.hist=null; ksRender(); try{ KS.fines=await ksFines("list"); }catch(err){ KS.fines=[]; KS.msg=["err",esc(ksFErr(err))]; } ksRender(); } return; }
   if(a==="vref"){ ksViewLoad(KS.tab); return; }
   if(a==="vday"){ var v=b.dataset.v, cur=KS.vday||ksToday(); KS.vday=v==="0"?null:ksShift(cur,+v); if(KS.vday&&KS.vday>=ksToday()) KS.vday=null; ksViewLoad(KS.tab); return; }
   if(a==="fopen"){ KS.open[b.dataset.id]=!KS.open[b.dataset.id]; KS.ask=""; ksRender(); return; }
@@ -7432,7 +7436,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v226";
+var APP_V="uno-v227";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
