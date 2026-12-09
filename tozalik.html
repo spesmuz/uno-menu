@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1530">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">
+<title>UNO Tozalik</title>
+<link rel="icon" type="image/png" href="media/logo.png">
+<link rel="apple-touch-icon" href="media/logo.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="UNO Tozalik">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+  /* UNO Tozalik — xodimaning bugungi ishlari: soat bo'yicha tartib, hozirgi ish oltin, kechikkani qizil, bajarilgani surati bilan */
+  :root {
+    --bg:#0B1530; --card:#13224A; --raise:#1A2D5C; --line:rgba(169,184,214,.16); --line2:rgba(169,184,214,.28);
+    --gold:#FFC94D; --ink:#1B1403; --text:#EEF2FB; --muted:#93A3C6; --red:#FF7A66; --green:#5DD39E;
+    --font:"Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+  html { overflow-x: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { padding: calc(66px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom); min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(120% 60% at 50% -10%, #17295A 0%, var(--bg) 60%); }
+  button, input { font-family: inherit; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  header { position: fixed; top: 0; left: 0; right: 0; z-index: 9; display: flex; align-items: center; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 16px 12px; background: rgba(11,21,48,.97); border-bottom: 1px solid var(--line); }
+  header img { width: 40px; height: 40px; border-radius: 50%; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  header .t { flex: 1; min-width: 0; }
+  header b { display: block; font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header small { display: block; color: var(--muted); font-size: 13px; font-weight: 600; margin-top: 1px; }
+  header .clock { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  main { padding: 14px 16px 40px; max-width: 640px; margin: 0 auto; }
+  .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 600; margin: 2px 2px 14px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(93,211,158,.16); }
+  .dot.off { background: var(--red); box-shadow: 0 0 0 4px rgba(255,122,102,.16); }
+  .banner { display: none; margin: 0 0 14px; padding: 13px 15px; border-radius: 16px; border: 1px solid rgba(255,201,77,.4); background: rgba(255,201,77,.08); color: #FFE2A0; font-size: 14px; line-height: 1.45; }
+  .sum { display: flex; gap: 10px; margin: 0 0 16px; }
+  .sum div { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+  .sum b { display: block; font-size: 24px; font-weight: 800; }
+  .sum small { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+  .task { display: grid; grid-template-columns: 74px 1fr; gap: 0 14px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 16px; margin-bottom: 12px; }
+  .task .tm { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .task .tm small { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-top: 4px; letter-spacing: .02em; }
+  .task .tt { font-size: 16.5px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+  .task .act { grid-column: 1 / -1; margin-top: 12px; }
+  .task.now { border-color: rgba(255,201,77,.6); background: linear-gradient(180deg, rgba(255,201,77,.10), var(--card)); }
+  .task.now .tm small { color: var(--gold); }
+  .task.late { border-color: rgba(255,122,102,.6); }
+  .task.late .tm small { color: var(--red); }
+  .task.done { opacity: .78; }
+  .task.done .tm small { color: var(--green); }
+  .done-row { display: flex; align-items: center; gap: 12px; color: var(--green); font-weight: 700; font-size: 14px; }
+  .done-row img { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line2); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border-radius: 16px; border: 1px solid var(--line2); background: var(--raise); color: var(--text); font-size: 16px; font-weight: 800; cursor: pointer; padding: 0 16px; }
+  .btn.gold { background: var(--gold); color: var(--ink); border-color: transparent; }
+  .btn:disabled { opacity: .55; }
+  .err { color: var(--red); font-size: 13.5px; font-weight: 600; margin-top: 8px; }
+  .empty { text-align: center; color: var(--muted); font-size: 15px; line-height: 1.6; padding: 40px 14px; background: var(--card); border: 1px dashed var(--line2); border-radius: 20px; }
+  /* vaqti kelgan ish: butun ekran bo'ylab eslatma */
+  .ring { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; padding: 24px; background: rgba(4,9,22,.86); }
+  .ring.on { display: flex; }
+  .ring > div { width: min(440px, 100%); border-radius: 28px; padding: 28px 22px 22px; background: var(--card); border: 1px solid rgba(255,201,77,.55); text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: pop .3s ease both; }
+  .ring .bell { font-size: 54px; animation: shake 1s ease-in-out infinite; display: inline-block; }
+  .ring h2 { margin: 10px 0 6px; font-size: 34px; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .ring p { margin: 0 0 20px; font-size: 19px; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
+  @keyframes pop { from { transform: scale(.94); opacity: 0; } }
+  @keyframes shake { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(5deg); } }
+  @media (prefers-reduced-motion: reduce) { .ring .bell, .ring > div { animation: none; } }
+</style>
+</head>
+<body>
+<header>
+  <img id="logo" src="media/logo.png" alt="UNO" draggable="false">
+  <div class="t"><b id="hName">UNO Tozalik</b><small id="hDay">Bugungi ishlar</small></div>
+  <div class="clock" id="clock">--:--</div>
+</header>
+<main>
+  <div class="status"><span class="dot" id="dot"></span><span id="stat">Ulanmoqda…</span></div>
+  <div class="banner" id="soundBanner">Ish vaqti kelganda telefon jiringlashi uchun ovozni yoqing va shu ekranni ochiq qoldiring.<br><button class="btn gold" id="soundOn" type="button" style="margin-top:10px">Ovozni yoqish</button></div>
+  <div id="box"></div>
+</main>
+<div class="ring" id="ring" role="alertdialog" aria-modal="true" aria-labelledby="ringT"><div><span class="bell" aria-hidden="true">🔔</span><h2 id="ringT">--:--</h2><p id="ringX"></p><button class="btn gold" id="ringOk" type="button">Tushundim</button></div></div>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<script>
+(function () {
+  var SB_URL = "https://eaxavnixuqgwashplnhz.supabase.co", SB_KEY = "sb_publishable_gILXDU_L8vepyEbsF87Tcg_hYyMpril";
+  var $ = function (id) { return document.getElementById(id); };
+  var sb = null, data = null, skew = 0, busyId = 0, errs = {}, pickFor = 0;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ""; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) { return ""; } }
+  function token() { return store("uno_clean_token"); }
+  /* Tashkent time (server-corrected) as minutes since midnight */
+  function nowMin() { var d = new Date(Date.now() + skew + 5 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); }
+  function hm(m) { m = ((m % 1440) + 1440) % 1440; return ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + (m % 60)).slice(-2); }
+  function toMin(s) { var p = String(s || "0:0").split(":"); return (+p[0]) * 60 + (+p[1]); }
+  /* the shift day runs 06:00 → 06:00: a 01:00 task belongs after 23:00 */
+  function rel(m) { return m < 360 ? m + 1440 : m; }
+  function online(on, txt) { $("dot").className = "dot" + (on ? "" : " off"); $("stat").textContent = txt; }
+
+  /* ---- sound: browser beep, or the phone's alarm inside the UNO app ---- */
+  var K = window.UnoKiosk || null, ctx = null, beepT = null, nativeOn = false;
+  function hasNative() { try { return !!(K && K.alarm); } catch (_) { return false; } }
+  function unlock() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (_) {} $("soundBanner").style.display = "none"; }
+  $("soundOn").onclick = unlock;
+  if (!hasNative()) $("soundBanner").style.display = "block";
+  document.addEventListener("touchstart", function once() { document.removeEventListener("touchstart", once); unlock(); }, { passive: true });
+  function beep() {
+    if (!ctx) return; var t = ctx.currentTime;
+    [0, .22, .44].forEach(function (d, i) {
+      var o = ctx.createOscillator(), g = ctx.createGain(); o.type = "square"; o.frequency.value = i === 2 ? 1320 : 988;
+      g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.35, t + d + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + .18);
+      o.connect(g); g.connect(ctx.destination); o.start(t + d); o.stop(t + d + .2);
+    });
+    try { navigator.vibrate && navigator.vibrate([400, 200, 400]); } catch (_) {}
+  }
+  function alarm(on) {
+    if (hasNative()) { if (on !== nativeOn) { nativeOn = on; try { K.alarm(on); } catch (_) {} } return; }
+    if (on && !beepT) { beep(); beepT = setInterval(beep, 1600); }
+    if (!on && beepT) { clearInterval(beepT); beepT = null; try { navigator.vibrate && navigator.vibrate(0); } catch (_) {} }
+  }
+  try { if (K && K.keepAwake) K.keepAwake(true); } catch (_) {}
+
+  /* ---- reminders: a task whose time has come rings until «Tushundim» (remembered per day) ---- */
+  function ackKey() { return "uno_clean_ack_" + (data && data.day || ""); }
+  function acked() { try { return JSON.parse(store(ackKey()) || "[]"); } catch (_) { return []; } }
+  var ringing = 0;
+  function checkRing() {
+    if (!data || !data.tasks) return;
+    var n = rel(nowMin()), a = acked(), due = data.tasks.filter(function (t) { var m = rel(toMin(t.at)); return !t.done && n >= m && n < m + 120 && a.indexOf(t.id) < 0; });
+    if (!due.length) { if (ringing) { ringing = 0; $("ring").classList.remove("on"); alarm(false); } return; }
+    var t = due[0]; if (ringing === t.id) return;
+    ringing = t.id; $("ringT").textContent = t.at; $("ringX").textContent = t.title; $("ring").classList.add("on"); alarm(true);
+  }
+  $("ringOk").onclick = function () {
+    unlock(); var a = acked(); if (ringing && a.indexOf(ringing) < 0) a.push(ringing); store(ackKey(), JSON.stringify(a));
+    ringing = 0; $("ring").classList.remove("on"); alarm(false); render(); setTimeout(checkRing, 300);
+  };
+
+  /* ---- list ---- */
+  function render() {
+    $("clock").textContent = hm(nowMin());
+    if (!token()) {
+      $("box").innerHTML = '<div class="empty">Bu telefon hali tozalik xodimasiga bog\'lanmagan.<br>Admin panel → Stollar va QR → <b>«Tozalik xodimasi telefoni»</b> bo\'limida xodimani tanlab, telefonni bog\'lang.</div>';
+      return;
+    }
+    if (!data) { $("box").innerHTML = '<div class="empty">Yuklanmoqda…</div>'; return; }
+    $("hName").textContent = data.name || "UNO Tozalik";
+    $("hDay").textContent = "Bugungi ishlar · " + String(data.day || "").split("-").reverse().join(".");
+    var T = data.tasks || [], n = rel(nowMin()), done = T.filter(function (t) { return t.done; }).length;
+    var late = T.filter(function (t) { return !t.done && n >= rel(toMin(t.at)) + 30; }).length;
+    if (!T.length) { $("box").innerHTML = '<div class="empty">Bugun sizga ish belgilanmagan.<br>Ishlar ro\'yxatini admin qo\'shadi.</div>'; return; }
+    var h = '<div class="sum"><div><b style="color:var(--green)">' + done + ' / ' + T.length + '</b><small>bajarildi</small></div><div><b style="color:' + (late ? 'var(--red)' : 'var(--muted)') + '">' + late + '</b><small>kechikdi</small></div></div>';
+    var nextSet = false;
+    T.forEach(function (t) {
+      var m = rel(toMin(t.at)), cls, lbl;
+      if (t.done) { cls = "done"; lbl = "✓ bajarildi"; }
+      else if (n >= m + 30) { cls = "late"; lbl = "kechikdi"; }
+      else if (n >= m) { cls = "now"; lbl = "hozir"; }
+      else if (!nextSet) { nextSet = true; cls = ""; lbl = "keyingisi"; }
+      else { cls = ""; lbl = ""; }
+      h += '<div class="task ' + cls + '"><div class="tm">' + esc(t.at) + (lbl ? '<small>' + lbl + '</small>' : '') + '</div><div class="tt">' + esc(t.title) + '</div><div class="act">';
+      if (t.done) {
+        var dt = t.done_at ? hm(Math.round((new Date(t.done_at).getTime() / 6e4 + 300) % 1440)) : "";
+        h += '<div class="done-row">' + (t.thumb ? '<img src="' + esc(t.thumb) + '" alt="">' : '') + '<span>Bajarildi' + (dt ? ' · ' + dt : '') + '</span></div>' +
+             (t.photo ? '<button class="btn" type="button" data-go="' + t.id + '" style="margin-top:10px;min-height:44px;font-size:14px">' + (busyId === t.id ? 'Yuborilmoqda…' : 'Suratni qayta yuborish') + '</button>' : '');
+      } else {
+        h += '<button class="btn' + (cls === "now" || cls === "late" ? ' gold' : '') + '" type="button" data-go="' + t.id + '"' + (busyId ? ' disabled' : '') + '>' +
+             (busyId === t.id ? 'Yuborilmoqda…' : t.photo ? '📷 Bajarildi — surat yuborish' : '✓ Bajarildi') + '</button>';
+      }
+      if (errs[t.id]) h += '<div class="err">' + esc(errs[t.id]) + '</div>';
+      h += '</div></div>';
+    });
+    $("box").innerHTML = h;
+  }
+  $("box").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-go]"); if (!b || busyId) return; unlock();
+    var id = +b.dataset.go, t = (data.tasks || []).filter(function (x) { return x.id === id; })[0]; if (!t) return;
+    errs[id] = "";
+    if (t.photo) { pickFor = id; $("cam").value = ""; $("cam").click(); }
+    else send(id, "", "");
+  });
+  $("cam").addEventListener("change", function () {
+    var f = this.files && this.files[0], id = pickFor; pickFor = 0; if (!f || !id) return;
+    busyId = id; render();
+    shrink(f, 1280, .72).then(function (big) { return shrink(f, 260, .6).then(function (th) { return send(id, big, th); }); })
+      .catch(function () { busyId = 0; errs[id] = "Suratni o'qib bo'lmadi. Qayta urinib ko'ring."; render(); });
+  });
+  /* the photo is made smaller on the phone before it is sent */
+  function shrink(file, max, q) {
+    return new Promise(function (ok, bad) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+        c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", q));
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); bad(); };
+      im.src = url;
+    });
+  }
+  async function send(id, photo, thumb) {
+    busyId = id; render();
+    try {
+      var r = await sb.rpc("uno_clean_finish", { p_token: token(), p_task: id, p_photo: photo, p_thumb: thumb });
+      if (r.error) throw r.error;
+      var d = r.data || {};
+      if (!d.ok) errs[id] = d.err === "need_photo" ? "Surat kerak." : d.err === "too_big" ? "Surat juda katta." : d.err === "logged_out" ? "Telefon xodimadan uzilgan — admin qayta bog'lasin." : "Yuborib bo'lmadi.";
+      else { var a = acked(); if (a.indexOf(id) < 0) { a.push(id); store(ackKey(), JSON.stringify(a)); } }
+    } catch (err) { errs[id] = /uno_clean/.test(String(err && err.message)) ? "Admin tozalik.sql faylini Supabase'da ishga tushirishi kerak." : "Internet yo'q. Qayta urinib ko'ring."; }
+    busyId = 0; await load();
+  }
+
+  async function load() {
+    if (!sb || !token()) { render(); return; }
+    try {
+      var r = await sb.rpc("uno_clean_today", { p_token: token() });
+      if (r.error) throw r.error;
+      var d = r.data || {};
+      if (!d.ok) { if (d.err === "logged_out") { store("uno_clean_token", null); data = null; online(false, "Telefon xodimadan uzilgan"); } render(); return; }
+      if (d.now) { var srv = toMin(d.now), loc = nowMin(), diff = srv - loc; if (Math.abs(diff) >= 2 && Math.abs(diff) < 720) skew += diff * 6e4; }
+      data = d; online(true, "Ulangan · " + hm(nowMin()) + " da yangilandi");
+    } catch (err) { online(false, /uno_clean/.test(String(err && err.message)) ? "Admin tozalik.sql faylini ishga tushirishi kerak" : "Internet yo'q — qayta ulanmoqda"); }
+    render(); checkRing();
+  }
+
+  /* hidden admin entry: hold the logo 3 s or tap it 7 times */
+  (function () {
+    var lg = $("logo"), holdT = null, taps = 0, tapT = null;
+    function open() { clearTimeout(holdT); taps = 0; alarm(false); location.href = "index.html#admin"; }
+    function down(e) { if (e.cancelable) e.preventDefault(); clearTimeout(holdT); holdT = setTimeout(open, 3000); taps++; clearTimeout(tapT); tapT = setTimeout(function () { taps = 0; }, 1500); if (taps >= 7) open(); }
+    function up() { clearTimeout(holdT); }
+    lg.addEventListener("touchstart", down, { passive: false }); lg.addEventListener("touchend", up); lg.addEventListener("touchcancel", up);
+    lg.addEventListener("mousedown", function (e) { if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return; down(e); }); lg.addEventListener("mouseup", up); lg.addEventListener("mouseleave", up);
+    lg.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  })();
+
+  render();
+  if (!window.supabase) { online(false, "Internetga ulanib bo'lmadi"); setTimeout(function () { location.reload(); }, 15000); return; }
+  sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
+  load();
+  setInterval(load, 60000);
+  setInterval(function () { render(); checkRing(); }, 15000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+})();
+</script>
+</body>
+</html>

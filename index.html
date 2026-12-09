@@ -4364,6 +4364,12 @@ function renderAdmin(){
        :'<p class="help">Ofitsiantning telefonida shu admin panelga kiring, ofitsiantni tanlang va tugmani bosing. Telefon shu ofitsiantga bog\'lanadi va faqat ofitsiant ekranini ochadigan bo\'ladi: har kuni rotatsiyadagi stollari (18:00 da davomat bo\'yicha yangilangani ham) o\'zi ko\'rinadi, o\'sha stollardan chaqiruv kelsa telefon qabul qilinmaguncha jiringlab, titrab turadi. PIN-kod terish shart emas.</p>'+
         '<div class="a-row" style="margin-top:10px"><label class="fld" style="max-width:280px"><span>Ofitsiant</span><select id="waiterSel">'+waiterOpts()+'</select></label><button class="btn gold" data-a="waiterOn">Shu telefonni ofitsiant telefoni qilish</button></div>'+
         '<div class="a-row" style="margin-top:8px"><a class="btn" target="_blank" rel="noopener" href="'+esc(base)+'ofitsiant.html">Ofitsiant ekranini ko\'rish</a></div>')+
+     '<h3 style="font-size:15px;margin:22px 0 6px">🧹 Tozalik xodimasi telefoni</h3>'+
+     (deviceMode()==="cleaner"
+       ?'<div class="msg ok">Bu qurilma — <b>tozalik xodimasi telefoni</b>'+(function(){ try{ var n=localStorage.getItem("uno_clean_name"); return n?' ('+esc(n)+')':''; }catch(_){ return ""; } })()+'. Ilova ochilganda uning bugungi ishlari chiqadi. Admin panelga qaytish: logotipni 3 soniya bosib turing yoki 7 marta bosing.</div>'+
+        '<div class="a-row" style="margin-top:10px"><a class="btn gold" href="'+esc(base)+'tozalik.html">Ishlar ekranini ochish</a><button class="btn danger" data-a="cleanOff">Menyu rejimiga qaytarish</button></div>'
+       :'<p class="help">Tozalik xodimasining telefonida shu admin panelga kiring, xodimani tanlang va tugmani bosing. Telefonda faqat uning bugungi ishlari soatma-soat chiqadi: vaqti kelganda telefon jiringlaydi, xodima ishni bajarib surat yuboradi. Ishlarni <b>Xodimlar → Davomat → 🧹 Tozalik</b> bo\'limida qo\'shasiz.</p>'+
+        '<div class="a-row" style="margin-top:10px"><label class="fld" style="max-width:280px"><span>Xodima</span><select id="cleanSel">'+waiterOpts()+'</select></label><button class="btn gold" data-a="cleanOn">Shu telefonni xodima telefoni qilish</button></div>')+
      '<h3 style="font-size:15px;margin:22px 0 6px">🧑‍💼 Admin telefoni</h3>'+
      (deviceMode()==="admin"
        ?'<div class="msg ok">Bu qurilma — <b>admin telefoni</b>. Ilova ochilganda menyu emas, to\'g\'ridan-to\'g\'ri shu admin panel ochiladi.</div><div class="a-row" style="margin-top:10px"><button class="btn danger" data-a="devModeOff">Menyu rejimiga qaytarish</button></div>'
@@ -4937,6 +4943,16 @@ A.addEventListener("click", async function(e){
       setTimeout(function(){ try{ endSession(); }catch(_){} location.replace("ofitsiant.html"); },1400);
     }
     else if(act==="waiterOff"){ try{ localStorage.removeItem("uno_device_mode"); localStorage.removeItem("uno_waiter_token"); localStorage.removeItem("uno_waiter_name"); }catch(_){} try{ if(kioskOnNow()) UnoKiosk.setKiosk(false); }catch(_){} try{ if(window.UnoKiosk){ if(UnoKiosk.keepAwake) UnoKiosk.keepAwake(false); if(UnoKiosk.alarm) UnoKiosk.alarm(false); } }catch(_){} renderAdmin(); setTimeout(function(){ msg($("tblMsg"),"Bu qurilma yana oddiy menyu rejimida.","ok"); },60); }
+    else if(act==="cleanOn"){
+      var csel=$("cleanSel"), cid=csel?csel.value:"";
+      if(!cid){ msg($("tblMsg"),"Avval xodimani tanlang. Ro'yxat bo'sh bo'lsa, xodimlarni Davomat bo'limiga qo'shing.","err"); return; }
+      var cr=await S.sb.rpc("uno_clean_bind",{p_staff:cid});
+      if(cr.error){ msg($("tblMsg"),/uno_clean_bind|function/.test(cr.error.message)?"Avval tozalik.sql ni Supabase'da ishga tushiring.":errText(cr.error),"err"); return; }
+      try{ localStorage.setItem("uno_clean_token",cr.data.token); localStorage.setItem("uno_clean_name",cr.data.name); localStorage.setItem("uno_device_mode","cleaner"); }catch(_){}
+      msg($("tblMsg"),"Tayyor! Bu telefon endi "+cr.data.name+"ning telefoni. Ishlar ekrani ochilmoqda…","ok");
+      setTimeout(function(){ try{ endSession(); }catch(_){} location.replace("tozalik.html"); },1400);
+    }
+    else if(act==="cleanOff"){ try{ localStorage.removeItem("uno_device_mode"); localStorage.removeItem("uno_clean_token"); localStorage.removeItem("uno_clean_name"); }catch(_){} try{ if(window.UnoKiosk){ if(UnoKiosk.keepAwake) UnoKiosk.keepAwake(false); if(UnoKiosk.alarm) UnoKiosk.alarm(false); } }catch(_){} renderAdmin(); setTimeout(function(){ msg($("tblMsg"),"Bu qurilma yana oddiy menyu rejimida.","ok"); },60); }
     else if(act==="devAdmin"){ try{ localStorage.setItem("uno_device_mode","admin"); }catch(_){} renderAdmin(); setTimeout(function(){ msg($("tblMsg"),"Tayyor! Bu telefon endi admin telefoni: ilova ochilganda shu admin panel chiqadi.","ok"); },60); }
     else if(act==="devKassa"){ try{ localStorage.setItem("uno_device_mode","kassa"); }catch(_){} msg($("tblMsg"),"Tayyor! Bu telefon endi kassir telefoni. Admin seansi yopilyapti, kassa sahifasi ochilmoqda…","ok");
       setTimeout(function(){ try{ endSession(); }catch(_){} try{ if(S.sb&&S.sb.auth) S.sb.auth.signOut(); }catch(_){} location.replace("#kassa"); },1400); }
@@ -6845,7 +6861,7 @@ Att.render=function(){
   }
   if(Att.isTerminal()) h+='<div class="msg ok" style="margin-bottom:12px">Bu telefon — <b>eshik terminali</b>. Admin paneldan chiqsangiz, davomat ekrani ochiladi.</div>';
   var pf=(Att.fines||[]).filter(function(f){ return f.status==="pending"; }).length;
-  var tabs=[["today","Bugun"],["fines","Jarimalar"+(pf?" ("+pf+")":"")],["staff","Xodimlar"+(Att.staff?" ("+Att.staff.filter(function(s){return s.active;}).length+")":"")],["rot","Rotatsiya"],["rep","Hisobot"],["cfg","Sozlamalar va terminal"]];
+  var tabs=[["today","Bugun"],["fines","Jarimalar"+(pf?" ("+pf+")":"")],["staff","Xodimlar"+(Att.staff?" ("+Att.staff.filter(function(s){return s.active;}).length+")":"")],["rot","Rotatsiya"],["clean","🧹 Tozalik"],["rep","Hisobot"],["cfg","Sozlamalar va terminal"]];
   h+='<div class="a-row" style="gap:8px;margin-bottom:14px">'+tabs.map(function(t){ return '<button class="btn sm'+(Att.tab===t[0]?' gold':'')+'" data-att="tab" data-v="'+t[0]+'">'+t[1]+'</button>'; }).join("")+'</div>';
   if(!Att.staff){ h+='<div class="msg">Yuklanmoqda…</div>'; Att.el.innerHTML=h; return; }
   if(Att.tab==="today") h+=Att.todayHTML();
@@ -6853,11 +6869,71 @@ Att.render=function(){
   else if(Att.tab==="rep") h+=Att.repHTML();
   else if(Att.tab==="fines") h+=Att.finesHTML();
   else if(Att.tab==="rot") h+=Att.rotHTML();
+  else if(Att.tab==="clean") h+=Att.cleanHTML();
   else h+=Att.cfgHTML();
   Att.el.innerHTML=h;
 };
 /* ===== rotation: who serves which tables today (base plan from the PDFs, re-split at 18:00 for no-shows) ===== */
 Att.rot={day:null, plan:null, cfg:null, err:"", busy:false, msg:"", edit:false};
+/* ===== cleaning staff: each cleaner's daily tasks by the hour, done with a photo on her phone (tozalik.html) ===== */
+Att.cl={day:null, rep:null, tasks:null, err:"", busy:false, form:null, msg:"", del:0, pic:null};
+Att.clDays=["Du","Se","Ch","Pa","Ju","Sh","Ya"];
+Att.clLoad=async function(){
+  var C=Att.cl; C.err=""; if(!C.day) C.day=attDay(Date.now()-6*36e5);
+  try{
+    var r=await S.sb.rpc("uno_clean_report",{p_day:C.day}); if(r.error) throw r.error; C.rep=r.data||{};
+    var t=await S.sb.rpc("uno_clean_tasks"); if(t.error) throw t.error; C.tasks=t.data||[];
+  }catch(e){ C.err=String((e&&e.message)||e); }
+  Att.render();
+};
+Att.cleanHTML=function(){
+  var C=Att.cl, dd=function(k){ return String(k||"").split("-").reverse().join("."); };
+  if(C.err) return '<div class="msg err">'+(/uno_clean|function|schema cache/.test(C.err)?'Tozalik bo\'limi uchun <b>tozalik.sql</b> faylini Supabase\'da ishga tushiring.':esc(C.err))+'</div><button class="btn" data-att="clReload">Qayta urinish</button>';
+  if(!C.rep||!C.tasks){ if(!C.busy){ C.busy=true; Att.clLoad().then(function(){ C.busy=false; }); } return '<div class="msg">Yuklanmoqda…</div>'; }
+  var today=attDay(Date.now()-6*36e5), isToday=C.day===today, R=C.rep, now=R.now||"";
+  var staff=(Att.staff||[]).filter(function(x){ return x.active; }).sort(function(a,b){ return a.name.localeCompare(b.name); });
+  var nm=function(id){ var x=(Att.staff||[]).filter(function(s){ return s.id===id; })[0]; return x?x.name:"—"; };
+  var rel=function(t){ var p=String(t||"0:0").split(":"), m=(+p[0])*60+(+p[1]); return m<360?m+1440:m; };
+  var h='<p class="help">Har bir tozalik xodimasi uchun kunlik ishlarni soatma-soat qo\'shing. Xodimaning telefoni <b>Sozlamalar → Stollar va QR → «Tozalik xodimasi telefoni»</b> bo\'limida unga bog\'lanadi: vaqti kelganda telefon jiringlaydi, xodima ishni bajarib surat yuboradi. 30 daqiqa o\'tib ham bajarilmasa, davomat Telegram guruhiga xabar boradi.</p>';
+  /* day report */
+  h+='<div class="a-row" style="align-items:center;gap:8px;margin:12px 0 10px"><button class="btn sm" data-att="clDay" data-v="-1">◀</button><b style="font-size:16px;min-width:120px;text-align:center">'+dd(C.day)+(isToday?' · bugun':'')+'</b><button class="btn sm" data-att="clDay" data-v="1"'+(isToday?' disabled':'')+'>▶</button>'+(isToday?'':'<button class="btn sm" data-att="clDay" data-v="0">Bugun</button>')+'</div>';
+  var st=R.staff||[];
+  if(!st.length) h+='<div class="msg">Bu kuni ish belgilanmagan.</div>';
+  st.forEach(function(p){
+    var T=p.tasks||[], done=T.filter(function(t){ return t.done; }).length;
+    h+='<h3 style="font-size:15px;margin:16px 0 8px;color:var(--gold2)">'+esc(p.name)+' <small style="color:var(--muted);font-weight:600">· '+done+' / '+T.length+' bajarildi</small></h3><table class="aitab rep"><tbody>'+
+      T.map(function(t){
+        var late=!t.done && (!isToday || (now && rel(now)>=rel(t.at)+30)), wait=!t.done && !late;
+        var stt=t.done?'<span style="color:#5DD39E;font-weight:700">✓ '+(t.done_at?new Date(t.done_at).toLocaleTimeString("uz-UZ",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Tashkent"}):"")+'</span>'
+          :late?'<span style="color:#FF8A80;font-weight:700">bajarilmadi</span>':'<span style="color:var(--muted)">kutilmoqda</span>';
+        return '<tr><td style="width:56px;font-weight:800">'+esc(t.at)+'</td><td>'+esc(t.title)+'</td><td style="text-align:right;white-space:nowrap">'+stt+
+          (t.thumb?' <button class="btn sm" data-att="clPic" data-id="'+t.done_id+'" style="padding:0;width:52px;height:52px;vertical-align:middle;overflow:hidden;border-radius:10px"><img src="'+esc(t.thumb)+'" alt="Surat" style="width:100%;height:100%;object-fit:cover"></button>':'')+'</td></tr>';
+      }).join("")+'</tbody></table>';
+  });
+  if(C.pic) h+='<div style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:16px" data-att="clPicX"><img src="'+esc(C.pic)+'" alt="" style="max-width:100%;max-height:100%;border-radius:12px"></div>';
+  /* task list */
+  h+='<h3 style="font-size:16px;margin:26px 0 8px">Ishlar ro\'yxati</h3>';
+  var F=C.form;
+  if(F){
+    h+='<div class="a-sec" style="padding:14px;margin:0 0 12px"><div class="a-row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">'+
+      '<label class="fld" style="max-width:240px"><span>Xodima</span><select id="clStaff"><option value="">— tanlang —</option>'+staff.map(function(x){ return '<option value="'+x.id+'"'+(x.id===F.staff_id?' selected':'')+'>'+esc(x.name)+(x.role?' · '+esc(x.role):'')+'</option>'; }).join("")+'</select></label>'+
+      '<label class="fld" style="max-width:130px"><span>Vaqt</span><input id="clAt" type="time" value="'+esc(F.at||"09:00")+'"></label></div>'+
+      '<label class="fld" style="margin-top:10px"><span>Vazifa</span><input id="clTitle" maxlength="300" placeholder="Masalan: 1-qavat hojatxonalarini tozalash" value="'+esc(F.title||"")+'"></label>'+
+      '<p class="help" style="margin:10px 0 4px">Kunlar (hech biri belgilanmasa — har kuni):</p><div class="a-row" style="gap:6px;flex-wrap:wrap">'+Att.clDays.map(function(d,i){ var on=(F.days||[]).indexOf(i+1)>=0; return '<label class="chk" style="font-size:14px"><input type="checkbox" data-clday="'+(i+1)+'"'+(on?' checked':'')+'> '+d+'</label>'; }).join("")+'</div>'+
+      '<label class="chk" style="margin-top:10px;font-size:14px"><input type="checkbox" id="clPhoto"'+(F.photo!==false?' checked':'')+'> Bajarilganini surat bilan tasdiqlash</label>'+
+      '<div class="a-row" style="margin-top:12px"><button class="btn gold" data-att="clSave">Saqlash</button><button class="btn" data-att="clCancel">Bekor</button></div></div>';
+  } else h+='<div class="a-row" style="margin:0 0 12px"><button class="btn gold" data-att="clNew">+ Ish qo\'shish</button></div>';
+  var by={}; C.tasks.forEach(function(t){ (by[t.staff_id]=by[t.staff_id]||[]).push(t); });
+  var ids=Object.keys(by).sort(function(a,b){ return nm(a).localeCompare(nm(b)); });
+  if(!ids.length && !F) h+='<div class="msg">Hali ish qo\'shilmagan.</div>';
+  ids.forEach(function(sid){
+    h+='<p style="margin:14px 0 6px;font-weight:800">'+esc(nm(sid))+'</p><table class="aitab rep"><tbody>'+by[sid].map(function(t){
+      var days=(t.days&&t.days.length)?t.days.map(function(d){ return Att.clDays[d-1]; }).join(", "):"har kuni";
+      return '<tr><td style="width:56px;font-weight:800">'+esc(t.at)+'</td><td>'+esc(t.title)+'<br><small style="color:var(--muted)">'+days+(t.photo?' · 📷 surat bilan':'')+'</small></td><td style="text-align:right;white-space:nowrap"><button class="btn sm" data-att="clEdit" data-id="'+t.id+'">O\'zgartirish</button> <button class="btn sm danger" data-att="clDel" data-id="'+t.id+'">'+(C.del===t.id?'Ha, o\'chirish':'O\'chirish')+'</button></td></tr>';
+    }).join("")+'</tbody></table>';
+  });
+  return h+(C.msg?'<div class="msg ok" style="margin-top:10px">'+esc(C.msg)+'</div>':'');
+};
 Att.rotLoad=async function(){
   var R=Att.rot; R.err=""; if(!R.day) R.day=attDay(Date.now()-6*36e5);
   try{
@@ -7224,13 +7300,28 @@ Att.click=async function(ev){
   var a=b.dataset.att, id=b.dataset.id, v=b.dataset.v;
   try{
     if(a==="reload"){ Att.err=""; Att.staff=Att.staff||null; Att.render(); await Att.load(); return; }
-    if(a==="tab"){ Att.tab=v; Att.photo=null; Att.render(); if(v==="today") Att.load("today"); if(v==="cfg") Att.load("cfg"); if(v==="fines") Att.load("fines"); return; }
+    if(a==="tab"){ Att.tab=v; Att.photo=null; if(v==="clean"){ Att.cl.rep=null; Att.cl.tasks=null; Att.cl.err=""; } Att.render(); if(v==="today") Att.load("today"); if(v==="cfg") Att.load("cfg"); if(v==="fines") Att.load("fines"); return; }
     if(a==="fine"){ var st=b.dataset.st; b.disabled=true;
       await Att.q(S.sb.rpc("uno_att_fine_decide",{p_id:+id,p_status:st}));
       (Att.fines||[]).forEach(function(f){ if(f.id===+id) f.status=st; }); Att.render(); return; }
     if(a==="fineMon"){ Att.fineMon=v; Att.render(); return; }
     if(a==="rotDay"){ var R=Att.rot; R.msg=""; R.ask=false; R.askOff=false; R.day=v==="0"?attDay(Date.now()-6*36e5):attDay(Date.parse(R.day+"T12:00:00")+(+v)*864e5); R.plan=null; Att.render(); return; }
     if(a==="rotAsk"){ Att.rot.ask=v==="1"; Att.render(); return; }
+    if(a==="clReload"){ Att.cl.err=""; Att.cl.rep=null; Att.render(); return; }
+    if(a==="clDay"){ var C=Att.cl; C.msg=""; C.day=v==="0"?attDay(Date.now()-6*36e5):attDay(Date.parse(C.day+"T12:00:00")+(+v)*864e5); C.rep=null; Att.render(); return; }
+    if(a==="clNew"){ Att.cl.form={at:"09:00",title:"",days:[],photo:true}; Att.cl.msg=""; Att.render(); return; }
+    if(a==="clEdit"){ var t0=(Att.cl.tasks||[]).filter(function(t){ return String(t.id)===id; })[0]; if(t0){ Att.cl.form=Object.assign({},t0,{days:t0.days||[]}); Att.cl.msg=""; Att.render(); window.scrollTo(0,0); } return; }
+    if(a==="clCancel"){ Att.cl.form=null; Att.render(); return; }
+    if(a==="clSave"){ var F=Att.cl.form, stf=$("clStaff").value, at=$("clAt").value, tt=$("clTitle").value.trim();
+      if(!stf||!at||!tt){ Att.cl.msg="Xodima, vaqt va vazifani to'ldiring."; Att.render(); return; }
+      var dys=[].slice.call(Att.el.querySelectorAll("[data-clday]")).filter(function(x){ return x.checked; }).map(function(x){ return +x.dataset.clday; });
+      b.disabled=true;
+      await Att.q(S.sb.rpc("uno_clean_task_save",{p_id:F.id||null,p_staff:stf,p_at:at,p_title:tt,p_days:dys.length?dys:null,p_photo:$("clPhoto").checked,p_active:true}));
+      Att.cl.form=null; Att.cl.msg="Saqlandi."; Att.cl.rep=null; Att.cl.tasks=null; Att.render(); return; }
+    if(a==="clDel"){ if(Att.cl.del!==+id){ Att.cl.del=+id; Att.render(); setTimeout(function(){ if(Att.cl.del===+id){ Att.cl.del=0; Att.render(); } },4000); return; }
+      Att.cl.del=0; b.disabled=true; await Att.q(S.sb.rpc("uno_clean_task_del",{p_id:+id})); Att.cl.msg="O'chirildi."; Att.cl.rep=null; Att.cl.tasks=null; Att.render(); return; }
+    if(a==="clPic"){ var pr=await Att.q(S.sb.rpc("uno_clean_photo",{p_done:+id})); Att.cl.pic=pr||null; Att.render(); return; }
+    if(a==="clPicX"){ Att.cl.pic=null; Att.render(); return; }
     if(a==="rotAskOff"){ Att.rot.askOff=v==="1"; Att.render(); return; }
     if(a==="rotOff"){ b.disabled=true; var R2=Att.rot; R2.askOff=false;
       var ro=await S.sb.rpc("uno_rot_off",{p_day:R2.day,p_on:v==="1"});
@@ -7323,7 +7414,7 @@ Att.click=async function(ev){
 /* active staff for the waiter-phone picker (admin only) */
 var WSTAFF=null;
 function waiterOpts(){
-  if(WSTAFF===null){ WSTAFF=[]; S.sb.from("uno_staff").select("id,name,role,active").eq("active",true).order("name").then(function(r){ WSTAFF=(r&&r.data)||[]; var sel=$("waiterSel"); if(sel) sel.innerHTML=waiterOpts(); },function(){}); }
+  if(WSTAFF===null){ WSTAFF=[]; S.sb.from("uno_staff").select("id,name,role,active").eq("active",true).order("name").then(function(r){ WSTAFF=(r&&r.data)||[]; var sel=$("waiterSel"); if(sel) sel.innerHTML=waiterOpts(); var cs=$("cleanSel"); if(cs) cs.innerHTML=waiterOpts(); },function(){}); }
   return '<option value="">— tanlang —</option>'+WSTAFF.map(function(x){ return '<option value="'+esc(x.id)+'">'+esc(x.name)+(x.role?' · '+esc(x.role):'')+'</option>'; }).join("");
 }
 function waiterMode(){ try{ return localStorage.getItem("uno_device_mode")==="waiter"; }catch(_){ return false; } }
@@ -7344,6 +7435,7 @@ function route(){
   if((h===""||h==="menyu") && (dmode==="admin"||dmode==="kassa")){ location.replace("#"+dmode); return; }
   if(h!=="admin" && Att.isTerminal()){ location.replace("davomat.html"); return; }
   if(h!=="admin" && waiterMode() && !/[?&]view=menu/.test(location.search)){ location.replace("ofitsiant.html"); return; }
+  if(h!=="admin" && dmode==="cleaner" && !/[?&]view=menu/.test(location.search)){ location.replace("tozalik.html"); return; }
   /* inside the native app this page is only the admin panel / AI chat: the web menu must never run here (it ran under the
      AI chat and could stay on screen after leaving the admin — a second, heavy menu on top of the app's own one) */
   if(inNativeApp() && h!=="admin" && h!=="ai" && h!=="kassa"){ try{ if(window.UnoKiosk && UnoKiosk.closeWeb){ UnoKiosk.closeWeb(); return; } var wk=window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.closeWeb; if(wk){ wk.postMessage(1); return; } }catch(_){} }
@@ -7436,7 +7528,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v227";
+var APP_V="uno-v228";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };

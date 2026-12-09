@@ -47,6 +47,7 @@ class WebActivity : Activity() {
         fun urlFor(page: String) = when (page) {
             "waiter" -> BuildConfig.SITE_URL + "ofitsiant.html"
             "att" -> BuildConfig.SITE_URL + "davomat.html"
+            "cleaner" -> BuildConfig.SITE_URL + "tozalik.html"
             "ai" -> BuildConfig.SITE_URL + "?app=android&lang=" + Prefs.lang + "#ai"
             "kassa" -> BuildConfig.SITE_URL + "?app=android&lang=" + Prefs.lang + "#kassa"
             else -> BuildConfig.SITE_URL + "?app=android&lang=" + Prefs.lang + "#admin"
@@ -168,7 +169,7 @@ class WebActivity : Activity() {
                 !onMenu -> {}
                 // admin phone / cashier phone: they never show the menu — back to their own screen
                 Prefs.deviceMode == "admin" || Prefs.deviceMode == "kassa" -> if (!loading) web.loadUrl(urlFor(Prefs.deviceMode))
-                Prefs.deviceMode != "waiter" && Prefs.deviceMode != "att" -> finishToMenu()
+                Prefs.deviceMode != "waiter" && Prefs.deviceMode != "att" && Prefs.deviceMode != "cleaner" -> finishToMenu()
             }
         }
     }

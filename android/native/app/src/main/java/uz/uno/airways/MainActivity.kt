@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity() {
         when (Prefs.deviceMode) {
             "waiter" -> WebActivity.open(this, "waiter")
             "att" -> WebActivity.open(this, "att")
+            "cleaner" -> WebActivity.open(this, "cleaner")   // cleaning staff phone: her tasks for the day
             "admin" -> WebActivity.open(this, "admin")     // admin phone: straight to the admin panel
             "kassa" -> WebActivity.open(this, "kassa")     // cashier phone: bonus, gift certificates, staff fines
         }
