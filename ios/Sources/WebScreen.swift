@@ -84,7 +84,7 @@ final class StaffModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
         uc.addUserScript(WKUserScript(source: "document.documentElement.classList.add('nat-nobar');", injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         let loc = LocationBridge()
         uc.add(WeakHandler(loc), name: "unoLocate")
-        for n in ["unoLang", "unoWaiter", "unoChrome", "closeWeb"] { uc.add(WeakHandler(self), name: n) }
+        for n in ["unoLang", "unoWaiter", "unoChrome", "closeWeb", "unoMode"] { uc.add(WeakHandler(self), name: n) }
         let w = WKWebView(frame: .zero, configuration: c)
         loc.web = w; self.loc = loc
         w.navigationDelegate = self
@@ -146,7 +146,7 @@ final class StaffModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
         urlObs?.invalidate(); urlObs = nil
         watchdog?.cancel()
         if let uc = web?.configuration.userContentController {
-            for n in ["unoLocate", "unoLang", "unoWaiter", "unoChrome", "closeWeb"] { uc.removeScriptMessageHandler(forName: n) }
+            for n in ["unoLocate", "unoLang", "unoWaiter", "unoChrome", "closeWeb", "unoMode"] { uc.removeScriptMessageHandler(forName: n) }
         }
     }
 
@@ -154,6 +154,9 @@ final class StaffModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         switch m.name {
         case "unoLang": if let l = m.body as? String { LangStore.shared.set(l) }
+        /* the page set or cleared the device role (waiter / cashier / chef / cleaner / admin phone): keep it in the app at once,
+           so after closing the app, an update or a restart the phone opens its own screen, not the menu */
+        case "unoMode": let md = (m.body as? String) ?? ""; DispatchQueue.main.async { DeviceMode.shared.set(md, table: Prefs.table) }
         case "unoWaiter": let t = (m.body as? String) ?? ""; DispatchQueue.main.async { PushManager.shared.setWaiter(t) }
         case "unoChrome": m.webView?.evaluateJavaScript("document.documentElement.classList.add('nat-nobar')", completionHandler: nil)
         case "closeWeb":

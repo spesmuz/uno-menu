@@ -74,7 +74,7 @@ struct RootView: View {
     @ObservedObject private var th = Th.shared
     @Environment(\.scenePhase) private var phase
     @State private var rate: JSON? = nil
-    @State private var probing = !Prefs.modeChecked
+    @State private var probing = !Prefs.modeChecked || Prefs.deviceMode.isEmpty   // a phone set up in the page before this version: read its role again
     @State private var table = Prefs.table
     @State private var veil = false          // blurred screen with the logo while the phone turns
     @State private var veilTok = 0

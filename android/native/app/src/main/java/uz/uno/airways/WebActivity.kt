@@ -192,6 +192,8 @@ class WebActivity : Activity() {
             }
         } catch (_: Exception) { "err" }
         /* waiter phone: the waiter's session token, so the background check can bring this waiter's rotation */
+        /** the page set or cleared the device role: keep it at once (survives closing the app, updates and restarts) */
+        @JavascriptInterface fun setMode(m: String?) { val v = m.orEmpty(); if (v != Prefs.deviceMode) { Prefs.deviceMode = v; ui { Push.init(this@WebActivity) } } }
         @JavascriptInterface fun setWaiterToken(t: String?) {
             getSharedPreferences("uno", MODE_PRIVATE).edit().putString("waiterToken", t ?: "").apply()
             if (!t.isNullOrBlank()) {

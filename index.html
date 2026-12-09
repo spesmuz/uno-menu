@@ -1592,6 +1592,13 @@ h2.wsec{margin-top:22px}
 </head>
 <body>
 <div id="unoSplash" aria-hidden="true"><img src="media/logo.png" alt="" width="150" height="150"><i></i></div>
+<script>/* every change of the device role (uno_device_mode) is told to the UNO app at once, so it opens the right screen after a restart */
+(function(){ try{ var P=Storage.prototype, set=P.setItem, rm=P.removeItem;
+  var tell=function(v){ try{ if(window.UnoKiosk&&UnoKiosk.setMode) UnoKiosk.setMode(v||""); }catch(_){} try{ var h=window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.unoMode; if(h) h.postMessage(v||""); }catch(_){} };
+  P.setItem=function(k,v){ set.apply(this,arguments); if(k==="uno_device_mode") tell(String(v)); };
+  P.removeItem=function(k){ rm.apply(this,arguments); if(k==="uno_device_mode") tell(""); };
+  var cur=localStorage.getItem("uno_device_mode"); if(cur) tell(cur);
+}catch(_){} })();</script>
 <script>try{ var _st=(location.search.match(/[?&]theme=(\w+)/)||[])[1]||localStorage.getItem("uno_theme"); if(_st&&_st!=="classic") document.documentElement.classList.add("th-"+_st); if(/UNOAirwaysApp|; wv\)/.test(navigator.userAgent)||/[?&]app=/.test(location.search)||/#(admin|ofitsiant|davomat)/.test(location.hash)) document.getElementById("unoSplash").remove(); else setTimeout(function(){ var e=document.getElementById("unoSplash"); if(e){ e.classList.add("out"); setTimeout(function(){ e.remove(); },500); } },9000); }catch(_){}</script>
 <div id="menuView"><div id="sky" aria-hidden="true"></div>
   <div id="stage" role="application" aria-label="Restoran menyusi">
@@ -7554,7 +7561,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v233";
+var APP_V="uno-v234";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
