@@ -4572,7 +4572,7 @@ Dash.click=function(e){
   try{ SFX.tick(); }catch(_){}
   if(g==="ai"){ if(S.aiOn===true) agShow(true); else admGo("AI"); return; }
   if(g==="fines"){ Att.tab="fines"; admGo("Davomat"); if(Att.el) Att.render(); return; }
-  if(g==="wmchat"||g==="wmann"){ admGo("Chat"); try{ if(g==="wmann") WM.open("all"); else if(WM.cur){ WM.cur=null; WM.data=null; WM.render(); WM.load(); } }catch(_){} return; }
+  if(g==="wmchat"||g==="wmann"){ admGo("Chat"); try{ if(WM.cur){ WM.cur=null; WM.data=null; WM.render(); WM.load(); } }catch(_){} return; }
   admGo(g);
 };
 /* ---------- Bronlar: today's and upcoming bookings, confirm / cancel ---------- */
@@ -4655,7 +4655,7 @@ Dash.render=function(){
   h+='<div class="bx-bk bx-tap"'+go("Bronlar","Bugungi bronlar")+'><div><span class="t">Bugungi bronlar</span><b>'+(L?'—':o.bk.length)+'</b><span class="s">'+(L?'':nx?'Keyingisi soat '+Dash.hm(nx.at)+' da, '+(nx.guests||"?")+' kishi':(o.bk.length?'Bugungi bronlar tugadi':'Bugun bron yo\'q'))+'</span></div><span class="bx-gold-btn">Ko\'rish</span></div>';
   h+='<div class="bx-alerts">'+(L?'<p class="bx-empty">Yuklanmoqda…</p>':o.alerts.length?o.alerts.slice(0,5).map(function(a){ return '<div class="bx-al bx-tap"'+go(a.go,a.x)+'><i class="'+a.c+'"></i><b>'+esc(a.x)+'</b><span>'+esc(a.r)+'</span></div>'; }).join(""):'<div class="bx-al"><i class="green"></i><b>Hozircha e\'tibor talab qiladigan narsa yo\'q</b><span></span></div>')+'</div>';
   h+='<div class="bx-2btn">'+(S.canEdit?'<button type="button" class="bx-gold-btn big" data-a="new">+ Yangi taom</button>':'')+'<button type="button" class="bx-ghost-btn big" data-go="ai">'+DS_SPARK+' UNO AI</button></div>';
-  h+='<div class="bx-2btn bx-wm"><button type="button" class="bx-ghost-btn big" data-go="wmchat">💬 Ofitsiant bilan bog\'lanish'+(typeof WM!=="undefined"&&WM.unread?' <span class="wm-bd" style="display:inline-block;vertical-align:middle;margin-left:4px">'+WM.unread+'</span>':'')+'</button><button type="button" class="bx-ghost-btn big" data-go="wmann">📢 Ofitsiantlarga e\'lon</button></div>';
+  h+='<div class="bx-2btn bx-wm"><button type="button" class="bx-ghost-btn big" data-go="wmchat">💬 Xodimlar bilan chat'+(typeof WM!=="undefined"&&WM.unread?' <span class="wm-bd" style="display:inline-block;vertical-align:middle;margin-left:4px">'+WM.unread+'</span>':'')+'</button><button type="button" class="bx-ghost-btn big" data-go="wmann">📢 E\'lon yuborish</button></div>';
   Dash.el.innerHTML=h;
   try{ Hub.crew(); Hub.guests(); Hub.more(); }catch(_){}
 };
@@ -4794,7 +4794,7 @@ function admNavMark(lab){
   }
 }
 /* ---------- admin sections as swipeable cards ---------- */
-var ADM_PAGES=[["Bosh",/^Bosh sahifa/],["Menyu",/^Menyu bo.limi/],["Ekipaj",/^Ekipaj bo.limi/],["Mehmonlar",/^Mehmonlar bo.limi/],["Ko'proq",/^Ko.proq bo.limi/],["Bronlar",/^Bronlar/],["Taomlar",/^Taomlar/],["Video",/Videolarni darhol/],["Kategoriyalar",/^Kategoriyalar/],["AI",/intellekt/i],["Davomat",/davomati/i],["Chat",/^Ofitsiant chati/],["Yetkazish",/^Yetkazib berish/],["Yangiliklar",/^Yangiliklar/],["Afisha",/^Afisha/],["Zallar",/^Zallar/],["Bonus",/^Bonus/],["Tug'ilgan kun",/^Tug.ilgan kunlar/],["Fikrlar",/^Mehmon fikrlari/],["Statistika",/^Statistika/],["Sertifikat",/^Sovg.a sertifikat/],["Mijozlar",/^Mijozlar/],["Baholar",/^Baholar/],["Stollar va QR",/^Stollar/],["Telegram",/^Telegram/],["Mini App",/^Mini App/],["Restoran",/^Restoran/],["Oflayn",/^Oflayn/],["Planshet",/^Planshet/],["Parol",/^Parol/]];
+var ADM_PAGES=[["Bosh",/^Bosh sahifa/],["Menyu",/^Menyu bo.limi/],["Ekipaj",/^Ekipaj bo.limi/],["Mehmonlar",/^Mehmonlar bo.limi/],["Ko'proq",/^Ko.proq bo.limi/],["Bronlar",/^Bronlar/],["Taomlar",/^Taomlar/],["Video",/Videolarni darhol/],["Kategoriyalar",/^Kategoriyalar/],["AI",/intellekt/i],["Davomat",/davomati/i],["Chat",/^(Ofitsiant|Xodimlar) chati/],["Yetkazish",/^Yetkazib berish/],["Yangiliklar",/^Yangiliklar/],["Afisha",/^Afisha/],["Zallar",/^Zallar/],["Bonus",/^Bonus/],["Tug'ilgan kun",/^Tug.ilgan kunlar/],["Fikrlar",/^Mehmon fikrlari/],["Statistika",/^Statistika/],["Sertifikat",/^Sovg.a sertifikat/],["Mijozlar",/^Mijozlar/],["Baholar",/^Baholar/],["Stollar va QR",/^Stollar/],["Telegram",/^Telegram/],["Mini App",/^Mini App/],["Restoran",/^Restoran/],["Oflayn",/^Oflayn/],["Planshet",/^Planshet/],["Parol",/^Parol/]];
 function admKeep(){
   var pg=A.querySelector(".adm-pager"); if(!pg) return null;
   var tops={}; pg.querySelectorAll(".adm-page").forEach(function(p){ tops[p.dataset.k]=p.scrollTop; });
@@ -7549,7 +7549,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v230";
+var APP_V="uno-v231";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
