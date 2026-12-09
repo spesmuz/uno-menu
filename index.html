@@ -6859,7 +6859,16 @@ Att.rotHTML=function(){
   var P=R.plan, today=attDay(Date.now()-6*36e5), isToday=R.day===today, after18=isToday&&new Date().getHours()>=18;
   var h='<div class="a-row" style="align-items:center;gap:8px;margin-bottom:10px"><button class="btn sm" data-att="rotDay" data-v="-1">◀</button><b style="font-size:16px;min-width:120px;text-align:center">'+dd(R.day)+(isToday?' · bugun':'')+'</b><button class="btn sm" data-att="rotDay" data-v="1">▶</button>'+(isToday?'':'<button class="btn sm" data-att="rotDay" data-v="0">Bugun</button>')+'</div>';
   h+='<p class="help">'+(P.saved?'✅ Yakuniy taqsimot'+(P.final?' (davomat bo\'yicha)':'')+' — Telegram guruhga yuborilgan.':isToday?'⏳ Soat 18:00 da kelmaganlarning stollari avtomatik qayta taqsimlanadi va Telegramga yuboriladi. Hozir — shu paytgacha kelganlar bo\'yicha holat.':R.day<today?'Bu kun uchun yakuniy taqsimot saqlanmagan.':'Asosiy reja (PDF bo\'yicha).')+'</p>';
-  if(isToday) h+='<div class="a-row" style="margin:6px 0 12px">'+(R.ask?'<button class="btn gold" data-att="rotRedo">Ha, qayta taqsimla va yubor</button><button class="btn" data-att="rotAsk" data-v="0">Bekor</button>':'<button class="btn'+(after18?' gold':'')+'" data-att="rotAsk" data-v="1">🔄 Hozir qayta taqsimlash</button>')+'</div>';
+  /* restaurant day off: no tables that day, the rotation continues on the next working day */
+  var canOff=R.day>=today;
+  if(P.off){
+    h+='<div class="msg ok" style="margin:6px 0 12px">🏖 <b>Dam olish kuni.</b> Bu kuni stollar taqsimlanmaydi — rotatsiya keyingi ish kunida shu joyidan davom etadi.</div>';
+    if(canOff) h+='<div class="a-row" style="margin:0 0 12px">'+(R.askOff?'<button class="btn gold" data-att="rotOff" data-v="0">Ha, ish kuni qil</button><button class="btn" data-att="rotAskOff" data-v="0">Bekor</button>':'<button class="btn" data-att="rotAskOff" data-v="1">Dam olish kunini bekor qilish</button>')+'</div>';
+  } else if(canOff){
+    h+='<div class="a-row" style="margin:6px 0 4px">'+(R.askOff?'<button class="btn gold" data-att="rotOff" data-v="1">Ha, '+dd(R.day)+' — dam olish kuni</button><button class="btn" data-att="rotAskOff" data-v="0">Bekor</button>':'<button class="btn" data-att="rotAskOff" data-v="1">🏖 Shu kuni dam olish</button>')+'</div>'+
+      (R.askOff?'<p class="help" style="margin:0 0 8px">Telegram guruhga «dam olish kuni» xabari boradi. Keyingi ish kuni guruhlar va navbat to\'xtagan joyidan davom etadi.</p>':'');
+  }
+  if(isToday && !P.off) h+='<div class="a-row" style="margin:6px 0 12px">'+(R.ask?'<button class="btn gold" data-att="rotRedo">Ha, qayta taqsimla va yubor</button><button class="btn" data-att="rotAsk" data-v="0">Bekor</button>':'<button class="btn'+(after18?' gold':'')+'" data-att="rotAsk" data-v="1">🔄 Hozir qayta taqsimlash</button>')+'</div>';
   (P.groups||[]).forEach(function(g){
     h+='<h3 style="font-size:15px;margin:14px 0 8px;color:var(--gold2)">'+esc(g.group)+' · '+esc(g.zone)+' · '+g.kun+'-kun <small style="color:var(--muted);font-weight:600">('+g.days+' kunlik aylana)</small></h3>';
     h+='<table class="aitab rep"><thead><tr><th>Ofitsiant</th><th>Bugungi stollar</th></tr></thead><tbody>'+(g.rows||[]).map(function(r){
@@ -7206,8 +7215,14 @@ Att.click=async function(ev){
       await Att.q(S.sb.rpc("uno_att_fine_decide",{p_id:+id,p_status:st}));
       (Att.fines||[]).forEach(function(f){ if(f.id===+id) f.status=st; }); Att.render(); return; }
     if(a==="fineMon"){ Att.fineMon=v; Att.render(); return; }
-    if(a==="rotDay"){ var R=Att.rot; R.msg=""; R.ask=false; R.day=v==="0"?attDay(Date.now()-6*36e5):attDay(Date.parse(R.day+"T12:00:00")+(+v)*864e5); R.plan=null; Att.render(); return; }
+    if(a==="rotDay"){ var R=Att.rot; R.msg=""; R.ask=false; R.askOff=false; R.day=v==="0"?attDay(Date.now()-6*36e5):attDay(Date.parse(R.day+"T12:00:00")+(+v)*864e5); R.plan=null; Att.render(); return; }
     if(a==="rotAsk"){ Att.rot.ask=v==="1"; Att.render(); return; }
+    if(a==="rotAskOff"){ Att.rot.askOff=v==="1"; Att.render(); return; }
+    if(a==="rotOff"){ b.disabled=true; var R2=Att.rot; R2.askOff=false;
+      var ro=await S.sb.rpc("uno_rot_off",{p_day:R2.day,p_on:v==="1"});
+      if(ro.error){ R2.msg=/uno_rot_off|function|schema cache/.test(ro.error.message||"")?"Avval rot_damolish.sql faylini Supabase'da ishga tushiring.":"Xato: "+(ro.error.message||ro.error); }
+      else { R2.msg=v==="1"?"Dam olish kuni belgilandi — Telegram guruhga xabar yuborildi.":"Dam olish kuni bekor qilindi."; R2.cfg=null; }
+      R2.plan=null; Att.render(); return; }
     if(a==="rotRedo"){ b.disabled=true; Att.rot.ask=false; var rr=await Att.q(S.sb.rpc("uno_rot_redo",{p_send:true})); Att.rot.plan=rr; Att.rot.msg="Qayta taqsimlandi va Telegram guruhga yuborildi."; Att.render(); return; }
     if(a==="rotEdit"){ Att.rot.edit=v!=="0"; Att.render(); return; }
     if(a==="rotSave"){ var C=JSON.parse(JSON.stringify(Att.rot.cfg)); C.anchor=$("rotAnchor").value||C.anchor; C.biznes_first=+$("rotFirst").value||0; C.map={};
@@ -7407,7 +7422,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v223";
+var APP_V="uno-v224";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
@@ -7502,7 +7517,7 @@ function agRotCard(P){
     });
     h+='</div>';
   });
-  if(!(P.groups||[]).length) h+='<div class="ag-rot-g"><div class="ag-rot-n">Rotatsiya sozlanmagan.</div></div>';
+  if(!(P.groups||[]).length) h+='<div class="ag-rot-g"><div class="ag-rot-n">'+(P.off?'🏖 Dam olish kuni — rotatsiya keyingi ish kunida davom etadi.':'Rotatsiya sozlanmagan.')+'</div></div>';
   return h+'</div>';
 }
 function agSystem(){
