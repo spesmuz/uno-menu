@@ -70,6 +70,8 @@
   .ring p { margin: 0 0 20px; font-size: 19px; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
   @keyframes pop { from { transform: scale(.94); opacity: 0; } }
   @keyframes shake { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(5deg); } }
+  /* inside the staff screen (ofitsiant.html → Vazifalar): no own header */
+  html.embed header { display: none; } html.embed body { padding-top: 6px; } html.embed body::before { display: none; }
   @media (prefers-reduced-motion: reduce) { .ring .bell, .ring > div { animation: none; } }
 </style>
 </head>
@@ -88,12 +90,16 @@
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <script>
 (function () {
+  var EMBED = /[?&]embed=1/.test(location.search) || window.top !== window;
+  if (EMBED) document.documentElement.classList.add("embed");
+  /* a cleaner / chef phone opens the full staff screen (tasks + chat + profile); this page sits inside it */
+  try { var dm = localStorage.getItem("uno_device_mode"); if (!EMBED && (dm === "cleaner" || dm === "chef")) { location.replace("ofitsiant.html"); return; } } catch (_) {}
   var SB_URL = "https://eaxavnixuqgwashplnhz.supabase.co", SB_KEY = "sb_publishable_gILXDU_L8vepyEbsF87Tcg_hYyMpril";
   var $ = function (id) { return document.getElementById(id); };
   var sb = null, data = null, skew = 0, busyId = 0, errs = {}, pickFor = 0;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ""; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) { return ""; } }
-  function token() { return store("uno_clean_token"); }
+  function token() { return store("uno_clean_token") || store("uno_waiter_token"); }
   /* Tashkent time (server-corrected) as minutes since midnight */
   function nowMin() { var d = new Date(Date.now() + skew + 5 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); }
   function hm(m) { m = ((m % 1440) + 1440) % 1440; return ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + (m % 60)).slice(-2); }
@@ -145,7 +151,7 @@
   function render() {
     $("clock").textContent = hm(nowMin());
     if (!token()) {
-      $("box").innerHTML = '<div class="empty">Bu telefon hali tozalik xodimasiga bog\'lanmagan.<br>Admin panel → Stollar va QR → <b>«Tozalik xodimasi telefoni»</b> bo\'limida xodimani tanlab, telefonni bog\'lang.</div>';
+      $("box").innerHTML = '<div class="empty">Bu telefon hali tozalik xodimasiga bog\'lanmagan.<br>Admin panel → Stollar va QR → <b>«Tozalik xodimasi telefoni»</b> yoki <b>«Oshpaz telefoni»</b> bo\'limida xodimni tanlab, telefonni bog\'lang.</div>';
       return;
     }
     if (!data) { $("box").innerHTML = '<div class="empty">Yuklanmoqda…</div>'; return; }
@@ -153,7 +159,7 @@
     $("hDay").textContent = "Bugungi ishlar · " + String(data.day || "").split("-").reverse().join(".");
     var T = data.tasks || [], n = rel(nowMin()), done = T.filter(function (t) { return t.done; }).length;
     var late = T.filter(function (t) { return !t.done && n >= rel(toMin(t.at)) + 30; }).length;
-    if (!T.length) { $("box").innerHTML = '<div class="empty">Bugun sizga ish belgilanmagan.<br>Ishlar ro\'yxatini admin qo\'shadi.</div>'; return; }
+    if (!T.length) { $("box").innerHTML = '<div class="empty">Bugun sizga vazifa belgilanmagan.<br>Ishlar ro\'yxatini admin qo\'shadi.</div>'; return; }
     var h = '<div class="sum"><div><b style="color:var(--green)">' + done + ' / ' + T.length + '</b><small>bajarildi</small></div><div><b style="color:' + (late ? 'var(--red)' : 'var(--muted)') + '">' + late + '</b><small>kechikdi</small></div></div>';
     var nextSet = false;
     T.forEach(function (t) {

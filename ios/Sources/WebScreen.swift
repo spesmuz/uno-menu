@@ -15,7 +15,7 @@ final class DeviceMode: ObservableObject {
         if changed { PushManager.shared.register() }
     }
     /* the page a staff phone always shows instead of the menu */
-    var staffPage: String? { ["waiter", "att", "admin", "kassa", "cleaner"].contains(mode) ? mode : nil }
+    var staffPage: String? { ["waiter", "att", "admin", "kassa", "cleaner", "chef"].contains(mode) ? mode : nil }
 }
 
 enum StaffWeb {
@@ -27,7 +27,7 @@ enum StaffWeb {
         switch page {
         case "waiter": s = site + "ofitsiant.html"
         case "att": s = site + "davomat.html"
-        case "cleaner": s = site + "tozalik.html"
+        case "cleaner", "chef": s = site + "ofitsiant.html"   // cleaning staff / chef: tasks, chat and profile
         case "ai": s = site + "?app=ios&lang=\(l)#ai"
         case "kassa": s = site + "?app=ios&lang=\(l)#kassa"
         default: s = site + "?app=ios&lang=\(l)#admin"
@@ -132,7 +132,7 @@ final class StaffModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
             guard onMenu else { return }
             let m = Prefs.deviceMode
             if m == "admin" || m == "kassa" { if !self.loading { self.web?.load(URLRequest(url: StaffWeb.url(m))) } }
-            else if m != "waiter" && m != "att" && m != "cleaner" { self.close() }
+            else if m != "waiter" && m != "att" && m != "cleaner" && m != "chef" { self.close() }
         }
     }
 

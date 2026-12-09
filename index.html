@@ -4362,14 +4362,20 @@ function renderAdmin(){
        ?'<div class="msg ok">Bu qurilma — <b>ofitsiant telefoni</b>'+(function(){ try{ var n=localStorage.getItem("uno_waiter_name"); return n?' ('+esc(n)+')':''; }catch(_){ return ""; } })()+'. Ilova ochilganda menyu emas, ofitsiant ekrani (PIN-kod va bugungi stollar) chiqadi. Admin panelga qaytish: ofitsiant ekranidagi logotipni 3 soniya bosib turing yoki 7 marta bosing.</div>'+
         '<div class="a-row" style="margin-top:10px"><a class="btn gold" href="'+esc(base)+'ofitsiant.html">Ofitsiant ekranini ochish</a>'+(window.UnoKiosk&&UnoKiosk.setKiosk?'<button class="btn" data-a="'+(kioskOnNow()?'waiterKioskOff">🔓 Qulfni ochish':'waiterKiosk">🔒 Telefonni shu ekranga qulflash')+'</button>':'')+'<button class="btn danger" data-a="waiterOff">Menyu rejimiga qaytarish</button></div>'
        :'<p class="help">Ofitsiantning telefonida shu admin panelga kiring, ofitsiantni tanlang va tugmani bosing. Telefon shu ofitsiantga bog\'lanadi va faqat ofitsiant ekranini ochadigan bo\'ladi: har kuni rotatsiyadagi stollari (18:00 da davomat bo\'yicha yangilangani ham) o\'zi ko\'rinadi, o\'sha stollardan chaqiruv kelsa telefon qabul qilinmaguncha jiringlab, titrab turadi. PIN-kod terish shart emas.</p>'+
-        '<div class="a-row" style="margin-top:10px"><label class="fld" style="max-width:280px"><span>Ofitsiant</span><select id="waiterSel">'+waiterOpts()+'</select></label><button class="btn gold" data-a="waiterOn">Shu telefonni ofitsiant telefoni qilish</button></div>'+
+        '<div class="a-row" style="margin-top:10px"><label class="fld" style="max-width:280px"><span>Ofitsiant</span><select id="waiterSel">'+waiterOpts("waiter")+'</select></label><button class="btn gold" data-a="waiterOn">Shu telefonni ofitsiant telefoni qilish</button></div>'+
         '<div class="a-row" style="margin-top:8px"><a class="btn" target="_blank" rel="noopener" href="'+esc(base)+'ofitsiant.html">Ofitsiant ekranini ko\'rish</a></div>')+
      '<h3 style="font-size:15px;margin:22px 0 6px">🧹 Tozalik xodimasi telefoni</h3>'+
      (deviceMode()==="cleaner"
-       ?'<div class="msg ok">Bu qurilma — <b>tozalik xodimasi telefoni</b>'+(function(){ try{ var n=localStorage.getItem("uno_clean_name"); return n?' ('+esc(n)+')':''; }catch(_){ return ""; } })()+'. Ilova ochilganda uning bugungi ishlari chiqadi. Admin panelga qaytish: logotipni 3 soniya bosib turing yoki 7 marta bosing.</div>'+
-        '<div class="a-row" style="margin-top:10px"><a class="btn gold" href="'+esc(base)+'tozalik.html">Ishlar ekranini ochish</a><button class="btn danger" data-a="cleanOff">Menyu rejimiga qaytarish</button></div>'
-       :'<p class="help">Tozalik xodimasining telefonida shu admin panelga kiring, xodimani tanlang va tugmani bosing. Telefonda faqat uning bugungi ishlari soatma-soat chiqadi: vaqti kelganda telefon jiringlaydi, xodima ishni bajarib surat yuboradi. Ishlarni <b>Xodimlar → Davomat → 🧹 Tozalik</b> bo\'limida qo\'shasiz.</p>'+
-        '<div class="a-row" style="margin-top:10px"><label class="fld" style="max-width:280px"><span>Xodima</span><select id="cleanSel">'+waiterOpts()+'</select></label><button class="btn gold" data-a="cleanOn">Shu telefonni xodima telefoni qilish</button></div>')+
+       ?'<div class="msg ok">Bu qurilma — <b>tozalik xodimasi telefoni</b>'+(function(){ try{ var n=localStorage.getItem("uno_clean_name"); return n?' ('+esc(n)+')':''; }catch(_){ return ""; } })()+'. Ilova ochilganda uning bugungi ishlari, admin bilan chat va profili chiqadi. Admin panelga qaytish: logotipni 3 soniya bosib turing yoki 7 marta bosing.</div>'+
+        '<div class="a-row" style="margin-top:10px"><a class="btn gold" href="'+esc(base)+'ofitsiant.html">Ishlar ekranini ochish</a><button class="btn danger" data-a="cleanOff">Menyu rejimiga qaytarish</button></div>'
+       :'<p class="help">Tozalik xodimasining telefonida shu admin panelga kiring, xodimani tanlang va tugmani bosing. Telefonda uning bugungi ishlari soatma-soat (vaqti kelganda jiringlaydi, surat bilan tasdiqlanadi), admin bilan chat va shaxsini tasdiqlash (pasport, shartlarga rozilik) bo\'limi chiqadi. Ishlarni <b>Xodimlar → Davomat → 📋 Vazifalar</b> bo\'limida qo\'shasiz.</p>'+
+        '<div class="a-row" style="margin-top:10px"><label class="fld" style="max-width:280px"><span>Xodima</span><select id="cleanSel">'+waiterOpts("cleaner")+'</select></label><button class="btn gold" data-a="cleanOn">Shu telefonni xodima telefoni qilish</button></div>')+
+     '<h3 style="font-size:15px;margin:22px 0 6px">👨‍🍳 Oshpaz telefoni</h3>'+
+     (deviceMode()==="chef"
+       ?'<div class="msg ok">Bu qurilma — <b>oshpaz telefoni</b>'+(function(){ try{ var n=localStorage.getItem("uno_clean_name"); return n?' ('+esc(n)+')':''; }catch(_){ return ""; } })()+'. Ilova ochilganda uning vazifalari, admin bilan chat va profili chiqadi. Admin panelga qaytish: logotipni 3 soniya bosib turing yoki 7 marta bosing.</div>'+
+        '<div class="a-row" style="margin-top:10px"><a class="btn gold" href="'+esc(base)+'ofitsiant.html">Oshpaz ekranini ochish</a><button class="btn danger" data-a="cleanOff">Menyu rejimiga qaytarish</button></div>'
+       :'<p class="help">Oshpazning telefonida shu admin panelga kiring, oshpazni tanlang va tugmani bosing. Telefonda uning vazifalari (vaqti kelganda jiringlaydi, surat bilan tasdiqlanadi), admin bilan chat va shaxsini tasdiqlash (pasport, shartlarga rozilik) bo\'limi chiqadi.</p>'+
+        '<div class="a-row" style="margin-top:10px"><label class="fld" style="max-width:280px"><span>Oshpaz</span><select id="chefSel">'+waiterOpts("chef")+'</select></label><button class="btn gold" data-a="chefOn">Shu telefonni oshpaz telefoni qilish</button></div>')+
      '<h3 style="font-size:15px;margin:22px 0 6px">🧑‍💼 Admin telefoni</h3>'+
      (deviceMode()==="admin"
        ?'<div class="msg ok">Bu qurilma — <b>admin telefoni</b>. Ilova ochilganda menyu emas, to\'g\'ridan-to\'g\'ri shu admin panel ochiladi.</div><div class="a-row" style="margin-top:10px"><button class="btn danger" data-a="devModeOff">Menyu rejimiga qaytarish</button></div>'
@@ -4943,16 +4949,16 @@ A.addEventListener("click", async function(e){
       setTimeout(function(){ try{ endSession(); }catch(_){} location.replace("ofitsiant.html"); },1400);
     }
     else if(act==="waiterOff"){ try{ localStorage.removeItem("uno_device_mode"); localStorage.removeItem("uno_waiter_token"); localStorage.removeItem("uno_waiter_name"); }catch(_){} try{ if(kioskOnNow()) UnoKiosk.setKiosk(false); }catch(_){} try{ if(window.UnoKiosk){ if(UnoKiosk.keepAwake) UnoKiosk.keepAwake(false); if(UnoKiosk.alarm) UnoKiosk.alarm(false); } }catch(_){} renderAdmin(); setTimeout(function(){ msg($("tblMsg"),"Bu qurilma yana oddiy menyu rejimida.","ok"); },60); }
-    else if(act==="cleanOn"){
-      var csel=$("cleanSel"), cid=csel?csel.value:"";
+    else if(act==="cleanOn"||act==="chefOn"){
+      var ckind=act==="chefOn"?"chef":"cleaner", csel=$(ckind==="chef"?"chefSel":"cleanSel"), cid=csel?csel.value:"";
       if(!cid){ msg($("tblMsg"),"Avval xodimani tanlang. Ro'yxat bo'sh bo'lsa, xodimlarni Davomat bo'limiga qo'shing.","err"); return; }
       var cr=await S.sb.rpc("uno_clean_bind",{p_staff:cid});
       if(cr.error){ msg($("tblMsg"),/uno_clean_bind|function/.test(cr.error.message)?"Avval tozalik.sql ni Supabase'da ishga tushiring.":errText(cr.error),"err"); return; }
-      try{ localStorage.setItem("uno_clean_token",cr.data.token); localStorage.setItem("uno_clean_name",cr.data.name); localStorage.setItem("uno_device_mode","cleaner"); }catch(_){}
-      msg($("tblMsg"),"Tayyor! Bu telefon endi "+cr.data.name+"ning telefoni. Ishlar ekrani ochilmoqda…","ok");
-      setTimeout(function(){ try{ endSession(); }catch(_){} location.replace("tozalik.html"); },1400);
+      try{ localStorage.setItem("uno_clean_token",cr.data.token); localStorage.setItem("uno_clean_name",cr.data.name); localStorage.setItem("uno_waiter_token",cr.data.token); localStorage.setItem("uno_waiter_name",cr.data.name); localStorage.setItem("uno_device_mode",ckind); }catch(_){}
+      msg($("tblMsg"),"Tayyor! Bu telefon endi "+cr.data.name+"ning telefoni. Ekran ochilmoqda…","ok");
+      setTimeout(function(){ try{ endSession(); }catch(_){} location.replace("ofitsiant.html"); },1400);
     }
-    else if(act==="cleanOff"){ try{ localStorage.removeItem("uno_device_mode"); localStorage.removeItem("uno_clean_token"); localStorage.removeItem("uno_clean_name"); }catch(_){} try{ if(window.UnoKiosk){ if(UnoKiosk.keepAwake) UnoKiosk.keepAwake(false); if(UnoKiosk.alarm) UnoKiosk.alarm(false); } }catch(_){} renderAdmin(); setTimeout(function(){ msg($("tblMsg"),"Bu qurilma yana oddiy menyu rejimida.","ok"); },60); }
+    else if(act==="cleanOff"){ try{ localStorage.removeItem("uno_device_mode"); localStorage.removeItem("uno_clean_token"); localStorage.removeItem("uno_clean_name"); localStorage.removeItem("uno_waiter_token"); localStorage.removeItem("uno_waiter_name"); }catch(_){} try{ if(window.UnoKiosk){ if(UnoKiosk.keepAwake) UnoKiosk.keepAwake(false); if(UnoKiosk.alarm) UnoKiosk.alarm(false); } }catch(_){} renderAdmin(); setTimeout(function(){ msg($("tblMsg"),"Bu qurilma yana oddiy menyu rejimida.","ok"); },60); }
     else if(act==="devAdmin"){ try{ localStorage.setItem("uno_device_mode","admin"); }catch(_){} renderAdmin(); setTimeout(function(){ msg($("tblMsg"),"Tayyor! Bu telefon endi admin telefoni: ilova ochilganda shu admin panel chiqadi.","ok"); },60); }
     else if(act==="devKassa"){ try{ localStorage.setItem("uno_device_mode","kassa"); }catch(_){} msg($("tblMsg"),"Tayyor! Bu telefon endi kassir telefoni. Admin seansi yopilyapti, kassa sahifasi ochilmoqda…","ok");
       setTimeout(function(){ try{ endSession(); }catch(_){} try{ if(S.sb&&S.sb.auth) S.sb.auth.signOut(); }catch(_){} location.replace("#kassa"); },1400); }
@@ -6861,7 +6867,7 @@ Att.render=function(){
   }
   if(Att.isTerminal()) h+='<div class="msg ok" style="margin-bottom:12px">Bu telefon — <b>eshik terminali</b>. Admin paneldan chiqsangiz, davomat ekrani ochiladi.</div>';
   var pf=(Att.fines||[]).filter(function(f){ return f.status==="pending"; }).length;
-  var tabs=[["today","Bugun"],["fines","Jarimalar"+(pf?" ("+pf+")":"")],["staff","Xodimlar"+(Att.staff?" ("+Att.staff.filter(function(s){return s.active;}).length+")":"")],["rot","Rotatsiya"],["clean","🧹 Tozalik"],["rep","Hisobot"],["cfg","Sozlamalar va terminal"]];
+  var tabs=[["today","Bugun"],["fines","Jarimalar"+(pf?" ("+pf+")":"")],["staff","Xodimlar"+(Att.staff?" ("+Att.staff.filter(function(s){return s.active;}).length+")":"")],["rot","Rotatsiya"],["clean","📋 Vazifalar"],["rep","Hisobot"],["cfg","Sozlamalar va terminal"]];
   h+='<div class="a-row" style="gap:8px;margin-bottom:14px">'+tabs.map(function(t){ return '<button class="btn sm'+(Att.tab===t[0]?' gold':'')+'" data-att="tab" data-v="'+t[0]+'">'+t[1]+'</button>'; }).join("")+'</div>';
   if(!Att.staff){ h+='<div class="msg">Yuklanmoqda…</div>'; Att.el.innerHTML=h; return; }
   if(Att.tab==="today") h+=Att.todayHTML();
@@ -6891,10 +6897,10 @@ Att.cleanHTML=function(){
   if(C.err) return '<div class="msg err">'+(/uno_clean|function|schema cache/.test(C.err)?'Tozalik bo\'limi uchun <b>tozalik.sql</b> faylini Supabase\'da ishga tushiring.':esc(C.err))+'</div><button class="btn" data-att="clReload">Qayta urinish</button>';
   if(!C.rep||!C.tasks){ if(!C.busy){ C.busy=true; Att.clLoad().then(function(){ C.busy=false; }); } return '<div class="msg">Yuklanmoqda…</div>'; }
   var today=attDay(Date.now()-6*36e5), isToday=C.day===today, R=C.rep, now=R.now||"";
-  var staff=(Att.staff||[]).filter(function(x){ return x.active; }).sort(function(a,b){ return a.name.localeCompare(b.name); });
+  var staff=(Att.staff||[]).filter(function(x){ return x.active && (WKIND.cleaner.test((x.role||"")+" "+(x.team||""))||WKIND.chef.test((x.role||"")+" "+(x.team||""))); }).sort(function(a,b){ return a.name.localeCompare(b.name); });
   var nm=function(id){ var x=(Att.staff||[]).filter(function(s){ return s.id===id; })[0]; return x?x.name:"—"; };
   var rel=function(t){ var p=String(t||"0:0").split(":"), m=(+p[0])*60+(+p[1]); return m<360?m+1440:m; };
-  var h='<p class="help">Har bir tozalik xodimasi uchun kunlik ishlarni soatma-soat qo\'shing. Xodimaning telefoni <b>Sozlamalar → Stollar va QR → «Tozalik xodimasi telefoni»</b> bo\'limida unga bog\'lanadi: vaqti kelganda telefon jiringlaydi, xodima ishni bajarib surat yuboradi. 30 daqiqa o\'tib ham bajarilmasa, davomat Telegram guruhiga xabar boradi.</p>';
+  var h='<p class="help">Tozalik xodimalari va oshpazlar uchun kunlik vazifalarni soatma-soat qo\'shing. Telefon <b>Sozlamalar → Stollar va QR → «Tozalik xodimasi telefoni» / «Oshpaz telefoni»</b> bo\'limida xodimga bog\'lanadi: vaqti kelganda telefon jiringlaydi, xodim ishni bajarib surat yuboradi. 30 daqiqa o\'tib ham bajarilmasa, davomat Telegram guruhiga xabar boradi.</p>';
   /* day report */
   h+='<div class="a-row" style="align-items:center;gap:8px;margin:12px 0 10px"><button class="btn sm" data-att="clDay" data-v="-1">◀</button><b style="font-size:16px;min-width:120px;text-align:center">'+dd(C.day)+(isToday?' · bugun':'')+'</b><button class="btn sm" data-att="clDay" data-v="1"'+(isToday?' disabled':'')+'>▶</button>'+(isToday?'':'<button class="btn sm" data-att="clDay" data-v="0">Bugun</button>')+'</div>';
   var st=R.staff||[];
@@ -6916,7 +6922,7 @@ Att.cleanHTML=function(){
   var F=C.form;
   if(F){
     h+='<div class="a-sec" style="padding:14px;margin:0 0 12px"><div class="a-row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">'+
-      '<label class="fld" style="max-width:240px"><span>Xodima</span><select id="clStaff"><option value="">— tanlang —</option>'+staff.map(function(x){ return '<option value="'+x.id+'"'+(x.id===F.staff_id?' selected':'')+'>'+esc(x.name)+(x.role?' · '+esc(x.role):'')+'</option>'; }).join("")+'</select></label>'+
+      '<label class="fld" style="max-width:240px"><span>Xodim</span><select id="clStaff"><option value="">— tanlang —</option>'+staff.map(function(x){ return '<option value="'+x.id+'"'+(x.id===F.staff_id?' selected':'')+'>'+esc(x.name)+(x.role?' · '+esc(x.role):'')+'</option>'; }).join("")+'</select></label>'+
       '<label class="fld" style="max-width:130px"><span>Vaqt</span><input id="clAt" type="time" value="'+esc(F.at||"09:00")+'"></label></div>'+
       '<label class="fld" style="margin-top:10px"><span>Vazifa</span><input id="clTitle" maxlength="300" placeholder="Masalan: 1-qavat hojatxonalarini tozalash" value="'+esc(F.title||"")+'"></label>'+
       '<p class="help" style="margin:10px 0 4px">Kunlar (hech biri belgilanmasa — har kuni):</p><div class="a-row" style="gap:6px;flex-wrap:wrap">'+Att.clDays.map(function(d,i){ var on=(F.days||[]).indexOf(i+1)>=0; return '<label class="chk" style="font-size:14px"><input type="checkbox" data-clday="'+(i+1)+'"'+(on?' checked':'')+'> '+d+'</label>'; }).join("")+'</div>'+
@@ -7313,7 +7319,7 @@ Att.click=async function(ev){
     if(a==="clEdit"){ var t0=(Att.cl.tasks||[]).filter(function(t){ return String(t.id)===id; })[0]; if(t0){ Att.cl.form=Object.assign({},t0,{days:t0.days||[]}); Att.cl.msg=""; Att.render(); window.scrollTo(0,0); } return; }
     if(a==="clCancel"){ Att.cl.form=null; Att.render(); return; }
     if(a==="clSave"){ var F=Att.cl.form, stf=$("clStaff").value, at=$("clAt").value, tt=$("clTitle").value.trim();
-      if(!stf||!at||!tt){ Att.cl.msg="Xodima, vaqt va vazifani to'ldiring."; Att.render(); return; }
+      if(!stf||!at||!tt){ Att.cl.msg="Xodim, vaqt va vazifani to'ldiring."; Att.render(); return; }
       var dys=[].slice.call(Att.el.querySelectorAll("[data-clday]")).filter(function(x){ return x.checked; }).map(function(x){ return +x.dataset.clday; });
       b.disabled=true;
       await Att.q(S.sb.rpc("uno_clean_task_save",{p_id:F.id||null,p_staff:stf,p_at:at,p_title:tt,p_days:dys.length?dys:null,p_photo:$("clPhoto").checked,p_active:true}));
@@ -7413,9 +7419,14 @@ Att.click=async function(ev){
 /* device set up in admin → "Stollar va QR" as a waiter phone: it opens only the waiter screen */
 /* active staff for the waiter-phone picker (admin only) */
 var WSTAFF=null;
-function waiterOpts(){
-  if(WSTAFF===null){ WSTAFF=[]; S.sb.from("uno_staff").select("id,name,role,active").eq("active",true).order("name").then(function(r){ WSTAFF=(r&&r.data)||[]; var sel=$("waiterSel"); if(sel) sel.innerHTML=waiterOpts(); var cs=$("cleanSel"); if(cs) cs.innerHTML=waiterOpts(); },function(){}); }
-  return '<option value="">— tanlang —</option>'+WSTAFF.map(function(x){ return '<option value="'+esc(x.id)+'">'+esc(x.name)+(x.role?' · '+esc(x.role):'')+'</option>'; }).join("");
+/* each phone mode lists only its own people: waiters, cleaning staff or chefs (by job title / team) */
+var WKIND={waiter:/ofits|afits|офиц|waiter|guruh/i, cleaner:/tozal|farrosh|уборщ|clean|xizmatch/i, chef:/oshpaz|ошпаз|повар|chef|cook|kitchen|oshxona/i};
+function waiterOpts(kind){
+  kind=kind||"waiter";
+  if(WSTAFF===null){ WSTAFF=[]; S.sb.from("uno_staff").select("id,name,role,team,active").eq("active",true).order("name").then(function(r){ WSTAFF=(r&&r.data)||[]; [["waiterSel","waiter"],["cleanSel","cleaner"],["chefSel","chef"]].forEach(function(p){ var sel=$(p[0]); if(sel) sel.innerHTML=waiterOpts(p[1]); }); },function(){}); }
+  var re=WKIND[kind], list=WSTAFF.filter(function(x){ return re.test((x.role||"")+" "+(x.team||"")); });
+  if(!list.length) return '<option value="">'+(WSTAFF.length?'— bu lavozimda xodim yo\'q —':'— tanlang —')+'</option>';
+  return '<option value="">— tanlang —</option>'+list.map(function(x){ return '<option value="'+esc(x.id)+'">'+esc(x.name)+(x.role?' · '+esc(x.role):'')+'</option>'; }).join("");
 }
 function waiterMode(){ try{ return localStorage.getItem("uno_device_mode")==="waiter"; }catch(_){ return false; } }
 function kioskOnNow(){ try{ return !!(window.UnoKiosk && UnoKiosk.kioskOn && UnoKiosk.kioskOn()); }catch(_){ return false; } }
@@ -7435,7 +7446,7 @@ function route(){
   if((h===""||h==="menyu") && (dmode==="admin"||dmode==="kassa")){ location.replace("#"+dmode); return; }
   if(h!=="admin" && Att.isTerminal()){ location.replace("davomat.html"); return; }
   if(h!=="admin" && waiterMode() && !/[?&]view=menu/.test(location.search)){ location.replace("ofitsiant.html"); return; }
-  if(h!=="admin" && dmode==="cleaner" && !/[?&]view=menu/.test(location.search)){ location.replace("tozalik.html"); return; }
+  if(h!=="admin" && (dmode==="cleaner"||dmode==="chef") && !/[?&]view=menu/.test(location.search)){ location.replace("ofitsiant.html"); return; }
   /* inside the native app this page is only the admin panel / AI chat: the web menu must never run here (it ran under the
      AI chat and could stay on screen after leaving the admin — a second, heavy menu on top of the app's own one) */
   if(inNativeApp() && h!=="admin" && h!=="ai" && h!=="kassa"){ try{ if(window.UnoKiosk && UnoKiosk.closeWeb){ UnoKiosk.closeWeb(); return; } var wk=window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.closeWeb; if(wk){ wk.postMessage(1); return; } }catch(_){} }
@@ -7528,7 +7539,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v228";
+var APP_V="uno-v229";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
