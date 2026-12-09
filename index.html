@@ -6495,13 +6495,18 @@ function ksViewHTML(){
   var st=D.staff||[], g=+D.grace||0, came=0, late=0, no=0;
   /* the day's unpaid fine next to each person (fines list is per staff, matched by name) */
   var fday={}; (KS.fines||[]).forEach(function(f){ (f.items||[]).forEach(function(it){ if(it.day===D.day){ var k=String(f.name||"").trim().toLowerCase(); fday[k]=(fday[k]||0)+(+it.amount||0); } }); });
-  var rows=st.map(function(x){ var s, c, fn=fday[String(x.name||"").trim().toLowerCase()];
-    if(x["in"]){ came++; if((+x.late||0)>g){ late++; s="kechikdi "+x.late+" daq"; c="#FFB08A"; } else { s="vaqtida"; c="#8FE3B4"; } s=ksHM(x["in"])+" · "+s+(x.out?" · ketdi "+ksHM(x.out):""); }
-    else if(x.planned&&x.started){ no++; s="kelmadi"; c="#FF8A80"; }
+  /* sections: waiters, chefs, cleaners, others — each with its own counts */
+  var SEC=[["waiter","🍽 Ofitsiantlar"],["chef","👨‍🍳 Oshpazlar"],["cleaner","🧹 Tozalik xodimalari"],["other","Boshqa xodimlar"]], bySec={};
+  var secOf=function(x){ var t=(x.role||"")+" "+(x.team||""); return WKIND.cleaner.test(t)?"cleaner":WKIND.chef.test(t)?"chef":WKIND.waiter.test(t)?"waiter":"other"; };
+  var rows=st.map(function(x){ var s, c, fn=fday[String(x.name||"").trim().toLowerCase()], sec=secOf(x), S2=bySec[sec]=bySec[sec]||{rows:[],came:0,no:0,n:0}; S2.n++;
+    if(x["in"]){ came++; S2.came++; if((+x.late||0)>g){ late++; s="kechikdi "+x.late+" daq"; c="#FFB08A"; } else { s="vaqtida"; c="#8FE3B4"; } s=ksHM(x["in"])+" · "+s+(x.out?" · ketdi "+ksHM(x.out):""); }
+    else if(x.planned&&x.started){ no++; S2.no++; s="kelmadi"; c="#FF8A80"; }
     else { s="smena "+x.start+" da"; c="rgba(255,255,255,.55)"; }
-    return '<div class="krow" style="border-top:1px solid rgba(255,255,255,.08);padding-top:8px;margin-top:8px;align-items:center"><span><b>'+esc(x.name)+'</b><br><small style="color:rgba(255,255,255,.55)">'+esc([x.role,x.team].filter(Boolean).join(" · "))+(x.start?' · '+x.start+'–'+x.end:'')+'</small></span><b style="color:'+c+';text-align:right;font-size:14px">'+esc(s)+(fn?'<br><span style="color:#FF8A80;font-size:13px">⚠️ jarima '+esc(ksFmt(fn))+'</span>':'')+'</b></div>'; });
+    var rh='<div class="krow" style="border-top:1px solid rgba(255,255,255,.08);padding-top:8px;margin-top:8px;align-items:center"><span><b>'+esc(x.name)+'</b><br><small style="color:rgba(255,255,255,.55)">'+esc([x.role,x.team].filter(Boolean).join(" · "))+(x.start?' · '+x.start+'–'+x.end:'')+'</small></span><b style="color:'+c+';text-align:right;font-size:14px">'+esc(s)+(fn?'<br><span style="color:#FF8A80;font-size:13px">⚠️ jarima '+esc(ksFmt(fn))+'</span>':'')+'</b></div>';  S2.rows.push(rh); return rh; });
   h+='<div class="kcard"><div class="krow"><span>Keldi</span><b style="color:#8FE3B4">'+came+' / '+st.length+'</b></div><div class="krow"><span>Kechikdi</span><b style="color:#FFB08A">'+late+'</b></div><div class="krow"><span>Kelmadi</span><b style="color:#FF8A80">'+no+'</b></div></div>';
-  h+='<div class="kcard">'+(rows.join("")||'<p>'+(isT?'Bugun':'Bu kuni')+' smenada hech kim yo\'q.</p>')+'</div>';
+  if(!rows.length) h+='<div class="kcard"><p>'+(isT?'Bugun':'Bu kuni')+' smenada hech kim yo\'q.</p></div>';
+  SEC.forEach(function(q){ var B=bySec[q[0]]; if(!B) return;
+    h+='<div class="kcard"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:17px">'+q[1]+'</b><small style="color:rgba(255,255,255,.6);font-weight:600"><span style="color:#8FE3B4">'+B.came+' / '+B.n+' keldi</span>'+(B.no?' · <span style="color:#FF8A80">'+B.no+' kelmadi</span>':'')+'</small></div>'+B.rows.join("")+'</div>'; });
   return h;
 }
 function ksClose(){ if(KS.el){ KS.el.remove(); KS.el=null; } }
@@ -7549,7 +7554,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v231";
+var APP_V="uno-v232";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
