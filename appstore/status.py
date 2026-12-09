@@ -22,4 +22,9 @@ for b in bj.get("data",[]):
     a=b["attributes"]; rel=b.get("relationships",{})
     pv=inc.get(("preReleaseVersions",(rel.get("preReleaseVersion",{}).get("data") or {}).get("id")),{}).get("attributes",{}).get("version")
     bd=inc.get(("buildBetaDetails",(rel.get("buildBetaDetail",{}).get("data") or {}).get("id")),{}).get("attributes",{})
-    print("BUILD",pv,a.get("version"),a.get("processingState"),a.get("uploadedDate"),"expired" if a.get("expired") else "","internal:",bd.get("internalBuildState"),"external:",bd.get("externalBuildState"))
+    print("BUILD",pv,a.get("version"),a.get("processingState"),a.get("uploadedDate"),"expired" if a.get("expired") else "","internal:",bd.get("internalBuildState"),"external:",bd.get("externalBuildState"),"enc:",a.get("usesNonExemptEncryption"),"bd:",bool(bd))
+
+# beta groups and which recent builds they have
+for g in requests.get(A+"/v1/betaGroups",params={"filter[app]":app,"limit":10},headers=H).json().get("data",[]):
+    ga=g["attributes"]; bl=requests.get(A+f"/v1/betaGroups/{g['id']}/builds",params={"limit":3,"sort":"-uploadedDate"} ,headers=H).json()
+    print("GROUP",ga.get("name"),"internal" if ga.get("isInternalGroup") else "external","autoBuilds:",ga.get("hasAccessToAllBuilds"),[x["attributes"].get("version") for x in bl.get("data",[])], bl.get("errors"))
