@@ -14,3 +14,12 @@ print("PUBLIC",r.get("resultCount"),[(x.get("trackName"),x.get("version"),x.get(
 for s_ in requests.get(A+"/v1/reviewSubmissions",params={"filter[app]":app,"limit":5,"include":"items"},headers=H).json().get("data",[]):
     it=requests.get(A+f"/v1/reviewSubmissions/{s_['id']}/items",headers=H).json().get("data",[])
     print("SUB",s_["id"][:8],s_["attributes"].get("state"),s_["attributes"].get("submittedDate"),[i["attributes"].get("state") for i in it])
+
+# latest uploaded builds: version, build number, processing state, TestFlight (internal) state
+bj=requests.get(A+"/v1/builds",params={"filter[app]":app,"sort":"-uploadedDate","limit":6,"include":"preReleaseVersion,buildBetaDetail"},headers=H).json()
+inc={(x["type"],x["id"]):x for x in bj.get("included",[])}
+for b in bj.get("data",[]):
+    a=b["attributes"]; rel=b.get("relationships",{})
+    pv=inc.get(("preReleaseVersions",(rel.get("preReleaseVersion",{}).get("data") or {}).get("id")),{}).get("attributes",{}).get("version")
+    bd=inc.get(("buildBetaDetails",(rel.get("buildBetaDetail",{}).get("data") or {}).get("id")),{}).get("attributes",{})
+    print("BUILD",pv,a.get("version"),a.get("processingState"),a.get("uploadedDate"),"expired" if a.get("expired") else "","internal:",bd.get("internalBuildState"),"external:",bd.get("externalBuildState"))
