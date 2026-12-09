@@ -5767,6 +5767,9 @@ Cust.click=async function(e){
 };
 /* ================= admin: Ofitsiant chati — e'lonlar, admin ↔ ofitsiant xabarlari, xizmat jarimalari ================= */
 var WM={el:null, threads:null, cur:null, data:null, busy:false, err:"", msg:"", file:null, fine:false, unread:0, timer:null};
+/* staff are split into sections; an announcement goes to everyone or to one section ("all:chef" …) */
+WM.GRPS=[["waiter","Ofitsiantlar","Ofitsiantlarga e'lon","🍽"],["chef","Oshpazlar","Oshpazlarga e'lon","👨‍🍳"],["cleaner","Tozalik xodimalari","Tozalik xodimalariga e'lon","🧹"],["other","Boshqa xodimlar","",""]];
+WM.grpOf=function(id){ id=String(id||""); if(id.indexOf("all")!==0) return {all:false}; var g=id.split(":")[1]||""; var G=WM.GRPS.filter(function(x){ return x[0]===g; })[0]; return {all:true, g:g, title:G?G[2]:"Hammaga e'lon", who:G?G[1].toLowerCase():"barcha xodimlar"}; };
 WM.sqlMsg=function(e){ return /uno_wmsg|uno_service_fine|does not exist|schema cache|Could not find the function/i.test(String(e||""))
   ? 'Bazani tayyorlang: Supabase → SQL Editor da <b>waiter_chat.sql</b> faylini bir marta ishga tushiring (Run).' : esc(String(e)); };
 /* internet orqali qo'ng'iroq (call.js): admin panel ochiq tursa, ofitsiantlar qo'ng'irog'i shu yerda jiringlaydi */
@@ -5792,7 +5795,7 @@ WM.load=async function(){
 };
 WM.open=async function(id,quiet){
   WM.cur=id; if(!quiet){ WM.data=null; WM.fine=false; WM.file=null; WM.msg=""; WM.err=""; WM.render(); }
-  try{ var r=await S.sb.rpc("uno_wmsg_thread",{p_staff:id==="all"?null:id}); if(r.error) throw r.error; WM.data=r.data||{items:[]}; }
+  var ga=WM.grpOf(id); try{ var r=await S.sb.rpc("uno_wmsg_thread",ga.all?(ga.g?{p_staff:null,p_grp:ga.g}:{p_staff:null}):{p_staff:id}); if(r.error) throw r.error; WM.data=r.data||{items:[]}; }
   catch(e){ WM.err=String(e&&e.message||e); WM.data=WM.data||{items:[]}; }
   if(WM.cur===id){ var keep=WM.keepInputs(); WM.render(); WM.restore(keep); var box=WM.el&&WM.el.querySelector(".wm-msgs"); if(box&&!quiet) box.scrollTop=box.scrollHeight; }
   if(!quiet) WM.load();
@@ -5803,24 +5806,30 @@ WM.photo=function(p){ return p?blob(p):""; };
 WM.when=function(ts){ var d=new Date(ts); return d.toLocaleDateString("uz",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("uz",{hour:"2-digit",minute:"2-digit"}); };
 WM.render=function(){
   if(!WM.el) return;
-  var h='<h2>Ofitsiant chati</h2>';
+  var h='<h2>Xodimlar chati</h2>';
   if(!WM.cur){
-    h+='<p class="help">Ofitsiantlarga e\'lon yuboring, har biri bilan yozishing va xizmatdagi kamchilik uchun jarima yozing (sabab va surat bilan). Hammasi ofitsiant telefonidagi <b>«Chat»</b> bo\'limida chiqadi va telefonga xabar bo\'lib boradi.</p>';
+    h+='<p class="help">Ofitsiantlar, oshpazlar va tozalik xodimalariga e\'lon yuboring (hammaga yoki bitta bo\'limga), har biri bilan yozishing va kamchilik uchun jarima yozing. Hammasi xodim telefonidagi <b>«Chat»</b> bo\'limida chiqadi va telefonga xabar bo\'lib boradi.</p>';
     h+='<div class="wm-ph"><label>📱 Sizning raqamingiz <small>(ofitsiantlar shu raqamga qo\'ng\'iroq qiladi)</small><input id="wmAdmPh" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" value="'+esc(WM.adminPhone||"")+'"></label><button type="button" class="btn sm" data-wm="admph">Saqlash</button></div>';
-    h+='<button type="button" class="wm-row wm-all" data-wm="open" data-id="all"><span class="wm-av">📢</span><span class="wm-mid"><b>Hammaga e\'lon</b><small>Barcha ofitsiantlarga bir vaqtda</small></span><span class="go">›</span></button>';
+    h+='<button type="button" class="wm-row wm-all" data-wm="open" data-id="all"><span class="wm-av">📢</span><span class="wm-mid"><b>Hammaga e\'lon</b><small>Ofitsiantlar, oshpazlar va tozalik xodimalari — hammasiga bir vaqtda</small></span><span class="go">›</span></button>';
     if(WM.err) h+='<div class="msg err">'+WM.sqlMsg(WM.err)+'</div>';
     if(WM.threads===null) h+='<div class="msg">Yuklanmoqda…</div>';
     else if(!WM.threads.length&&!WM.err) h+='<div class="msg">Ofitsiantlar topilmadi. Davomat → Xodimlar bo\'limida lavozimiga «Ofitsiant» deb yozing.</div>';
-    (WM.threads||[]).forEach(function(t){
+    var byG={}; (WM.threads||[]).forEach(function(t){ var g=t.grp||"waiter"; (byG[g]=byG[g]||[]).push(t); });
+    WM.GRPS.forEach(function(G){ var L=byG[G[0]]||[]; if(!L.length) return;
+      var un=L.reduce(function(s2,t){ return s2+(+t.unread||0); },0);
+      h+='<h3 style="font-size:15px;margin:22px 4px 8px;display:flex;align-items:center;gap:8px">'+G[3]+' '+esc(G[1])+' <small style="color:var(--muted);font-weight:600">· '+L.length+(un?' · <span style="color:#FFC94D">'+un+' yangi</span>':'')+'</small></h3>';
+      if(G[2]) h+='<button type="button" class="wm-row wm-all" data-wm="open" data-id="all:'+G[0]+'" style="padding-top:10px;padding-bottom:10px"><span class="wm-av" style="font-size:20px">📢</span><span class="wm-mid"><b>'+esc(G[2])+'</b><small>Faqat '+esc(G[1].toLowerCase())+'ga</small></span><span class="go">›</span></button>';
+      L.forEach(function(t){
       h+='<button type="button" class="wm-row" data-wm="open" data-id="'+esc(t.id)+'"><span class="wm-av">'+(WM.thumbs&&/^data:image\/jpeg;base64,/.test(WM.thumbs[t.id]||"")?'<img src="'+WM.thumbs[t.id]+'" alt="">':esc(String(t.name||"?").slice(0,1).toUpperCase()))+(t.online?'<i class="on"></i>':'')+'</span>'+
         '<span class="wm-mid"><b>'+esc(t.name)+(t.app?' <em title="Ilovada push yoqilgan">📲</em>':'')+(WM.pst?(function(p){ return p?(p.status==="approved"?' <em title="Anketa tasdiqlangan">🪪✓</em>':p.status==="submitted"?' <em class="wm-new" title="Anketa tekshirilmoqda">🪪 yangi</em>':' <em title="Anketa qaytarilgan">🪪↩</em>'):' <em style="opacity:.45" title="Anketa to\'ldirilmagan">🪪—</em>'; })(WM.pst[t.id]):'')+'</b><small>'+(t.last?esc(t.last):'Xabar yo\'q')+(t.debt>0?' · <span class="red">qarz '+fmtUZ(t.debt)+'</span>':'')+'</small></span>'+
         (t.unread>0?'<span class="wm-bd">'+t.unread+'</span>':'<span class="go">›</span>')+'</button>';
     });
+    });
     WM.el.innerHTML=h; return;
   }
-  var all=WM.cur==="all", t=(WM.threads||[]).find(function(x){ return x.id===WM.cur; })||{}, D=WM.data;
+  var GA=WM.grpOf(WM.cur), all=GA.all, t=(WM.threads||[]).find(function(x){ return x.id===WM.cur; })||{}, D=WM.data;
   if(WM.view==="prof"&&!all){ WM.el.innerHTML=h+WM.profHTML(t); return; }
-  h+='<div class="wm-head"><button type="button" class="btn sm" data-wm="back">← Ro\'yxat</button><b>'+(all?'📢 Hammaga e\'lon':esc(t.name||"Ofitsiant"))+'</b>'+(!all&&D&&D.debt>0?'<span class="red">Qarz: '+fmtUZ(D.debt)+'</span>':'')+(!all?(t.phone?'<a class="btn sm wm-call" href="tel:'+esc(t.phone)+'">📱 Telefon</a>':'')+'<button type="button" class="btn sm wm-call" data-wm="call">🌐 Internet</button><button type="button" class="btn sm" data-wm="prof">🪪 Anketa</button><button type="button" class="btn sm" data-wm="phedit">'+(t.phone?'✎':'📱 Raqam qo\'shish')+'</button>':'')+'</div>'+
+  h+='<div class="wm-head"><button type="button" class="btn sm" data-wm="back">← Ro\'yxat</button><b>'+(all?'📢 '+esc(GA.title):esc(t.name||"Xodim"))+'</b>'+(!all&&D&&D.debt>0?'<span class="red">Qarz: '+fmtUZ(D.debt)+'</span>':'')+(!all?(t.phone?'<a class="btn sm wm-call" href="tel:'+esc(t.phone)+'">📱 Telefon</a>':'')+'<button type="button" class="btn sm wm-call" data-wm="call">🌐 Internet</button><button type="button" class="btn sm" data-wm="prof">🪪 Anketa</button><button type="button" class="btn sm" data-wm="phedit">'+(t.phone?'✎':'📱 Raqam qo\'shish')+'</button>':'')+'</div>'+
     (!all&&WM.phEdit?'<div class="wm-ph"><label>'+esc(t.name||"")+' telefon raqami<input id="wmStPh" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" value="'+esc(t.phone||"")+'"></label><button type="button" class="btn sm" data-wm="stph">Saqlash</button></div>':'');
   if(WM.err) h+='<div class="msg err">'+WM.sqlMsg(WM.err)+'</div>';
   h+='<div class="wm-msgs">';
@@ -6140,16 +6149,17 @@ WM.click=async function(e){
   if(a==="fineon"||a==="fineoff"){ var k0=WM.keepInputs(); WM.fine=a==="fineon"; WM.msg=""; WM.render(); WM.restore(k0); return; }
   if(/^f-/.test(a)){ try{ var rr=await S.sb.rpc("uno_service_fine_set",{p_id:+b.dataset.id,p_action:a.slice(2)}); if(rr.error) throw rr.error; }catch(err){ WM.err=String(err.message||err); } WM.open(WM.cur,true); return; }
   if(a==="send"||a==="fine"){
-    var all=WM.cur==="all", k=WM.keepInputs(), text=String(a==="fine"?k.wmReason:k.wmText||"").trim(), amt=Math.round(Number(k.wmAmt)||0);
+    var GA2=WM.grpOf(WM.cur), all=GA2.all, k=WM.keepInputs(), text=String(a==="fine"?k.wmReason:k.wmText||"").trim(), amt=Math.round(Number(k.wmAmt)||0);
     if(a==="fine"&&(!amt||!text)){ WM.err=!amt?"Jarima summasini kiriting.":"Jarima sababini yozing."; WM.render(); WM.restore(k); return; }
     if(a==="send"&&!text&&!WM.file){ return; }
     WM.busy=true; WM.err=""; WM.msg=""; WM.render(); WM.restore(k);
     try{
       var photo="";
       if(WM.file){ var body=WM.file; try{ body=await enhanceImage(WM.file); }catch(_){} var up=await netRetry(function(){ return S.assets.upload(body); },3); photo=up.id; }
-      var r=await S.sb.rpc("uno_wmsg_post",{p_staff:all?null:WM.cur, p_kind:a==="fine"?"fine":(all?"announce":"chat"), p_text:text, p_photo:photo, p_amount:a==="fine"?amt:0, p_table:a==="fine"?String(k.wmTbl||"").trim():""});
+      var pa={p_staff:all?null:WM.cur, p_kind:a==="fine"?"fine":(all?"announce":"chat"), p_text:text, p_photo:photo, p_amount:a==="fine"?amt:0, p_table:a==="fine"?String(k.wmTbl||"").trim():""}; if(all&&GA2.g) pa.p_grp=GA2.g;
+      var r=await S.sb.rpc("uno_wmsg_post",pa);
       if(r.error) throw r.error;
-      WM.file=null; WM.fine=false; WM.msg=a==="fine"?"Jarima yozildi va ofitsiant telefoniga yuborildi.":(all?"E'lon hamma ofitsiantlarga yuborildi.":"");
+      WM.file=null; WM.fine=false; WM.msg=a==="fine"?"Jarima yozildi va ofitsiant telefoniga yuborildi.":(all?"E'lon yuborildi: "+GA2.who+".":"");
       WM.busy=false; await WM.open(WM.cur,true); var box=WM.el.querySelector(".wm-msgs"); if(box) box.scrollTop=box.scrollHeight; return;
     }catch(err){ WM.err=String(err&&(err.message||err.msg)||err); }
     WM.busy=false; WM.render(); WM.restore(k);
@@ -7539,7 +7549,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v229";
+var APP_V="uno-v230";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
