@@ -26,5 +26,12 @@ for b in bj.get("data",[]):
 
 # beta groups and which recent builds they have
 for g in requests.get(A+"/v1/betaGroups",params={"filter[app]":app,"limit":10},headers=H).json().get("data",[]):
-    ga=g["attributes"]; bl=requests.get(A+f"/v1/betaGroups/{g['id']}/builds",params={"limit":3,"sort":"-uploadedDate"} ,headers=H).json()
+    ga=g["attributes"]; bl=requests.get(A+f"/v1/betaGroups/{g['id']}/builds",params={"limit":50},headers=H).json(); bl["data"]=sorted(bl.get("data",[]),key=lambda x:x["attributes"].get("uploadedDate",""),reverse=True)[:3]
     print("GROUP",ga.get("name"),"internal" if ga.get("isInternalGroup") else "external","autoBuilds:",ga.get("hasAccessToAllBuilds"),[x["attributes"].get("version") for x in bl.get("data",[])], bl.get("errors"))
+
+# full detail of the newest build (why TestFlight has not opened it yet)
+nb=bj.get("data",[None])[0]
+if nb:
+    for rel in ("buildBetaDetail","betaAppReviewSubmission","appEncryptionDeclaration","betaBuildLocalizations"):
+        rr=requests.get(A+f"/v1/builds/{nb['id']}/{rel}",headers=H)
+        print("NB",rel,rr.status_code,str(rr.json())[:300])
