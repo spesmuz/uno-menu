@@ -6562,7 +6562,7 @@ async function ksClick(e){
   if(a==="exit"){ location.hash="#menyu"; return; }
   if(a==="admin"){ location.hash="#admin"; return; }
   if(a==="tab"){ KS.tab=b.dataset.v; KS.msg=null; KS.ask=""; ksRender(); if(KS.tab==="fines") KS.tab="att"; if(KS.tab==="rot"||KS.tab==="att") ksViewLoad(KS.tab); if(KS.tab==="att"){ KS.fines=null; KS.hist=null; ksRender(); try{ KS.fines=await ksFines("list"); }catch(err){ KS.fines=[]; KS.msg=["err",esc(ksFErr(err))]; } ksRender(); } return; }
-  if(a==="vref"){ ksViewLoad(KS.tab); return; }
+  if(a==="vref"){ /* «Yangilash» also picks up a newer version of the page */ try{ fetch("sw.js?v="+Date.now(),{cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){ var m=/VERSION\s*=\s*"([^"]+)"/.exec(t||""); if(m&&m[1]!==APP_V) location.reload(); }).catch(function(){}); }catch(_){} ksViewLoad(KS.tab); return; }
   if(a==="vday"){ var v=b.dataset.v, cur=KS.vday||ksToday(); KS.vday=v==="0"?null:ksShift(cur,+v); if(KS.vday&&KS.vday>=ksToday()) KS.vday=null; ksViewLoad(KS.tab); return; }
   if(a==="fopen"){ KS.open[b.dataset.id]=!KS.open[b.dataset.id]; KS.ask=""; ksRender(); return; }
   if(a==="fded"||a==="fall"){
@@ -7554,7 +7554,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v232";
+var APP_V="uno-v233";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
