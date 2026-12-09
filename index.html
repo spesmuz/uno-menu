@@ -6426,24 +6426,33 @@ function ksFmt(n){ return String(Math.round(+n||0)).replace(/\B(?=(\d{3})+(?!\d)
 async function ksCall(action, args){ var r=await sbRpc("uno_kassa", Object.assign({p_pin:KS.pin, p_action:action}, args||{})); if(r.error) throw r.error; return r.data; }
 function ksOpen(){
   if(KS.el) return; var el=document.createElement("div"); el.className="kassa"; document.body.appendChild(el); KS.el=el;
-  el.addEventListener("click",ksClick); el.addEventListener("keydown",function(e){ if(e.key==="Enter"){ var b=el.querySelector("[data-ks].dflt"); if(b) b.click(); } });
+  el.addEventListener("click",ksClick); el.addEventListener("change",function(e){ if(e.target&&e.target.id==="ksDay"){ var v=e.target.value; KS.vday=(v&&v<ksToday())?v:null; ksViewLoad(KS.tab); } }); el.addEventListener("keydown",function(e){ if(e.key==="Enter"){ var b=el.querySelector("[data-ks].dflt"); if(b) b.click(); } });
   try{ KS.pin=(ksDevice()?localStorage.getItem("uno_kassa_pin_dev"):sessionStorage.getItem("uno_kassa_pin"))||""; KS.who=localStorage.getItem("uno_kassa_who")||""; }catch(_){} ksRender();
 }
 async function ksViewLoad(what){
   KS[what]=null; ksRender();
-  try{ var r=await sbRpc("uno_kassa_view",{p_pin:KS.pin,p_what:what}); if(r.error) throw r.error; KS[what]=r.data||{}; }
-  catch(err){ var m=String((err&&err.message)||err||""); KS[what]={err:/uno_kassa_view|Could not find the function|schema cache/i.test(m)?"Bazani tayyorlang: kassa_staff.sql faylini Supabase'da ishga tushiring.":ksErr(err)}; }
+  var args={p_pin:KS.pin,p_what:what}; if(KS.vday) args.p_day=KS.vday;     /* any past day; none = today's shift */
+  try{ var r=await sbRpc("uno_kassa_view",args); if(r.error) throw r.error; KS[what]=r.data||{}; }
+  catch(err){ var m=String((err&&err.message)||err||""); KS[what]={err:/too_old/.test(m)?"Faqat oxirgi 3 oy ko'rinadi.":/uno_kassa_view|Could not find the function|schema cache/i.test(m)?(KS.vday?"Boshqa kunlarni ko'rish uchun kassa_kun.sql faylini Supabase'da ishga tushiring.":"Bazani tayyorlang: kassa_staff.sql faylini Supabase'da ishga tushiring."):ksErr(err)}; }
   if(KS.tab===what) ksRender();
 }
+function ksToday(){ var d=new Date(Date.now()+5*3600e3-6*3600e3); return d.toISOString().slice(0,10); }   /* shift day (Tashkent, 06:00 boundary) */
+function ksShift(k,n){ var d=new Date(k+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
 function ksHM(t){ var d=new Date(new Date(t).getTime()+5*3600e3); return ("0"+d.getUTCHours()).slice(-2)+":"+("0"+d.getUTCMinutes()).slice(-2); }
 function ksViewHTML(){
   var what=KS.tab, D=KS[what], dd=function(k){ return String(k||"").split("-").reverse().join("."); };
-  var h='<div class="kcard" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+(what==="rot"?"🔄 Bugungi rotatsiya":"🕒 Bugungi davomat")+(D&&D.day?' · '+dd(D.day):'')+'</b><button type="button" class="kbtn ghost" data-ks="vref" style="width:auto;height:38px;padding:0 14px;margin:0;font-size:14px">↻ Yangilash</button></div>';
+  var isT=!KS.vday, nb='style="width:44px;height:40px;padding:0;margin:0;font-size:16px;flex:none"';
+  var h='<div class="kcard"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+(what==="rot"?(isT?"🔄 Bugungi rotatsiya":"🔄 Rotatsiya"):(isT?"🕒 Bugungi davomat":"🕒 Davomat"))+'</b><button type="button" class="kbtn ghost" data-ks="vref" style="width:auto;height:38px;padding:0 14px;margin:0;font-size:14px">↻ Yangilash</button></div>'+
+    '<div style="display:flex;align-items:center;gap:8px;margin-top:12px"><button type="button" class="kbtn ghost" data-ks="vday" data-v="-1" '+nb+' aria-label="Oldingi kun">◀</button>'+
+    '<input type="date" id="ksDay" value="'+esc((D&&D.day)||KS.vday||"")+'" max="'+esc(ksToday())+'" style="flex:1;min-width:0;height:40px;margin:0;text-align:center;font-weight:700">'+
+    '<button type="button" class="kbtn ghost" data-ks="vday" data-v="1" '+(isT?'disabled style="width:44px;height:40px;padding:0;margin:0;font-size:16px;flex:none;opacity:.35"':nb)+' aria-label="Keyingi kun">▶</button>'+
+    (isT?'':'<button type="button" class="kbtn ghost" data-ks="vday" data-v="0" style="width:auto;height:40px;padding:0 12px;margin:0;font-size:14px;flex:none">Bugun</button>')+'</div></div>';
   if(!D) return h+'<div class="kcard"><p>Yuklanmoqda…</p></div>';
   if(D.err) return h+'<div class="kmsg err">'+esc(D.err)+'</div>';
   if(what==="rot"){
+    if(D.off) return h+'<div class="kcard"><p>🏖 Dam olish kuni — stollar taqsimlanmagan.</p></div>';
     if(D.none||!(D.groups||[]).length) return h+'<div class="kcard"><p>Rotatsiya hali sozlanmagan (Admin panel → Davomat → Rotatsiya).</p></div>';
-    h+='<p style="margin:0 4px 10px;font-size:13px;color:rgba(255,255,255,.6)">'+(D.saved?'✅ Yakuniy taqsimot (davomat bo\'yicha).':'⏳ Soat 18:00 da kelmaganlarning stollari qayta taqsimlanadi. Hozir — kelganlar bo\'yicha holat.')+'</p>';
+    h+='<p style="margin:0 4px 10px;font-size:13px;color:rgba(255,255,255,.6)">'+(D.saved?'✅ Yakuniy taqsimot (davomat bo\'yicha).':!isT?'Saqlangan yakuniy taqsimot yo\'q — davomat bo\'yicha hisoblangan holat.':'⏳ Soat 18:00 da kelmaganlarning stollari qayta taqsimlanadi. Hozir — kelganlar bo\'yicha holat.')+'</p>';
     (D.groups||[]).forEach(function(g){
       h+='<div class="kcard"><b style="color:#FFD27A">'+esc(g.group)+' · '+esc(g.zone)+' · '+g.kun+'-kun</b>'+(g.rows||[]).map(function(r){ var tb=r.tables||r.base;
         return '<div class="krow" style="border-top:1px solid rgba(255,255,255,.08);padding-top:8px;margin-top:8px"><span'+(r.present?'':' style="text-decoration:line-through;color:#FF8A80"')+'>'+esc(r.name)+(r.present?'':' <small>· kelmadi</small>')+'</span><b'+(r.changed?' style="color:#FFB08A"':'')+'>'+esc(r.present?tb:r.base)+'</b></div>'; }).join("")+
@@ -6458,7 +6467,7 @@ function ksViewHTML(){
     else { s="smena "+x.start+" da"; c="rgba(255,255,255,.55)"; }
     return '<div class="krow" style="border-top:1px solid rgba(255,255,255,.08);padding-top:8px;margin-top:8px;align-items:center"><span><b>'+esc(x.name)+'</b><br><small style="color:rgba(255,255,255,.55)">'+esc([x.role,x.team].filter(Boolean).join(" · "))+(x.start?' · '+x.start+'–'+x.end:'')+'</small></span><b style="color:'+c+';text-align:right;font-size:14px">'+esc(s)+'</b></div>'; });
   h+='<div class="kcard"><div class="krow"><span>Keldi</span><b style="color:#8FE3B4">'+came+' / '+st.length+'</b></div><div class="krow"><span>Kechikdi</span><b style="color:#FFB08A">'+late+'</b></div><div class="krow"><span>Kelmadi</span><b style="color:#FF8A80">'+no+'</b></div></div>';
-  h+='<div class="kcard">'+(rows.join("")||'<p>Bugun smenada hech kim yo\'q.</p>')+'</div>';
+  h+='<div class="kcard">'+(rows.join("")||'<p>'+(isT?'Bugun':'Bu kuni')+' smenada hech kim yo\'q.</p>')+'</div>';
   return h;
 }
 function ksClose(){ if(KS.el){ KS.el.remove(); KS.el=null; } }
@@ -6513,6 +6522,7 @@ async function ksClick(e){
   if(a==="admin"){ location.hash="#admin"; return; }
   if(a==="tab"){ KS.tab=b.dataset.v; KS.msg=null; KS.ask=""; ksRender(); if(KS.tab==="fines"){ KS.fines=null; KS.hist=null; ksRender(); try{ KS.fines=await ksFines("list"); }catch(err){ KS.fines=[]; KS.msg=["err",esc(ksFErr(err))]; } ksRender(); } if(KS.tab==="rot"||KS.tab==="att") ksViewLoad(KS.tab); return; }
   if(a==="vref"){ ksViewLoad(KS.tab); return; }
+  if(a==="vday"){ var v=b.dataset.v, cur=KS.vday||ksToday(); KS.vday=v==="0"?null:ksShift(cur,+v); if(KS.vday&&KS.vday>=ksToday()) KS.vday=null; ksViewLoad(KS.tab); return; }
   if(a==="fopen"){ KS.open[b.dataset.id]=!KS.open[b.dataset.id]; KS.ask=""; ksRender(); return; }
   if(a==="fded"||a==="fall"){
     var key=(a==="fded"?"f":"a")+b.dataset.id;
@@ -7422,7 +7432,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v225";
+var APP_V="uno-v226";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
