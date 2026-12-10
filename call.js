@@ -115,6 +115,12 @@
     };
     return pc;
   }
+  function micErr(e) {
+    var n = (e && e.name) || "";
+    if (n === "NotAllowedError" || n === "SecurityError") return "Mikrofonga ruxsat berilmagan. Telefon Sozlamalari → UNO Airways → Mikrofon'ni yoqing va qayta qo'ng'iroq qiling.";
+    if (n === "NotFoundError") return "Telefonda mikrofon topilmadi.";
+    return "Mikrofonni ochib bo'lmadi. Qayta urinib ko'ring.";
+  }
   async function mic() {
     return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
   }
@@ -142,7 +148,7 @@
     C = { cid: uid(), peer: String(peer), peerName: peerName || "", role: "caller", state: "calling" };
     ui(); ringStart(false);
     try { C.stream = await mic(); }
-    catch (e) { end("Mikrofonga ruxsat berilmadi", true); return; }
+    catch (e) { end(micErr(e), true); return; }
     var ring = function () { if (C && C.state === "calling") send(C.peer, { t: "ring", cid: C.cid }); };
     ring(); C.ringT = setInterval(ring, 2500);
     C.giveUp = setTimeout(function () { if (C && C.state === "calling") { send(C.peer, { t: "cancel", cid: C.cid }); end("Javob bermadi", true); } }, 45000);
@@ -171,7 +177,7 @@
     if (!C || C.state !== "incoming") return;
     clearTimeout(C.lost); ringStop(); C.state = "connecting"; ui();
     try { C.stream = await mic(); }
-    catch (e) { send(C.peer, { t: "decline", cid: C.cid }); end("Mikrofonga ruxsat berilmadi", true); return; }
+    catch (e) { send(C.peer, { t: "decline", cid: C.cid }); end(micErr(e), true); return; }
     send(C.peer, { t: "accept", cid: C.cid });
     C.lost = setTimeout(function () { if (C && C.state === "connecting") end("Ulanib bo'lmadi", true); }, 20000);
   }

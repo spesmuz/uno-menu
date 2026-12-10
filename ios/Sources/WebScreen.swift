@@ -92,6 +92,7 @@ final class StaffModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
         w.isOpaque = false
         w.backgroundColor = UIColor(red: 0x0A / 255, green: 0x09 / 255, blue: 0x08 / 255, alpha: 1)
         w.scrollView.backgroundColor = w.backgroundColor
+        w.scrollView.contentInsetAdjustmentBehavior = .never   // the page draws under the Dynamic Island / home bar itself (env(safe-area-inset-*))
         w.allowsBackForwardNavigationGestures = false
         w.allowsLinkPreview = false
         web = w
@@ -276,7 +277,7 @@ struct WebScreen: View {
     var body: some View {
         ZStack {
             Color(argb: 0xFF0A0908).ignoresSafeArea()
-            StaffWebView(model: model)
+            StaffWebView(model: model).ignoresSafeArea(.container, edges: .all)   // edge to edge: no empty band under the Dynamic Island
             if model.cover && !model.failed {
                 ZStack {
                     Color(argb: 0xFF0A0908)

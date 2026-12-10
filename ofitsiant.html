@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="UNO Ofitsiant">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="call.js?v=1" charset="utf-8"></script>
+<script src="call.js?v=2" charset="utf-8"></script>
 <style>
   /* UNO Ofitsiant — "kabina" uslubi: tungi osmon ko'ki, oltin faqat harakat va diqqat uchun.
      Asosiy element — chaqiruv kartasi bort chiptasi shaklida: chapda katta stol raqami, kesik chiziq, o'ngda nima kerakligi. */
@@ -225,7 +225,7 @@
 </style>
 <script src="ui.js?v=1"></script>
 <script src="ug-icons.js?v=2" defer></script>
-<link rel="stylesheet" href="glass-staff.css?v=9">
+<link rel="stylesheet" href="glass-staff.css?v=10">
 </head>
 <body>
 <header>
@@ -507,6 +507,7 @@ try { if (/Android/i.test(navigator.userAgent || "")) document.documentElement.c
     if (cb) { cb.dataset.tab = "tasks"; cb.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10M9 12h10M9 19h10"/><path d="M4 5l1 1 2-2M4 12l1 1 2-2M4 19l1 1 2-2"/></svg></i>Vazifalar'; }
     document.querySelector("header .t small").textContent = KIND === "chef" ? "Oshpaz" : "Tozalik xodimasi";
     document.title = KIND === "chef" ? "UNO Oshpaz" : "UNO Tozalik";
+    if (KIND === "cleaner") { var mbt = document.querySelector('#tabs [data-tab="menu"]'); if (mbt) mbt.remove(); }   /* cleaning staff do not need the menu */
     $("soundBanner").style.display = "none";
   }
 

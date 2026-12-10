@@ -5805,7 +5805,7 @@ WM.callInit=function(){
   if(WM._ci) return; WM._ci=true;
   var go=function(){ try{ if(window.UnoCall&&S.sb) UnoCall.init(S.sb,{id:"admin",name:"Admin"}); }catch(_){} };
   if(window.UnoCall){ go(); return; }
-  var sc=document.createElement("script"); sc.src="call.js?v=1"; sc.charset="utf-8"; sc.onload=go; document.head.appendChild(sc);
+  var sc=document.createElement("script"); sc.src="call.js?v=2"; sc.charset="utf-8"; sc.onload=go; document.head.appendChild(sc);
 };
 WM.mount=function(){ var slot=$("wmSlot"); if(!slot) return; WM.callInit();
   if(!WM.el){ WM.el=document.createElement("section"); WM.el.className="a-sec wm"; WM.el.addEventListener("click",WM.click); WM.el.addEventListener("change",WM.change); WM.render(); WM.load(); }
@@ -7813,7 +7813,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v239";
+var APP_V="uno-v240";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };

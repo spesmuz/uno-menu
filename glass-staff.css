@@ -114,3 +114,12 @@ html.ug .ug-in-t > :not(.compose) { animation:ugInT .45s cubic-bezier(.2,.8,.2,1
 html.ug .ug-ic { display:inline-block; width:1.15em; height:1.15em; vertical-align:-.2em; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none; margin-right:.2em; }
 html.ug .ug-ic:last-child { margin-right:0; }
 html.ug .ug-dot { width:.62em; height:.62em; border-radius:50%; vertical-align:.05em; }
+/* «Adminga qo'ng'iroq» / «Internet orqali»: ikkita teng tugma, yozuv sig'masa ikki qatorga o'tadi (qirqilmaydi) */
+html.ug .callRow { display:grid!important; grid-template-columns:1fr 1fr; gap:8px; }
+html.ug .callRow[style*="none"] { display:none!important; }
+html.ug .callRow .callAdm, html.ug .callRow .callAdm.net { width:auto; min-width:0; height:auto; min-height:56px; margin:0; padding:8px 10px; border-radius:18px;
+  white-space:normal; line-height:1.2; font-size:14px; text-align:center; gap:6px; }
+html.ug .callRow .callAdm[style*="none"] { display:none!important; }
+html.ug .callRow .callAdm:only-child, html.ug .callRow:has(> .callAdm[style*="none"]) .callAdm:not([style*="none"]) { grid-column:1 / -1; }
+html.ug .callRow #callTel { background:linear-gradient(180deg, rgba(63,191,127,.24), rgba(63,191,127,.12)); border:1px solid rgba(120,220,160,.45); color:#BFF2D3; }
+html.ug .callRow .callAdm.net { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); color:#FBF7F2; }

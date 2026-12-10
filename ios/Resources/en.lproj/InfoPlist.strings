@@ -1,4 +1,4 @@
-"NSMicrophoneUsageDescription" = "The microphone is used only when you speak to the UNO AI assistant.";
+"NSMicrophoneUsageDescription" = "The microphone is used when you talk to the UNO AI assistant and for internet calls between staff and the admin.";
 "NSLocationWhenInUseUsageDescription" = "Your location is used only to fill in the delivery address for your order.";
 "NSCameraUsageDescription" = "The camera is used only to take a photo of a dish or for your profile picture.";
 "CFBundleDisplayName" = "UNO Airways";
