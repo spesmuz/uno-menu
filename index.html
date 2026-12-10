@@ -499,7 +499,7 @@ html #adminView.navd .a-wrap{padding-bottom:0!important;gap:8px}
 html.ag-fab #adminView.navd .adm-page{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
 .adm-nav{position:fixed;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));bottom:calc(var(--appB,0px) + max(12px,env(safe-area-inset-bottom)));z-index:880;height:68px;border-radius:26px;background:rgba(12,16,30,.94);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 40px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:space-around;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 .adm-nav button{border:0;background:none;color:#9AA6C2;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:58px;min-height:52px;justify-content:center;font-weight:700;font-size:11px;line-height:1;font-family:inherit;cursor:pointer}
-.adm-nav button svg{width:22px;height:22px}.ug-brand,.ug-lbl{display:none}
+.adm-nav button svg{width:22px;height:22px}.ug-brand,.ug-lbl,.ug-ind{display:none}
 .adm-nav button.on{color:var(--gold2,#FFD27A)}
 .adm-nav .adm-nav-ai{width:66px;height:66px;min-width:66px;margin-top:-34px;border-radius:33px;color:#1A1306;background:radial-gradient(circle at 35% 30%,#FFF0B8,var(--gold2,#FFC94D) 55%,var(--gold,#E89B1E));box-shadow:0 0 0 6px rgba(255,201,77,.16),0 10px 28px rgba(255,180,40,.45);font-weight:800}
 .adm-nav .adm-nav-ai svg{width:24px;height:24px}
@@ -1590,7 +1590,7 @@ h2.wsec{margin-top:22px}
 .whint{color:rgba(255,255,255,.6);font-size:13px;line-height:1.45;margin:0 6px}
 </style>
 <script src="ui.js?v=1"></script>
-<link rel="stylesheet" href="glass-admin.css?v=1">
+<link rel="stylesheet" href="glass-admin.css?v=2">
 </head>
 <body>
 <div id="unoSplash" aria-hidden="true"><img src="media/logo.png" alt="" width="150" height="150"><i></i></div>
@@ -4787,11 +4787,29 @@ function admNav(tabs){
   nav.addEventListener("click",function(e){ var b=e.target.closest("[data-nav]"); if(!b) return; try{ SFX.tick(); }catch(_){} admGo(b.dataset.go); });
   return [nav,sheet];
 }
+var ADM_LAST_LAB="", UG_NAV_ORDER=["home","menu","crew","guest","more"];
+/* 3-variant (glass): one «lens» slides under the active button of the section menu, with a little spring */
+function ugNavInd(nav, animate){
+  if(!nav || !document.documentElement.classList.contains("ug")) return;
+  var ind=nav.querySelector(".ug-ind"); if(!ind){ ind=document.createElement("b"); ind.className="ug-ind"; ind.setAttribute("aria-hidden","true"); nav.insertBefore(ind,nav.firstChild); }
+  var b=nav.querySelector("[data-nav].on"); if(!b){ ind.style.opacity="0"; return; }
+  if(!animate) ind.classList.add("ug-now");
+  ind.style.width=b.offsetWidth+"px"; ind.style.height=b.offsetHeight+"px";
+  ind.style.transform="translate("+b.offsetLeft+"px,"+b.offsetTop+"px)"; ind.style.opacity="1";
+  if(!animate) requestAnimationFrame(function(){ requestAnimationFrame(function(){ ind.classList.remove("ug-now"); }); });
+  if(animate){ b.classList.remove("ug-pop"); void b.offsetWidth; b.classList.add("ug-pop"); }
+  if(!nav.dataset.ugr){ nav.dataset.ugr="1"; window.addEventListener("resize",function(){ if(nav.isConnected) ugNavInd(nav,false); }); }
+}
 function admNavMark(lab){
   var nav=A.querySelector(".adm-nav"); if(!nav) return;
   var hb=hubOf(lab), k={"Bosh":"home","Menyu":"menu","Ekipaj":"crew","Mehmonlar":"guest"}[hb]||"more";
+  var was=(nav.querySelector("[data-nav].on")||{}).dataset; was=was&&was.nav;
   [].forEach.call(nav.querySelectorAll("[data-nav]"),function(b){ b.classList.toggle("on", b.dataset.nav===k); });
   A.classList.toggle("on-home", lab==="Bosh");
+  ugNavInd(nav, was && was!==k);
+  /* 3-variant: the newly opened page slides in (only when the page really changed) */
+  if(document.documentElement.classList.contains("ug") && ADM_LAST_LAB && ADM_LAST_LAB!==lab){ var cp=A.querySelector('.adm-page[data-k="'+lab.replace(/"/g,'')+'"]'); if(cp){ var dir=(was&&was!==k)?(UG_NAV_ORDER.indexOf(k)>UG_NAV_ORDER.indexOf(was)?"r":"l"):"u"; cp.classList.remove("ug-in-r","ug-in-l","ug-in-u"); void cp.offsetWidth; cp.classList.add("ug-in-"+dir); setTimeout(function(){ cp.classList.remove("ug-in-"+dir); },600); } }
+  ADM_LAST_LAB=lab;
   /* inside a section: a back link to its hub */
   var pg=A.querySelector('.adm-page[data-k="'+lab.replace(/"/g,'')+'"]');
   if(pg && HUBS.indexOf(lab)<0){
@@ -7773,7 +7791,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v236";
+var APP_V="uno-v237";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
