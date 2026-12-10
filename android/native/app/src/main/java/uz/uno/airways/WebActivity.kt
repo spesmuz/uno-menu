@@ -102,9 +102,10 @@ class WebActivity : Activity() {
         /* the top always keeps clear of the status bar strip and the camera hole, even while the bar is hidden
            (on some phones the page header slid under the front camera); all Android versions via the compat insets */
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { v, ins ->
-            val T = androidx.core.view.WindowInsetsCompat.Type
-            val bar = ins.getInsetsIgnoringVisibility(T.statusBars()); val cut = ins.getInsets(T.displayCutout())
-            val sys = ins.getInsets(T.systemBars()); val ime = ins.getInsets(T.ime())
+            val bar = ins.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+            val cut = ins.getInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+            val sys = ins.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            val ime = ins.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())
             v.setPadding(maxOf(cut.left, sys.left), maxOf(bar.top, cut.top, sys.top), maxOf(cut.right, sys.right), maxOf(ime.bottom, sys.bottom, cut.bottom))
             androidx.core.view.WindowInsetsCompat.CONSUMED
         }
