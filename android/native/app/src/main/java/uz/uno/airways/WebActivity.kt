@@ -156,9 +156,14 @@ class WebActivity : Activity() {
         web.evaluateJavascript("(function(){try{var s=localStorage;return JSON.stringify({m:s.getItem('uno_device_mode')||'',t:s.getItem('uno_table')||'',l:s.getItem('uno_lang')||''});}catch(e){return '{}'}})()") { r ->
             try {
                 val o = JSONObject(JSONArray("[$r]").getString(0))
-                val newMode = o.optString("m"); val changed = newMode != Prefs.deviceMode
-                Prefs.deviceMode = newMode; Prefs.table = o.optString("t")
-                if (changed) Push.init(this@WebActivity)   // tell the server: guest ↔ waiter ↔ tablet
+                val newMode = o.optString("m")
+                /* a passive read never takes a staff role away (storage not ready yet reads empty); only the page's own setMode("") clears it */
+                val staff = Prefs.deviceMode in setOf("waiter", "att", "admin", "kassa", "cleaner", "chef")
+                if (newMode.isNotEmpty() || !staff) {
+                    val changed = newMode != Prefs.deviceMode
+                    Prefs.deviceMode = newMode; Prefs.table = o.optString("t")
+                    if (changed) Push.init(this@WebActivity)   // tell the server: guest ↔ waiter ↔ tablet
+                }
                 o.optString("l").takeIf { it in setOf("uz", "ru", "en") }?.let { Prefs.lang = it }
             } catch (_: Exception) {}
             val path = Uri.parse(url)

@@ -37,7 +37,8 @@ object Prefs {
 
     /* device set-up mirrored from the admin panel (web screen inside the app) */
     var table: String get() = s("table"); set(v) = put("table", v.ifBlank { null })
-    var deviceMode: String get() = s("deviceMode"); set(v) = put("deviceMode", v.ifBlank { null })
+    /* the staff role is written to disk at once (commit): the phone may be closed right after the admin sets it */
+    var deviceMode: String get() = s("deviceMode"); set(v) { p.edit().apply { if (v.isBlank()) remove("deviceMode") else putString("deviceMode", v) }.commit() }
     var kiosk: Boolean get() = p.getBoolean("kiosk", false); set(v) = p.edit().putBoolean("kiosk", v).commit().let { }
     var awake: Boolean get() = p.getBoolean("awake", false); set(v) = p.edit().putBoolean("awake", v).apply()
     var exitPin: String get() = s("exit_pin", "0000"); set(v) = p.edit().putString("exit_pin", v).commit().let { }
