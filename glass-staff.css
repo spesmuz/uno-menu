@@ -1,0 +1,88 @@
+/* UNO — 3-variant «tutunli shisha» ko'rinishi: ofitsiant / oshpaz / tozalik telefonlari (ofitsiant.html, tozalik.html).
+   Faqat <html class="ug"> bo'lganda ishlaydi (ui.js). Eski ko'rinishga hech narsa tegmaydi. */
+html.ug {
+  --bg:#2B231D; --card:rgba(120,104,92,.30); --raise:rgba(255,255,255,.13); --line:rgba(255,255,255,.14); --line2:rgba(255,255,255,.24);
+  --gold:#FF6B4F; --ink:#fff; --text:#FBF7F2; --muted:#CDBFB2; --red:#FF8A73; --green:#93E3AE;
+  --uR:#E5452F; --uR2:#FF7A5C; --uR3:#B8301E;
+  --font:Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+html.ug, html.ug body { background:#2B231D; }
+/* orqa fon: iliq zal — yog'och, chiroqlar, daraxtlar (rasm emas, yengil gradientlar) */
+html.ug body::before {
+  background:
+   radial-gradient(60% 22% at 18% 4%, rgba(255,226,180,.55), transparent 70%),
+   radial-gradient(50% 20% at 86% 2%, rgba(240,214,180,.45), transparent 70%),
+   radial-gradient(70% 30% at 4% 88%, rgba(78,104,60,.6), transparent 70%),
+   radial-gradient(60% 26% at 96% 76%, rgba(70,96,56,.5), transparent 70%),
+   linear-gradient(180deg, #B9A08A 0%, #7E6654 18%, #3A2E28 40%, #2C2420 62%, #6E4C32 86%, #5A3E2A 100%);
+}
+/* shisha yuzalar */
+html.ug .call, html.ug .mine, html.ug .pf .me, html.ug .pf .st, html.ug .pf dl, html.ug .bub, html.ug .task, html.ug .sum div, html.ug .empty,
+html.ug .tpop > div, html.ug .ring > div, html.ug .toast {
+  background:linear-gradient(180deg, rgba(128,112,100,.34), rgba(74,62,54,.42));
+  border:1px solid rgba(255,255,255,.15);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 14px 34px rgba(10,6,4,.28);
+}
+html.ug .tpop > div, html.ug .ring > div { background:linear-gradient(180deg, #5A4A3F, #3A2F28); }
+html.ug dialog { background:#3E322A; border-color:rgba(255,255,255,.2); }
+html.ug dialog input, html.ug .pf input[type=text], html.ug .pf input[type=tel], html.ug .pf input[type=date], html.ug .compose textarea { background:rgba(0,0,0,.22); border-color:rgba(255,255,255,.2); }
+html.ug .pf input:focus, html.ug .compose textarea:focus { border-color:var(--uR2); box-shadow:0 0 0 3px rgba(229,69,47,.22); }
+html.ug .bub.me { background:linear-gradient(180deg, rgba(229,69,47,.55), rgba(184,48,30,.55)); border-color:rgba(255,160,140,.35); }
+html.ug .items, html.ug .pf .terms, html.ug .pf .ro, html.ug .pf .ph label, html.ug .chips b, html.ug .tpop .chips b { background:rgba(0,0,0,.2); }
+/* asosiy tugmalar: UNO qizil kapsula, oq yozuv */
+html.ug .acc, html.ug .btn.gold, html.ug .pad .ok, html.ug .pf .send, html.ug .compose button, html.ug .pf .me label.pick, html.ug .wmenu .bar button {
+  background:radial-gradient(120% 140% at 30% 0%, var(--uR2), var(--uR) 50%, var(--uR3)); color:#fff; border-color:transparent;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 10px 24px rgba(229,69,47,.32); border-radius:999px;
+}
+html.ug .btn, html.ug .pad button, html.ug .edit, html.ug .pf .edit, html.ug .more { border-radius:16px; }
+html.ug .btn:not(.gold), html.ug .pad button:not(.ok) { background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.18); }
+html.ug .pinv i.on { background:var(--uR); border-color:var(--uR); }
+html.ug .call.new { border-color:rgba(255,140,120,.65); }
+html.ug .call.new .num { background:linear-gradient(180deg, rgba(229,69,47,.32), rgba(229,69,47,.08)); }
+html.ug .call.new .num b { color:#fff; }
+@keyframes ugbeacon { 50% { background:linear-gradient(180deg, rgba(229,69,47,.55), rgba(229,69,47,.16)); } }
+html.ug .call.new .num { animation-name:ugbeacon; }
+html.ug .call::before, html.ug .call::after { display:none; }
+html.ug .num { border-right-color:rgba(255,255,255,.22); }
+html.ug .ann { background:linear-gradient(150deg, rgba(229,69,47,.22), rgba(229,69,47,.06)); border-color:rgba(255,140,120,.45); }
+html.ug .ann > b { color:#FFB4A3; }
+html.ug .task.now { border-color:rgba(255,140,120,.7); background:linear-gradient(180deg, rgba(229,69,47,.26), rgba(74,62,54,.42)); }
+html.ug .task.now .tm small, html.ug .ring h2 { color:#FFB4A3; }
+html.ug .ring { background:rgba(20,12,8,.82); }
+html.ug .dot { background:var(--green); box-shadow:0 0 0 4px rgba(147,227,174,.18); }
+
+/* sarlavha: shaffof shisha, logotip qizil doirada */
+html.ug header { background:rgba(58,46,40,.55); border-bottom:1px solid rgba(255,255,255,.12); -webkit-backdrop-filter:blur(18px) saturate(130%); backdrop-filter:blur(18px) saturate(130%); }
+html.ug header img { background:radial-gradient(circle at 35% 30%, var(--uR2), var(--uR) 55%, var(--uR3)); padding:4px; box-shadow:inset 0 1px 1px rgba(255,255,255,.4), 0 4px 12px rgba(229,69,47,.35); }
+html.ug .who { border-color:rgba(255,255,255,.24); background:rgba(255,255,255,.08); }
+html.ug.and header { background:rgba(58,46,40,.97); }
+
+/* menyu: pastki qator o'rniga chap chetda ingichka shisha ustun (videodagi kabi), tanlangani — qavariq «linza» */
+html.ug .tabs {
+  left:10px; right:auto; top:calc(74px + env(safe-area-inset-top)); bottom:calc(12px + env(safe-area-inset-bottom)); width:66px;
+  flex-direction:column; justify-content:flex-start; align-items:center; gap:6px; padding:10px 0; border-radius:33px;
+  background:linear-gradient(180deg, rgba(120,104,92,.42), rgba(70,58,50,.55)); border:0;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16), inset 0 1px 0 rgba(255,255,255,.28), 0 18px 44px rgba(10,6,4,.35);
+}
+html.ug.and .tabs { background:rgba(70,58,50,.97); }
+html.ug .tabs button { flex:none; width:56px; height:60px; border-radius:22px; font-size:9.5px; font-weight:650; gap:3px; color:rgba(251,247,242,.78); }
+html.ug .tabs button svg { width:22px; height:22px; }
+html.ug .tabs button.on {
+  background:linear-gradient(180deg, rgba(255,255,255,.24), rgba(255,255,255,.06) 55%, rgba(255,255,255,.12)); color:#fff;
+  box-shadow:inset 0 0 0 1.4px rgba(255,255,255,.55), inset 0 2px 6px rgba(255,255,255,.3), inset 0 -6px 12px rgba(0,0,0,.18), 0 8px 20px rgba(0,0,0,.28);
+}
+html.ug .tabs .bd { top:4px; right:4px; background:var(--uR); }
+html.ug body.in main { padding-left:88px; padding-right:12px; padding-bottom:calc(30px + env(safe-area-inset-bottom)); }
+html.ug #taskBox { left:82px; bottom:env(safe-area-inset-bottom); }
+html.ug #taskBox iframe { background:transparent; }
+html.ug .compose { left:82px; max-width:none; bottom:env(safe-area-inset-bottom); padding-bottom:calc(10px + env(safe-area-inset-bottom)); background:linear-gradient(180deg, rgba(43,35,29,0), rgba(43,35,29,.92) 30%); }
+html.ug body.typing .compose { left:0; }
+html.ug .toast { left:88px; background:#4A3C33; border-color:rgba(255,140,120,.5); }
+html.ug .toast b { color:#FFB4A3; }
+html.ug .wmenu .bar { background:rgba(43,35,29,.98); }
+
+/* tozalik.html ofitsiant.html ichida (Vazifalar) ochilganda: orqa fon ota sahifadan ko'rinadi */
+html.ug.embed, html.ug.embed body { background:transparent; }
+html.ug.embed main { padding-left:6px; padding-right:4px; }
+html.ug .banner { background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.18); color:#F2E6DA; }
+html.ug .empty { border-radius:20px; }

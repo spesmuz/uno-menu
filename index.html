@@ -499,7 +499,7 @@ html #adminView.navd .a-wrap{padding-bottom:0!important;gap:8px}
 html.ag-fab #adminView.navd .adm-page{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
 .adm-nav{position:fixed;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));bottom:calc(var(--appB,0px) + max(12px,env(safe-area-inset-bottom)));z-index:880;height:68px;border-radius:26px;background:rgba(12,16,30,.94);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 40px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:space-around;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 .adm-nav button{border:0;background:none;color:#9AA6C2;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:58px;min-height:52px;justify-content:center;font-weight:700;font-size:11px;line-height:1;font-family:inherit;cursor:pointer}
-.adm-nav button svg{width:22px;height:22px}
+.adm-nav button svg{width:22px;height:22px}.ug-brand,.ug-lbl{display:none}
 .adm-nav button.on{color:var(--gold2,#FFD27A)}
 .adm-nav .adm-nav-ai{width:66px;height:66px;min-width:66px;margin-top:-34px;border-radius:33px;color:#1A1306;background:radial-gradient(circle at 35% 30%,#FFF0B8,var(--gold2,#FFC94D) 55%,var(--gold,#E89B1E));box-shadow:0 0 0 6px rgba(255,201,77,.16),0 10px 28px rgba(255,180,40,.45);font-weight:800}
 .adm-nav .adm-nav-ai svg{width:24px;height:24px}
@@ -1589,6 +1589,8 @@ h2.wsec{margin-top:22px}
 .wlater{display:block;margin:10px auto 0;border:0;background:none;color:rgba(255,255,255,.55);font:600 14px var(--sans,system-ui);padding:8px}
 .whint{color:rgba(255,255,255,.6);font-size:13px;line-height:1.45;margin:0 6px}
 </style>
+<script src="ui.js?v=1"></script>
+<link rel="stylesheet" href="glass-admin.css?v=1">
 </head>
 <body>
 <div id="unoSplash" aria-hidden="true"><img src="media/logo.png" alt="" width="150" height="150"><i></i></div>
@@ -4780,7 +4782,7 @@ function agAsk(text){ agShow(true); var i=$("agIn"); if(!i) return; i.value=text
 /* bottom bar: Bosh · Menyu · [UNO AI] · Xodimlar · Ko'proq */
 function admNav(tabs){
   var nav=document.createElement("nav"); nav.className="adm-nav bx-nav"; nav.setAttribute("aria-label","Bo'limlar");
-  nav.innerHTML=[["home","Bosh","Bosh"],["menu","Menyu","Menyu"],["crew","Xodimlar","Ekipaj"],["guest","Mehmonlar","Mehmonlar"],["more","Ko\'proq","Ko\'proq"]].map(function(x){ return '<button type="button" data-nav="'+x[0]+'" data-go="'+x[2]+'"><i></i><span>'+x[1]+'</span></button>'; }).join("");
+  nav.innerHTML=[["home","Bosh","Bosh"],["menu","Menyu","Menyu"],["crew","Xodimlar","Ekipaj"],["guest","Mehmonlar","Mehmonlar"],["more","Ko\'proq","Ko\'proq"]].map(function(x){ return ({home:'<div class="ug-brand"><span></span><div><b>UNO Airways</b><small>Admin paneli</small></div></div><em class="ug-lbl">Asosiy</em>',menu:'<em class="ug-lbl">Boshqaruv</em>',more:'<em class="ug-lbl">Boshqa</em>'}[x[0]]||'')+'<button type="button" data-nav="'+x[0]+'" data-go="'+x[2]+'"><i></i><span>'+x[1]+'</span></button>'; }).join("");
   var sheet=document.createElement("div"); sheet.hidden=true;
   nav.addEventListener("click",function(e){ var b=e.target.closest("[data-nav]"); if(!b) return; try{ SFX.tick(); }catch(_){} admGo(b.dataset.go); });
   return [nav,sheet];
@@ -7685,6 +7687,7 @@ function route(){
   var noMenu=(inNativeApp() && h==="ai") || h==="kassa";   // nothing runs under the AI chat / the cashier page
   $("menuView").classList.toggle("hidden", S.view!=="menu" || noMenu);
   A.classList.toggle("hidden", S.view!=="admin");
+  document.documentElement.classList.toggle("adm-on", S.view==="admin");   /* glass-admin.css (3-variant) only applies inside the admin panel */
   document.body.style.overflow = S.view==="menu" ? "hidden" : "";
   if(S.view==="admin" || noMenu){ if(S.detail) closeDetail(); pauseCarouselVideo(); if(S.view==="admin") renderAdmin(); } else { closeEditor(); menuTop(); fit(); refreshMenu(); requestAnimationFrame(function(){ menuTop(); sizeCards(); }); setTimeout(menuTop,350); }
   if(typeof agSync==="function") agSync();
@@ -7770,7 +7773,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v235";
+var APP_V="uno-v236";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
