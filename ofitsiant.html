@@ -224,7 +224,7 @@
   .wmenu iframe { flex: 1; width: 100%; border: 0; background: #000; }
 </style>
 <script src="ui.js?v=1"></script>
-<link rel="stylesheet" href="glass-staff.css?v=1">
+<link rel="stylesheet" href="glass-staff.css?v=2">
 </head>
 <body>
 <header>
@@ -327,6 +327,7 @@ try { if (/Android/i.test(navigator.userAgent || "")) document.documentElement.c
     $("taskBox").style.display = on && tab === "tasks" ? "block" : "none";
     if (on && tab === "tasks" && !$("taskBox").firstChild) $("taskBox").innerHTML = '<iframe src="tozalik.html?embed=1" title="Vazifalar" allow="camera; autoplay"></iframe>';
     document.body.classList.toggle("in", on);
+    if (on) requestAnimationFrame(function () { var i = document.querySelector("#tabs .ug-ind"); if (!i || i.style.opacity !== "1") ugInd(false); });
     $("who").style.display = on && !waiterPhone() ? "block" : "none";
     $("who").textContent = (store("uno_waiter_name") || "Ofitsiant") + " · Chiqish";
     if (!on) { pin = ""; pinDraw(); alarm(false); }
@@ -468,11 +469,34 @@ try { if (/Android/i.test(navigator.userAgent || "")) document.documentElement.c
   }
 
   /* ===== pastki tugmalar ===== */
+  /* 3-variant (glass): one «lens» slides under the active button of the side menu; the opened page slides in */
+  var UG_BOX = { calls: "appBox", chat: "chatBox", prof: "profBox", tasks: "taskBox" };
+  function ugInd(anim) {
+    if (!document.documentElement.classList.contains("ug")) return;
+    var nav = $("tabs"), ind = nav.querySelector(".ug-ind");
+    if (!ind) { ind = document.createElement("b"); ind.className = "ug-ind"; ind.setAttribute("aria-hidden", "true"); nav.insertBefore(ind, nav.firstChild); }
+    var b = nav.querySelector("[data-tab].on");
+    if (!b || !b.offsetHeight) { ind.style.opacity = "0"; return; }
+    if (!anim) ind.classList.add("now");
+    ind.style.width = b.offsetWidth + "px"; ind.style.height = b.offsetHeight + "px";
+    ind.style.transform = "translate(" + b.offsetLeft + "px," + b.offsetTop + "px)"; ind.style.opacity = "1";
+    if (!anim) requestAnimationFrame(function () { requestAnimationFrame(function () { ind.classList.remove("now"); }); });
+    else { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
+  }
+  window.addEventListener("resize", function () { ugInd(false); });
+  function ugPage(from, to) {
+    if (!document.documentElement.classList.contains("ug") || from === to) return;
+    var box = $(UG_BOX[to]); if (!box) return;
+    var order = [].map.call(document.querySelectorAll("#tabs [data-tab]"), function (b) { return b.dataset.tab; });
+    var cls = order.indexOf(to) > order.indexOf(from) ? "ug-in-d" : "ug-in-t";
+    box.classList.remove("ug-in-d", "ug-in-t"); void box.offsetWidth; box.classList.add(cls);
+    setTimeout(function () { box.classList.remove(cls); }, 600);
+  }
   function setTab(t) {
     if (t === "menu") { openMenu(); return; }
-    tab = t;
+    var was = tab; tab = t;
     document.querySelectorAll("#tabs [data-tab]").forEach(function (b) { b.classList.toggle("on", b.dataset.tab === t); });
-    show(); window.scrollTo(0, t === "chat" ? document.documentElement.scrollHeight : 0);
+    show(); ugInd(was !== t); ugPage(was, t); window.scrollTo(0, t === "chat" ? document.documentElement.scrollHeight : 0);
     if (t === "chat") { chatRender(); chatRead(); }
     if (t === "prof") profLoad();
   }
