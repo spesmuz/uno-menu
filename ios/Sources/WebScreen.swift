@@ -11,6 +11,7 @@ final class DeviceMode: ObservableObject {
     func set(_ m: String, table: String) {
         let changed = m != Prefs.deviceMode
         Prefs.deviceMode = m; Prefs.table = table
+        UserDefaults.standard.synchronize()   // written to disk now: the phone may be closed from the app switcher right after
         if mode != m { mode = m }
         if changed { PushManager.shared.register() }
     }
@@ -49,7 +50,10 @@ enum StaffWeb {
     /* apply what the page keeps in localStorage */
     static func apply(_ json: Any?) {
         guard let s = json as? String, let o = parseJSON(s) as? JSON else { return }
-        DeviceMode.shared.set(o.s("m"), table: o.s("t"))
+        /* a passive read never takes a staff role away (a page whose storage is not ready yet reads empty);
+           the role is cleared only when the page says so itself (unoMode "" from «Menyu rejimiga qaytarish») */
+        let m = o.s("m")
+        if !m.isEmpty || DeviceMode.shared.staffPage == nil { DeviceMode.shared.set(m, table: o.s("t")) }
         let l = o.s("l")
         if ["uz", "ru", "en"].contains(l) { LangStore.shared.set(l) }
     }
