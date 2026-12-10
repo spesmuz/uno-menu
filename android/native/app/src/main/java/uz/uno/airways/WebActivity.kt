@@ -52,7 +52,7 @@ class WebActivity : Activity() {
             "kassa" -> BuildConfig.SITE_URL + "?app=android&lang=" + Prefs.lang + "#kassa"
             else -> BuildConfig.SITE_URL + "?app=android&lang=" + Prefs.lang + "#admin"
         }
-        private const val PICK = 7; private const val CAM = 9; private const val GEO = 12
+        private const val PICK = 7; private const val CAM = 9; private const val GEO = 12; private const val SHOT = 31
     }
 
     private lateinit var web: WebView
@@ -99,8 +99,14 @@ class WebActivity : Activity() {
         val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#0A0908")); addView(web, FrameLayout.LayoutParams(-1, -1)); addView(cover, FrameLayout.LayoutParams(-1, -1)) }
         setContentView(root)
         /* the bars are hidden like in the menu (no jump when the page opens); keep clear of the camera cut-out and the keyboard */
-        if (Build.VERSION.SDK_INT >= 30) root.setOnApplyWindowInsetsListener { v, ins ->
-            val i = ins.getInsets(WindowInsets.Type.ime() or WindowInsets.Type.displayCutout() or WindowInsets.Type.systemBars()); v.setPadding(i.left, i.top, i.right, i.bottom); WindowInsets.CONSUMED
+        /* the top always keeps clear of the status bar strip and the camera hole, even while the bar is hidden
+           (on some phones the page header slid under the front camera); all Android versions via the compat insets */
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { v, ins ->
+            val T = androidx.core.view.WindowInsetsCompat.Type
+            val bar = ins.getInsetsIgnoringVisibility(T.statusBars()); val cut = ins.getInsets(T.displayCutout())
+            val sys = ins.getInsets(T.systemBars()); val ime = ins.getInsets(T.ime())
+            v.setPadding(maxOf(cut.left, sys.left), maxOf(bar.top, cut.top, sys.top), maxOf(cut.right, sys.right), maxOf(ime.bottom, sys.bottom, cut.bottom))
+            androidx.core.view.WindowInsetsCompat.CONSUMED
         }
         web.settings.apply {
             javaScriptEnabled = true; domStorageEnabled = true; @Suppress("DEPRECATION") databaseEnabled = true
@@ -141,6 +147,11 @@ class WebActivity : Activity() {
             override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
                 fileCb?.onReceiveValue(null); fileCb = cb
                 val types = p.acceptTypes.flatMap { it.split(",") }.map { it.trim() }.filter { it.contains("/") }
+                /* <input capture> (passport, selfie): straight to the camera, like on the iPhone */
+                if (p.isCaptureEnabled && (types.isEmpty() || types.all { it.startsWith("image/") })) {
+                    if (!has(Manifest.permission.CAMERA)) { requestPermissions(arrayOf(Manifest.permission.CAMERA), SHOT); return true }
+                    return shoot()
+                }
                 val i = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(if (types.size == 1) types[0] else "*/*")
                 if (types.size > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray())
                 return try { @Suppress("DEPRECATION") startActivityForResult(Intent.createChooser(i, "Fayl tanlang"), PICK); true } catch (_: Exception) { fileCb = null; false }
@@ -331,7 +342,19 @@ class WebActivity : Activity() {
         requestPermissions(need.toTypedArray(), CAM)
     }
 
+    private var shotFile: File? = null
+    private var shotUri: Uri? = null
+    private fun shoot(): Boolean = try {
+        val dir = File(cacheDir, "shots").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+        val f = File(dir, "shot_" + System.currentTimeMillis() + ".jpg"); shotFile = f
+        val u = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", f); shotUri = u
+        val i = Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, u)
+            .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        @Suppress("DEPRECATION") startActivityForResult(i, SHOT); true
+    } catch (_: Exception) { fileCb?.onReceiveValue(null); fileCb = null; false }
+
     override fun onRequestPermissionsResult(rq: Int, perms: Array<out String>, res: IntArray) {
+        if (rq == SHOT) { if (res.isNotEmpty() && res[0] == PackageManager.PERMISSION_GRANTED) shoot() else { fileCb?.onReceiveValue(null); fileCb = null }; return }
         if (rq == GEO && geoCb != null) { geoCb?.invoke(geoOrigin, res.any { it == PackageManager.PERMISSION_GRANTED }, false); geoCb = null; geoOrigin = null; return }
         if (rq == CAM && camReq != null) {
             if (res.isNotEmpty() && res.all { it == PackageManager.PERMISSION_GRANTED }) camReq?.grant(camGrant) else camReq?.deny()
@@ -342,6 +365,10 @@ class WebActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(rq: Int, rc: Int, data: Intent?) {
         if (rq == PICK && fileCb != null) { fileCb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(rc, data)); fileCb = null }
+        else if (rq == SHOT && fileCb != null) {
+            val f = shotFile; val u = shotUri
+            fileCb?.onReceiveValue(if (rc == Activity.RESULT_OK && f != null && f.length() > 0 && u != null) arrayOf(u) else null); fileCb = null
+        }
         else @Suppress("DEPRECATION") super.onActivityResult(rq, rc, data)
     }
 

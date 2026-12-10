@@ -737,7 +737,7 @@ function unoCardify(img, outW){
   function photoHTML(P, S0) {
     return '<div class="me"><div class="av">' + (PF.photo ? '<img src="' + PF.photo + '" alt="Shaxsiy surat">' : '👤') + '</div><div>' +
       '<b>' + esc(P.full_name || S0.name || "") + '</b><small>' + esc(P.position || S0.role || "") + '</small>' +
-      (PF.phBusy ? '<small>Saqlanmoqda…</small>' : '<label class="pick">' + (PF.photo ? 'Suratni almashtirish' : '📷 Shaxsiy surat qo\'yish') + '<input type="file" id="pfPhoto" accept="image/*"></label>' + (PF.photo ? '<button type="button" class="rm" id="pfPhotoRm">O\'chirish</button>' : '')) +
+      (PF.phBusy ? '<small>Saqlanmoqda…</small>' : '<label class="pick">' + (PF.photo ? 'Suratni almashtirish' : '📷 Shaxsiy surat qo\'yish') + '<input type="file" id="pfPhoto" accept="image/*" capture="user"></label>' + (PF.photo ? '<button type="button" class="rm" id="pfPhotoRm">O\'chirish</button>' : '')) +
       (PF.phErr ? '<small style="color:#ffb4a8;margin:6px 0 0">' + esc(PF.phErr) + '</small>' : '') + '</div></div>';
   }
   function photoBind() {
@@ -765,8 +765,8 @@ function unoCardify(img, outW){
       '<label>Pasport (ID-karta) seriyasi va raqami<input type="text" id="pfPass" autocapitalize="characters" value="' + esc(P.passport_no || "") + '" placeholder="AD 1234567"></label>' +
       '<label>Yashash manzili<input type="text" id="pfAddr" value="' + esc(P.address || "") + '" placeholder="Farg\'ona sh., ..."></label>' +
       '<label>Pasport (ID-karta) surati</label><div class="ph">' +
-        '<label>' + (PF.front ? '<img src="' + PF.front + '" alt="">' : (P.has_front ? '✓ Yuklangan<br>(almashtirish uchun bosing)' : '📷 Old tomoni<br>(majburiy)')) + '<input type="file" id="pfFront" accept="image/*"></label>' +
-        '<label>' + (PF.back ? '<img src="' + PF.back + '" alt="">' : (P.has_back ? '✓ Yuklangan' : '📷 Orqa tomoni')) + '<input type="file" id="pfBack" accept="image/*"></label></div>' +
+        '<label>' + (PF.front ? '<img src="' + PF.front + '" alt="">' : (P.has_front ? '✓ Yuklangan<br>(almashtirish uchun bosing)' : '📷 Old tomoni<br>(majburiy)')) + '<input type="file" id="pfFront" accept="image/*" capture="environment"></label>' +
+        '<label>' + (PF.back ? '<img src="' + PF.back + '" alt="">' : (P.has_back ? '✓ Yuklangan' : '📷 Orqa tomoni')) + '<input type="file" id="pfBack" accept="image/*" capture="environment"></label></div>' +
       '<div class="terms"><b>' + esc(T.title || "") + '</b>' + esc(T.text || "") + '</div>' +
       '<label class="agree"><input type="checkbox" id="pfAgree"><span>Yuqoridagi barcha shartlarni o\'qidim, tushundim va ularga amal qilishga roziman. Elektron imzom qo\'lda qo\'yilgan imzo bilan teng ekanini tan olaman.</span></label>' +
       '<div class="sig"><label style="margin:0 0 6px">Imzo (barmog\'ingiz bilan chizing)</label><canvas id="pfSig"></canvas><div><span>Imzo shu maydonda</span><button type="button" id="pfClr">Tozalash</button></div></div>' +
