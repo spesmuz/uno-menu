@@ -6489,7 +6489,8 @@ function ksOpen(){
   el.addEventListener("click",ksClick); el.addEventListener("input",function(e){ var t=e.target; if(!t||!t.dataset) return;
     if(t.dataset.kpq){ KP.q=t.value; ksRender(); var q=$("kpQ"); if(q){ q.focus(); try{ q.setSelectionRange(q.value.length,q.value.length); }catch(_){} } }
     else if(t.dataset.kpamt){ KP.amount=t.value; if(KP.kind==="oylik"){ var n=$("kpNote"); if(n) KP.note=n.value; ksRender(); var a2=$("kpAmt"); if(a2) a2.focus(); } } });
-  el.addEventListener("change",function(e){ var t=e.target; if(t&&t.dataset&&t.dataset.kpfines){ kpReadInputs(); KP.fines=t.checked; ksRender(); return; }
+  el.addEventListener("change",function(e){ var t=e.target; if(t&&t.dataset&&t.dataset.kprange){ var fv=($("kpFrom")||{}).value, tv=($("kpTo")||{}).value; if(fv) KP.from=fv; if(tv) KP.to=tv; KP.list=null; ksRender(); return; }
+    if(t&&t.dataset&&t.dataset.kpfines){ kpReadInputs(); KP.fines=t.checked; ksRender(); return; }
     if(t&&t.dataset&&t.dataset.kpfile){ var f=t.files&&t.files[0], which=t.dataset.kpfile; if(!f) return; kpFromFile(f,function(big,th){ if(which==="selfie"){ KP.selfie=big; KP.thumb=th; kpCamStop(); } else { KP.setupFace=big; KP.setupThumb=th; kpCamStop(); } ksRender(); }); return; }
     if(e.target&&e.target.id==="ksDay"){ var v=e.target.value; KS.vday=(v&&v<ksToday())?v:null; ksViewLoad(KS.tab); } }); el.addEventListener("keydown",function(e){ if(e.key==="Enter"){ var b=el.querySelector("[data-ks].dflt"); if(b) b.click(); } });
   try{ KS.pin=(ksDevice()?localStorage.getItem("uno_kassa_pin_dev"):sessionStorage.getItem("uno_kassa_pin"))||""; KS.who=localStorage.getItem("uno_kassa_who")||""; }catch(_){} ksRender();
@@ -6557,6 +6558,7 @@ function kpRange(){ var t=ksToday(), d=new Date(t+"T12:00:00Z"), y=d.getUTCFullY
   if(KP.period==="week") return {from:ksShift(t,-6), to:t, label:"7 kun"};
   if(KP.period==="month") return {from:iso(new Date(Date.UTC(y,mo,1))), to:t, label:"Bu oy"};
   if(KP.period==="prev") return {from:iso(new Date(Date.UTC(y,mo-1,1))), to:iso(new Date(Date.UTC(y,mo,0))), label:"O'tgan oy"};
+  if(KP.period==="custom"){ var f=KP.from||ksShift(t,-29), u=KP.to||t; if(u>t) u=t; if(f>u){ var x=f; f=u; u=x; } return {from:f, to:u, label:f.split("-").reverse().slice(0,2).join(".")+"–"+u.split("-").reverse().slice(0,2).join(".")}; }
   return {from:t, to:t, label:"Bugun"}; }
 async function kpLoad(){ try{ var R=kpRange(); var d=await kpCall("list",{from:R.from,to:R.to}); KP.list=d.items||[]; if(!KP.staff) KP.staff=await kpCall("staff"); }catch(e){ KP.list=[]; KS.msg=["err",esc(kpErr(e))]; } ksRender(); }
 function kpCamStop(){ try{ if(KP.stream) KP.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(_){} KP.stream=null; }
@@ -6582,7 +6584,11 @@ function kpHTML(){
     var byK={}; ok.forEach(function(p){ byK[p.kind]=(byK[p.kind]||0)+p.amount; });
     var adv=(KP.staff||[]).reduce(function(s,x){ return s+(+x.adv||0); },0), advN=(KP.staff||[]).filter(function(x){ return +x.adv>0; }).length;
     h+='<button type="button" class="kbtn" data-ks="p_new" style="height:58px;font-size:18px;margin:0 0 12px">💵 Pul berish</button>';
-    h+='<div class="ktabs" style="margin-bottom:12px">'+[["today","Bugun"],["week","7 kun"],["month","Bu oy"],["prev","O'tgan oy"]].map(function(p){ return '<button type="button" data-ks="p_per" data-v="'+p[0]+'" class="'+(KP.period===p[0]?"on":"")+'" style="flex:1 1 22%;min-width:70px">'+p[1]+'</button>'; }).join("")+'</div>';
+    h+='<div class="ktabs" style="margin-bottom:12px">'+[["today","Bugun"],["week","7 kun"],["month","Bu oy"],["prev","O'tgan oy"],["custom","📅 Sana"]].map(function(p){ return '<button type="button" data-ks="p_per" data-v="'+p[0]+'" class="'+(KP.period===p[0]?"on":"")+'" style="flex:1 1 18%;min-width:64px">'+p[1]+'</button>'; }).join("")+'</div>';
+    if(KP.period==="custom"){ var Rc=kpRange(), nd=Math.round((new Date(Rc.to+"T12:00:00Z")-new Date(Rc.from+"T12:00:00Z"))/864e5)+1, td=ksToday();
+      h+='<div class="kcard"><div style="display:flex;gap:10px"><label style="flex:1;min-width:0;margin:0">Boshlanish<input type="date" id="kpFrom" data-kprange="1" style="min-width:0;font-size:16px;padding:0 10px" value="'+Rc.from+'" max="'+td+'"></label><label style="flex:1;min-width:0;margin:0">Tugash<input type="date" id="kpTo" data-kprange="1" style="min-width:0;font-size:16px;padding:0 10px" value="'+Rc.to+'" max="'+td+'"></label></div>'+
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+[[3,"3 kun"],[14,"14 kun"],[30,"30 kun"],[90,"90 kun"],[365,"1 yil"]].map(function(q){ return '<button type="button" class="kbtn ghost" data-ks="p_days" data-v="'+q[0]+'" style="flex:1 1 17%;width:auto;min-width:56px;height:38px;margin:0;font-size:13px;padding:0 6px">'+q[1]+'</button>'; }).join("")+'</div>'+
+        '<p style="margin:10px 0 0;font-size:13px;color:rgba(255,255,255,.6)">'+nd+' kunlik ma\'lumot · '+Rc.from.split("-").reverse().join(".")+' — '+Rc.to.split("-").reverse().join(".")+'. «Excel (CSV)» shu kunlarni saqlaydi.</p></div>'; }
     h+='<div class="kcard"><div class="krow"><span>'+esc(R.label)+' — berildi</span><b class="kgold" style="font-size:20px">'+ksFmt(tot)+'</b></div><div class="krow"><span>To\'lovlar</span><b>'+ok.length+(KP.list.length>ok.length?' <small style="color:#FF8A80">('+(KP.list.length-ok.length)+' bekor)</small>':'')+'</b></div>'+
       KP_KINDS.filter(function(k){ return byK[k[0]]; }).map(function(k){ return '<div class="krow"><span>'+k[1]+'</span><b>'+ksFmt(byK[k[0]])+'</b></div>'; }).join("")+
       '<div class="krow" style="border-top:1px solid rgba(255,255,255,.08);margin-top:6px;padding-top:10px"><span>Ochiq avanslar (oylikdan ayiriladi)</span><b>'+ksFmt(adv)+(advN?' · '+advN+' kishi':'')+'</b></div></div>';
@@ -6704,7 +6710,8 @@ function kpReadInputs(){ var a=$("kpAmt"); if(a) KP.amount=a.value; var n=$("kpN
 async function kpClick(a,b){
   var v=b.dataset.v, id=b.dataset.id;
   if(a==="p_go"){ kpReadInputs(); if(v!=="cam") kpCamStop(); KP.view=v; KP.ask=""; KS.msg=null; if(v==="home"){ KP.list=null; KP.staff=null; } if(v==="staff"||v==="pick"){ KP.setupFace=null; } ksRender(); return; }
-  if(a==="p_per"){ KP.period=v; KP.list=null; ksRender(); return; }
+  if(a==="p_per"){ KP.period=v; if(v==="custom"&&!KP.from){ KP.to=ksToday(); KP.from=ksShift(KP.to,-29); } KP.list=null; ksRender(); return; }
+  if(a==="p_days"){ KP.period="custom"; KP.to=ksToday(); KP.from=ksShift(KP.to,-(+v-1)); KP.list=null; ksRender(); return; }
   if(a==="p_new"){ kpCamStop(); KP.view="pick"; KP.sel=null; KP.q=""; KP.amount=""; KP.note=""; KP.kind="kunlik"; KP.fines=false; KP.selfie=null; KP.face=null; KP.res=null; KP.rcpt=null; KS.msg=null; KP.staff=null; ksRender(); return; }
   if(a==="p_sel"){ KP.sel=(KP.staff||[]).filter(function(x){ return x.id===id; })[0]; KP.kind="kunlik"; KP.amount=KP.sel&&KP.sel.daily?String(KP.sel.daily):""; KP.fines=false; KP.view="form"; ksRender(); return; }
   if(a==="p_kind"){ kpReadInputs(); var old=KP.kind; KP.kind=v; var s=KP.sel||{};
@@ -7813,7 +7820,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v241";
+var APP_V="uno-v242";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
