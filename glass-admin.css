@@ -360,3 +360,18 @@ html.ug .kassa .ktabs:not(.kmain) { background:rgba(0,0,0,.2); }
 html.ug .kassa .ktabs:not(.kmain) button { color:#E9DED3; }
 html.ug .kassa .ktabs:not(.kmain) button.on { color:#fff; background:linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.08) 55%, rgba(255,255,255,.14));
   box-shadow:inset 0 0 0 1.4px rgba(255,255,255,.55), inset 0 2px 6px rgba(255,255,255,.3), 0 6px 16px rgba(0,0,0,.25); }
+
+/* emoji o'rniga chiziqli SVG ikonkalar (ug-icons.js) */
+html.ug .ug-ic { display:inline-block; width:1.15em; height:1.15em; vertical-align:-.2em; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none; margin-right:.2em; }
+html.ug .ug-ic:last-child { margin-right:0; }
+html.ug .ug-dot { width:.62em; height:.62em; border-radius:50%; vertical-align:.05em; }
+/* UNO AI oynasi: to'q shisha (orqadagi admin sahifasi ko'rinmasin), ochiq paytda pastki menyu yashirinadi */
+html.ug.adm-on #agPanel { background:linear-gradient(180deg, #54453B 0%, #3A2F28 40%, #2B231D 100%)!important; border-color:rgba(255,255,255,.16)!important; color:#FBF7F2;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 24px 60px rgba(0,0,0,.5)!important; }
+html.ug.adm-on .ag-head { background:rgba(255,255,255,.06)!important; border-color:rgba(255,255,255,.12)!important; }
+html.ug.adm-on .ag-m.ai, html.ug.adm-on .ag-card { background:rgba(255,255,255,.08)!important; border-color:rgba(255,255,255,.14)!important; }
+html.ug.adm-on .ag-bar textarea { background:rgba(0,0,0,.25)!important; border-color:rgba(255,255,255,.18)!important; color:#FBF7F2!important; }
+html.ug.adm-on .ag-ic, html.ug.adm-on .ag-att, html.ug.adm-on .ag-btns button:not(.ok), html.ug.adm-on .ag-rec, html.ug.adm-on .ag-rec button:not(.go) { background:rgba(255,255,255,.1)!important; }
+html.ug.ag-open .adm-nav { opacity:0!important; pointer-events:none!important; transition:opacity .2s; }
+html.ug.adm-on #agPanel .ag-mic, html.ug.adm-on #agPanel .ag-send { background:radial-gradient(120% 140% at 30% 0%, #FF7A5C, #E5452F 50%, #B8301E)!important; color:#fff!important; border-color:transparent!important; box-shadow:0 8px 20px rgba(229,69,47,.35)!important; }
+html.ug.adm-on #agPanel .ag-head b, html.ug.adm-on #agPanel .ag-head h3, html.ug.adm-on #agPanel .ag-head strong { color:#FFB4A3!important; }

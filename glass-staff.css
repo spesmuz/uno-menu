@@ -109,3 +109,8 @@ html.ug .ug-in-t > :not(.compose) { animation:ugInT .45s cubic-bezier(.2,.8,.2,1
   html.ug .tabs .ug-ind, html.ug .tabs button i { transition:none; }
   html.ug .tabs button.pop i, html.ug .ug-in-d > *, html.ug .ug-in-t > * { animation:none; }
 }
+
+/* emoji o'rniga chiziqli SVG ikonkalar (ug-icons.js) */
+html.ug .ug-ic { display:inline-block; width:1.15em; height:1.15em; vertical-align:-.2em; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none; margin-right:.2em; }
+html.ug .ug-ic:last-child { margin-right:0; }
+html.ug .ug-dot { width:.62em; height:.62em; border-radius:50%; vertical-align:.05em; }
