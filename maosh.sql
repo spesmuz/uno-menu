@@ -42,6 +42,13 @@ alter table public.uno_pay enable row level security;
 revoke all on public.uno_pay_staff, public.uno_pay from anon, authenticated;
 
 -- ochiq avanslar: oxirgi (bekor qilinmagan) oylikdan keyin berilgan avanslar
+-- xizmat jarimalari (admin chatidan, sabab va surat bilan) ham oylikdan ushlab qolinganda belgilanadi
+do $$ begin
+  if to_regclass('public.uno_service_fines') is not null then
+    alter table public.uno_service_fines add column if not exists paid_by text;
+  end if;
+end $$;
+
 create or replace function public.uno_pay_adv(p_staff uuid) returns int
 language sql stable security definer set search_path = public as $$
   select coalesce(sum(amount), 0)::int from public.uno_pay
@@ -67,7 +74,7 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   sid uuid := nullif(p->>'staff', '')::uuid; s public.uno_staff; ps public.uno_pay_staff; r public.uno_pay;
   k text; amt int; gross int := 0; adv int := 0; fines int := 0; fcnt int := 0; who text; t0 timestamptz; t1 timestamptz;
-  tz text := public.uno_tz(); txt text; wid bigint;
+  tz text := public.uno_tz(); txt text; wid bigint; n int := 0; fl jsonb; fs jsonb;
 begin
   perform public.uno_cashier_ok(p_pin);
   who := left(coalesce(nullif(trim(p->>'by'), ''), 'Kassa'), 80);
@@ -126,6 +133,10 @@ begin
       update public.uno_att_fines set paid_at = now(), paid_by = 'salary', status = case when status = 'pending' then 'confirmed' else status end
        where staff_id = s.id and paid_at is null and status <> 'excused';
       get diagnostics fcnt = row_count;
+      if to_regclass('public.uno_service_fines') is not null then
+        execute 'update public.uno_service_fines set paid_at = now(), paid_by = ''salary'' where staff_id = $1 and paid_at is null and status <> ''excused''' using s.id;
+        get diagnostics n = row_count; fcnt := fcnt + n;
+      end if;
     end if;
     txt := '💵 ' || public.uno_pay_kind_label(k) || ': ' || public.uno_money(amt)
         || case when k = 'oylik' and (adv > 0 or fines > 0) then E'\n(maosh ' || public.uno_money(gross)
@@ -141,6 +152,35 @@ begin
     exception when others then null; end;
     begin perform public.uno_att_tg('💵 <b>' || public.uno_esc2(s.name) || '</b> — ' || public.uno_esc2(txt)); exception when others then null; end;
     return jsonb_build_object('ok', true, 'id', r.id, 'msg', wid, 'amount', amt, 'gross', gross, 'adv', adv, 'fines', fines, 'fines_n', fcnt, 'at', r.created_at);
+  end if;
+
+  if p_action = 'fines' then   -- xodimning to'lanmagan jarimalari (davomat + xizmat), pul berish oynasida
+    fl := coalesce((select jsonb_agg(x order by x->>'day') from (
+      select jsonb_build_object('src', 'att', 'id', f.id, 'day', f.day, 'kind', f.kind, 'minutes', f.minutes, 'amount', f.amount, 'status', f.status, 'reason', '') as x
+        from public.uno_att_fines f where f.staff_id = sid and f.paid_at is null and f.status <> 'excused') q), '[]'::jsonb);
+    if to_regclass('public.uno_service_fines') is not null then
+      execute 'select coalesce(jsonb_agg(jsonb_build_object(''src'', ''svc'', ''id'', f.id, ''day'', (f.created_at at time zone $2)::date, ''kind'', ''service'', ''minutes'', 0,
+                 ''amount'', f.amount, ''status'', f.status, ''reason'', f.reason) order by f.created_at), ''[]''::jsonb)
+                 from public.uno_service_fines f where f.staff_id = $1 and f.paid_at is null and f.status <> ''excused'''
+        into fs using sid, tz;
+      fl := fl || coalesce(fs, '[]'::jsonb);
+    end if;
+    return jsonb_build_object('items', fl, 'debt', coalesce(public.uno_att_debt(sid), 0));
+  end if;
+
+  if p_action = 'fine_set' then   -- kassir: jarima «sababli» (olib tashlanadi) yoki «qo'llanildi» (tasdiqlanadi)
+    if coalesce(p->>'status', '') not in ('excused', 'confirmed') then raise exception 'bad_status'; end if;
+    if p->>'src' = 'svc' then
+      execute 'update public.uno_service_fines set status = $1 where id = $2 and paid_at is null returning staff_id' into sid using p->>'status', (p->>'id')::bigint;
+    else
+      update public.uno_att_fines set status = p->>'status', decided_at = now()
+       where id = (p->>'id')::bigint and paid_at is null returning staff_id into sid;
+    end if;
+    if sid is null then raise exception 'not_found'; end if;
+    select * into s from public.uno_staff where id = sid;
+    begin perform public.uno_att_tg(case when p->>'status' = 'excused' then '✅ Kassa: <b>' || public.uno_esc2(s.name) || '</b> — jarima <b>sababli</b> deb olib tashlandi ('
+        else '⚠️ Kassa: <b>' || public.uno_esc2(s.name) || '</b> — jarima <b>qo''llanildi</b> (' end || public.uno_esc2(who) || ').'); exception when others then null; end;
+    return jsonb_build_object('ok', true, 'debt', coalesce(public.uno_att_debt(sid), 0));
   end if;
 
   if p_action = 'receipt' then  -- kvitansiya rasmi (surat, summa, tafsilot) xodim chatidagi xabarga qo'yiladi

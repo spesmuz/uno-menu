@@ -6567,7 +6567,8 @@ async function kpCamStart(){
   KP.camErr="";
   try{ if(!KP.stream) KP.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:720},height:{ideal:720}},audio:false}); }
   catch(e){ KP.camErr="Kamerani ochib bo'lmadi. Pastdagi tugma bilan suratga oling."; }
-  kpAttach(); if(KP.camErr) ksRender(); }
+  /* the page shows «Kamera ochilmoqda…» until the stream exists: draw it again so the <video> appears (Android never redrew) */
+  if(KP.stream && !$("kpVid")) ksRender(); else kpAttach(); if(KP.camErr) ksRender(); }
 function kpAttach(){ var v=$("kpVid"); if(v&&KP.stream&&v.srcObject!==KP.stream){ v.srcObject=KP.stream; v.play&&v.play().catch(function(){}); } }
 function kpShot(src,max,q){ var w=src.videoWidth||src.naturalWidth, h=src.videoHeight||src.naturalHeight, s=Math.min(w,h), c=document.createElement("canvas"), o=Math.min(max,s);
   c.width=c.height=o; var g=c.getContext("2d"); if(src.tagName==="VIDEO"){ g.translate(o,0); g.scale(-1,1); } g.drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,o,o); return c.toDataURL("image/jpeg",q); }
@@ -6637,6 +6638,7 @@ function kpHTML(){
     var s=KP.sel||{}, C=kpCalc();
     h+=head("Pul berish","pick");
     h+='<div class="kcard" style="display:flex;gap:12px;align-items:center">'+kpAv(s,58)+'<span><b style="font-size:17px">'+esc(s.name)+'</b><br><small style="color:rgba(255,255,255,.6)">'+esc(s.role||"")+(s.adv?' · ochiq avans '+ksFmt(s.adv):'')+(s.debt?' · <span style="color:#FF8A80">jarima '+ksFmt(s.debt)+'</span>':'')+'</small></span></div>';
+    h+=kpFinesHTML();
     h+='<div class="kcard"><b>To\'lov turi</b><div class="ktabs" style="margin:10px 0 0">'+KP_KINDS.map(function(k){ return '<button type="button" data-ks="p_kind" data-v="'+k[0]+'" class="'+(KP.kind===k[0]?"on":"")+'" style="flex:1 1 30%">'+k[1]+'</button>'; }).join("")+'</div>'+
       '<label style="margin-top:12px">'+(KP.kind==="oylik"?'Oylik maosh (hisoblangan)':'Summa')+' (so\'m)<input id="kpAmt" type="number" inputmode="numeric" min="0" step="1000" value="'+esc(KP.amount)+'" data-kpamt="1"></label>';
     if(KP.kind==="oylik"){
@@ -6708,6 +6710,19 @@ function kpReceipt(D,cb){
   var im=new Image(); im.onload=function(){ g.save(); g.beginPath(); g.arc(W/2,280,180,0,Math.PI*2); g.clip(); g.drawImage(im,W/2-180,100,360,360); g.restore(); g.strokeStyle="#FFD27A"; g.lineWidth=5; g.beginPath(); g.arc(W/2,280,182,0,Math.PI*2); g.stroke(); go(); };
   im.onerror=go; im.src=KP.selfie||"";
 }
+async function kpFinesLoad(){ if(!KP.sel) return; try{ var d=await kpCall("fines",{staff:KP.sel.id}); KP.fines=d.items||[]; KP.sel.debt=d.debt; (KP.staff||[]).forEach(function(x){ if(x.id===KP.sel.id) x.debt=d.debt; }); }catch(e){ KP.fines=false; } if(KP.view==="form") ksRender(); }
+function kpFinesHTML(){
+  if(!KP.fines||!KP.fines.length) return "";
+  var D=function(d){ var a=String(d||"").split("-"); return a.length===3?a[2]+"."+a[1]:d; };
+  return '<div class="kcard"><div style="display:flex;align-items:center;margin-bottom:4px"><b>Jarimalar</b><span style="margin-left:auto;color:#FF9A86;font-weight:700">'+ksFmt((KP.sel||{}).debt)+'</span></div>'+KP.fines.map(function(f){
+    var what=f.src==="svc"?(f.reason||"Xizmat jarimasi"):f.kind==="absent"?"Kelmadi":"Kechikdi"+(f.minutes?" "+f.minutes+" daq":"");
+    var st=f.status==="pending"?'<span style="color:#FFC27A">admin qarori kutilmoqda</span>':'<span style="color:#FF9A86">qo\'llanilgan</span>';
+    var on=f.status==="confirmed";
+    return '<div style="padding:10px 0;border-top:1px solid rgba(255,255,255,.1)"><div style="display:flex;gap:10px"><span style="flex:1;min-width:0"><b style="font-size:14.5px">'+esc(D(f.day))+' · '+esc(what)+'</b><br><small style="font-size:12.5px">'+st+'</small></span><b style="white-space:nowrap">'+ksFmt(f.amount)+'</b></div>'+
+      '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="kbtn ghost" data-ks="p_fine" data-v="excused" data-src="'+f.src+'" data-id="'+f.id+'" style="flex:1;width:auto;height:40px;margin:0;font-size:14px;color:#9BE7B5;border-color:rgba(120,220,160,.45)">Sababli</button>'+
+      '<button type="button" class="kbtn'+(on?' ghost':'')+'" data-ks="p_fine" data-v="confirmed" data-src="'+f.src+'" data-id="'+f.id+'" style="flex:1;width:auto;height:40px;margin:0;font-size:14px'+(on?';opacity:.6':'')+'"'+(on?' disabled':'')+'>'+(on?'✓ Qo\'llanilgan':'Qo\'llanildi')+'</button></div></div>';
+  }).join("")+'<p style="margin:8px 0 0;font-size:12.5px;color:rgba(255,255,255,.55)">«Sababli» — jarima olib tashlanadi. «Qo\'llanildi» — jarima tasdiqlanadi va oylikdan ushlab qolish mumkin.</p></div>';
+}
 function kpReadInputs(){ var a=$("kpAmt"); if(a) KP.amount=a.value; var n=$("kpNote"); if(n) KP.note=n.value; }
 async function kpClick(a,b){
   var v=b.dataset.v, id=b.dataset.id;
@@ -6715,7 +6730,9 @@ async function kpClick(a,b){
   if(a==="p_per"){ KP.period=v; if(v==="custom"&&!KP.from){ KP.to=ksToday(); KP.from=ksShift(KP.to,-29); } KP.list=null; ksRender(); return; }
   if(a==="p_days"){ KP.period="custom"; KP.to=ksToday(); KP.from=ksShift(KP.to,-(+v-1)); KP.list=null; ksRender(); return; }
   if(a==="p_new"){ kpCamStop(); KP.view="pick"; KP.sel=null; KP.q=""; KP.amount=""; KP.note=""; KP.kind="kunlik"; KP.fines=false; KP.selfie=null; KP.face=null; KP.res=null; KP.rcpt=null; KP.rcptSent=false; KS.msg=null; KP.staff=null; ksRender(); return; }
-  if(a==="p_sel"){ KP.sel=(KP.staff||[]).filter(function(x){ return x.id===id; })[0]; KP.kind="kunlik"; KP.amount=KP.sel&&KP.sel.daily?String(KP.sel.daily):""; KP.fines=false; KP.view="form"; ksRender(); return; }
+  if(a==="p_fine"){ b.disabled=true; try{ var fr=await kpCall("fine_set",{src:b.dataset.src,id:+b.dataset.id,status:v,by:KS.who||"Kassa"}); if(KP.sel){ KP.sel.debt=fr.debt; if(!fr.debt) KP.fines=false; } KS.msg=["ok",v==="excused"?"Jarima sababli deb olib tashlandi.":"Jarima qo'llanildi."]; }catch(e){ KS.msg=["err",esc(kpErr(e))]; }
+    kpFinesLoad(); return; }
+  if(a==="p_sel"){ KP.fines=null; setTimeout(kpFinesLoad,0); KP.sel=(KP.staff||[]).filter(function(x){ return x.id===id; })[0]; KP.kind="kunlik"; KP.amount=KP.sel&&KP.sel.daily?String(KP.sel.daily):""; KP.fines=false; KP.view="form"; ksRender(); return; }
   if(a==="p_kind"){ kpReadInputs(); var old=KP.kind; KP.kind=v; var s=KP.sel||{};
     if(v==="kunlik"&&s.daily&&(!KP.amount||(old==="oylik"&&+KP.amount===s.monthly))) KP.amount=String(s.daily);
     else if(v==="oylik"&&s.monthly&&(!KP.amount||(old==="kunlik"&&+KP.amount===s.daily))) KP.amount=String(s.monthly);
@@ -7824,7 +7841,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v244";
+var APP_V="uno-v245";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
