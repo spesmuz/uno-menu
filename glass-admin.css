@@ -375,3 +375,9 @@ html.ug.adm-on .ag-ic, html.ug.adm-on .ag-att, html.ug.adm-on .ag-btns button:no
 html.ug.ag-open .adm-nav { opacity:0!important; pointer-events:none!important; transition:opacity .2s; }
 html.ug.adm-on #agPanel .ag-mic, html.ug.adm-on #agPanel .ag-send { background:radial-gradient(120% 140% at 30% 0%, #FF7A5C, #E5452F 50%, #B8301E)!important; color:#fff!important; border-color:transparent!important; box-shadow:0 8px 20px rgba(229,69,47,.35)!important; }
 html.ug.adm-on #agPanel .ag-head b, html.ug.adm-on #agPanel .ag-head h3, html.ug.adm-on #agPanel .ag-head strong { color:#FFB4A3!important; }
+/* Dynamic Island: bo'limlar ekranning eng tepasidan boshlab aylanadi (ilgari tepada env(safe-area) qalinlikdagi chiziqda qirqilib qolardi).
+   Bo'sh joy endi har bir sahifaning ichida — kontent orolcha ostiga kirib, chiroyli aylanadi. */
+html.ug.adm-on #adminView.navd .a-wrap { padding-top:0!important; }
+html.ug.adm-on #adminView.navd .adm-page { padding-top:calc(env(safe-area-inset-top, 0px) + 14px)!important; }
+html.ug.adm-on #adminView.navd .a-wrap > .msg:first-child { margin-top:calc(env(safe-area-inset-top, 0px) + 8px)!important; }
+html.ug.adm-on #adminView.navd .a-wrap > .msg ~ .adm-pager .adm-page { padding-top:14px!important; }
