@@ -67,7 +67,7 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   sid uuid := nullif(p->>'staff', '')::uuid; s public.uno_staff; ps public.uno_pay_staff; r public.uno_pay;
   k text; amt int; gross int := 0; adv int := 0; fines int := 0; fcnt int := 0; who text; t0 timestamptz; t1 timestamptz;
-  tz text := public.uno_tz(); txt text;
+  tz text := public.uno_tz(); txt text; wid bigint;
 begin
   perform public.uno_cashier_ok(p_pin);
   who := left(coalesce(nullif(trim(p->>'by'), ''), 'Kassa'), 80);
@@ -135,11 +135,20 @@ begin
         || case when coalesce(p->>'note', '') <> '' then E'\nIzoh: ' || left(p->>'note', 300) else '' end;
     -- kvitansiya xodim telefonidagi «Chat»ga (surati bilan) — xodim ham ko'rib turadi
     begin
-      insert into public.uno_wmsg(staff_id, from_staff, kind, text, photo) values (s.id, false, 'chat', E'🧾 Kvitansiya\n' || txt, coalesce(nullif(r.thumb, ''), ''));
+      insert into public.uno_wmsg(staff_id, from_staff, kind, text, photo) values (s.id, false, 'chat', E'🧾 Kvitansiya\n' || txt, coalesce(nullif(r.thumb, ''), ''))
+        returning id into wid;
       perform public.uno_wmsg_push(s.id, '🧾 Kvitansiya', public.uno_pay_kind_label(k) || ': ' || public.uno_money(amt));
     exception when others then null; end;
     begin perform public.uno_att_tg('💵 <b>' || public.uno_esc2(s.name) || '</b> — ' || public.uno_esc2(txt)); exception when others then null; end;
-    return jsonb_build_object('ok', true, 'id', r.id, 'amount', amt, 'gross', gross, 'adv', adv, 'fines', fines, 'fines_n', fcnt, 'at', r.created_at);
+    return jsonb_build_object('ok', true, 'id', r.id, 'msg', wid, 'amount', amt, 'gross', gross, 'adv', adv, 'fines', fines, 'fines_n', fcnt, 'at', r.created_at);
+  end if;
+
+  if p_action = 'receipt' then  -- kvitansiya rasmi (surat, summa, tafsilot) xodim chatidagi xabarga qo'yiladi
+    if coalesce(p->>'img', '') !~ '^data:image/jpeg;base64,' or length(p->>'img') > 500000 then raise exception 'bad_photo'; end if;
+    update public.uno_wmsg w set photo = p->>'img'
+     where w.id = (p->>'msg')::bigint and not w.from_staff
+       and w.staff_id = (select staff_id from public.uno_pay where id = (p->>'id')::bigint);
+    return jsonb_build_object('ok', found);
   end if;
 
   if p_action = 'list' then    -- davr bo'yicha (sana Toshkent vaqtida, kunlar kiritilgan)
@@ -164,6 +173,13 @@ begin
     begin perform public.uno_att_tg('↩️ Kassa: <b>' || public.uno_esc2(r.name) || '</b> — ' || public.uno_pay_kind_label(r.kind) || ' ' || public.uno_money(r.amount)
       || ' bekor qilindi (' || public.uno_esc2(who) || '). Sabab: ' || public.uno_esc2(r.void_reason)
       || case when r.fine_off > 0 then E'\nDiqqat: shu oylikda ushlab qolingan jarimalar (' || public.uno_money(r.fine_off) || ') yopilganicha qoldi.' else '' end); exception when others then null; end;
+    -- xodimning chatiga ham: shu to'lov bekor qilindi
+    begin
+      insert into public.uno_wmsg(staff_id, from_staff, kind, text) values (r.staff_id, false, 'chat',
+        '↩️ ' || public.uno_pay_kind_label(r.kind) || ' ' || public.uno_money(r.amount) || ' (' || to_char(r.created_at at time zone tz, 'DD.MM.YYYY HH24:MI')
+        || E') kvitansiyasi bekor qilindi.\nSabab: ' || r.void_reason);
+      perform public.uno_wmsg_push(r.staff_id, '↩️ Kvitansiya bekor qilindi', public.uno_pay_kind_label(r.kind) || ' ' || public.uno_money(r.amount));
+    exception when others then null; end;
     return jsonb_build_object('ok', true);
   end if;
 

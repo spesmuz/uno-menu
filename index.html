@@ -6666,7 +6666,7 @@ function kpHTML(){
   }
   if(V==="done"){
     var D=KP.res||{};
-    h+='<div class="kmsg ok" style="font-size:16px">✅ Tasdiqlandi: <b>'+esc((KP.sel||{}).name||"")+'</b> — '+kpLabel(KP.kind)+' <b>'+ksFmt(D.amount)+'</b>'+(D.fines_n?'<br>'+D.fines_n+' ta jarima yopildi ('+ksFmt(D.fines)+').':'')+'<br><small>Kvitansiya xodim telefonidagi «Chat»ga va davomat Telegram guruhiga yuborildi.</small></div>';
+    h+='<div class="kmsg ok" style="font-size:16px">✅ Tasdiqlandi: <b>'+esc((KP.sel||{}).name||"")+'</b> — '+kpLabel(KP.kind)+' <b>'+ksFmt(D.amount)+'</b>'+(D.fines_n?'<br>'+D.fines_n+' ta jarima yopildi ('+ksFmt(D.fines)+').':'')+'<br><small>'+(KP.rcptSent===true?'Kvitansiya rasmi xodim telefonidagi «Chat»ga yuborildi.':KP.rcptSent==='text'?'Kvitansiya xodim telefonidagi «Chat»ga matn ko\'rinishida yuborildi.':'Kvitansiya xodim telefonidagi «Chat»ga yuborilmoqda…')+' Davomat Telegram guruhiga ham xabar ketdi.</small></div>';
     if(KP.rcpt) h+='<div class="kcard" style="text-align:center"><img src="'+KP.rcpt+'" alt="Kvitansiya" style="width:100%;max-width:360px;border-radius:14px"><button type="button" class="kbtn ghost" data-ks="p_share">📤 Kvitansiyani ulashish / saqlash</button></div>';
     h+='<button type="button" class="kbtn" data-ks="p_new">💵 Yana pul berish</button><button type="button" class="kbtn ghost" data-ks="p_go" data-v="home">Maosh bo\'limiga qaytish</button>';
     return h;
@@ -6701,7 +6701,8 @@ function kpReceipt(D,cb){
     line(new Date(D.at||Date.now()).toLocaleString("ru-RU",{timeZone:"Asia/Tashkent"})); line("Bergan: "+(KS.who||"Kassa"));
     if(KP.note) line("Izoh: "+String(KP.note).slice(0,60));
     g.fillStyle="#8FE3B4"; g.font="800 26px Manrope,system-ui,sans-serif"; g.fillText("✓ Xodim yuz surati bilan tasdiqladi",W/2,H-60);
-    cb(c.toDataURL("image/png"));
+    var jq=.82, jp=c.toDataURL("image/jpeg",jq); while(jp.length>480000 && jq>.4){ jq-=.12; jp=c.toDataURL("image/jpeg",jq); }
+    cb(c.toDataURL("image/png"), jp);
   };
   var im=new Image(); im.onload=function(){ g.save(); g.beginPath(); g.arc(W/2,280,180,0,Math.PI*2); g.clip(); g.drawImage(im,W/2-180,100,360,360); g.restore(); g.strokeStyle="#FFD27A"; g.lineWidth=5; g.beginPath(); g.arc(W/2,280,182,0,Math.PI*2); g.stroke(); go(); };
   im.onerror=go; im.src=KP.selfie||"";
@@ -6712,7 +6713,7 @@ async function kpClick(a,b){
   if(a==="p_go"){ kpReadInputs(); if(v!=="cam") kpCamStop(); KP.view=v; KP.ask=""; KS.msg=null; if(v==="home"){ KP.list=null; KP.staff=null; } if(v==="staff"||v==="pick"){ KP.setupFace=null; } ksRender(); return; }
   if(a==="p_per"){ KP.period=v; if(v==="custom"&&!KP.from){ KP.to=ksToday(); KP.from=ksShift(KP.to,-29); } KP.list=null; ksRender(); return; }
   if(a==="p_days"){ KP.period="custom"; KP.to=ksToday(); KP.from=ksShift(KP.to,-(+v-1)); KP.list=null; ksRender(); return; }
-  if(a==="p_new"){ kpCamStop(); KP.view="pick"; KP.sel=null; KP.q=""; KP.amount=""; KP.note=""; KP.kind="kunlik"; KP.fines=false; KP.selfie=null; KP.face=null; KP.res=null; KP.rcpt=null; KS.msg=null; KP.staff=null; ksRender(); return; }
+  if(a==="p_new"){ kpCamStop(); KP.view="pick"; KP.sel=null; KP.q=""; KP.amount=""; KP.note=""; KP.kind="kunlik"; KP.fines=false; KP.selfie=null; KP.face=null; KP.res=null; KP.rcpt=null; KP.rcptSent=false; KS.msg=null; KP.staff=null; ksRender(); return; }
   if(a==="p_sel"){ KP.sel=(KP.staff||[]).filter(function(x){ return x.id===id; })[0]; KP.kind="kunlik"; KP.amount=KP.sel&&KP.sel.daily?String(KP.sel.daily):""; KP.fines=false; KP.view="form"; ksRender(); return; }
   if(a==="p_kind"){ kpReadInputs(); var old=KP.kind; KP.kind=v; var s=KP.sel||{};
     if(v==="kunlik"&&s.daily&&(!KP.amount||(old==="oylik"&&+KP.amount===s.monthly))) KP.amount=String(s.daily);
@@ -6724,7 +6725,9 @@ async function kpClick(a,b){
   if(a==="p_retake"){ KP.selfie=null; ksRender(); kpCamStart(); return; }
   if(a==="p_pay"){ var C2=kpCalc(); KS.busy=true; b.disabled=true;
     try{ var d=await kpCall("pay",{staff:KP.sel.id,kind:KP.kind,amount:C2.gross,gross:C2.gross,fines:KP.kind==="oylik"&&KP.fines,note:KP.note,selfie:KP.selfie,thumb:KP.thumb,by:KS.who||"Kassa"});
-      KP.res=d; KP.view="done"; KS.msg=null; kpReceipt(d,function(u){ KP.rcpt=u; ksRender(); }); }
+      KP.res=d; KP.view="done"; KS.msg=null; kpReceipt(d,function(u,jp){ KP.rcpt=u; ksRender();
+        /* the receipt picture (photo, amount, details) goes into the employee's chat message */
+        if(d.msg && jp) kpCall("receipt",{id:d.id,msg:d.msg,img:jp}).then(function(){ KP.rcptSent=true; if(KP.view==="done") ksRender(); },function(){ KP.rcptSent="text"; if(KP.view==="done") ksRender(); }); else { KP.rcptSent="text"; ksRender(); } }); }
     catch(e){ KS.msg=["err",esc(kpErr(e))]; }
     KS.busy=false; ksRender(); return; }
   if(a==="p_share"){ try{ var bl=await (await fetch(KP.rcpt)).blob(), f=new File([bl],"kvitansiya-"+Date.now()+".png",{type:"image/png"});
@@ -7820,7 +7823,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v242";
+var APP_V="uno-v243";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
