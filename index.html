@@ -6465,7 +6465,12 @@ function ksFmt(n){ return String(Math.round(+n||0)).replace(/\B(?=(\d{3})+(?!\d)
 async function ksCall(action, args){ var r=await sbRpc("uno_kassa", Object.assign({p_pin:KS.pin, p_action:action}, args||{})); if(r.error) throw r.error; return r.data; }
 function ksOpen(){
   if(KS.el) return; var el=document.createElement("div"); el.className="kassa"; document.body.appendChild(el); KS.el=el;
-  el.addEventListener("click",ksClick); el.addEventListener("change",function(e){ if(e.target&&e.target.id==="ksDay"){ var v=e.target.value; KS.vday=(v&&v<ksToday())?v:null; ksViewLoad(KS.tab); } }); el.addEventListener("keydown",function(e){ if(e.key==="Enter"){ var b=el.querySelector("[data-ks].dflt"); if(b) b.click(); } });
+  el.addEventListener("click",ksClick); el.addEventListener("input",function(e){ var t=e.target; if(!t||!t.dataset) return;
+    if(t.dataset.kpq){ KP.q=t.value; ksRender(); var q=$("kpQ"); if(q){ q.focus(); try{ q.setSelectionRange(q.value.length,q.value.length); }catch(_){} } }
+    else if(t.dataset.kpamt){ KP.amount=t.value; if(KP.kind==="oylik"){ var n=$("kpNote"); if(n) KP.note=n.value; ksRender(); var a2=$("kpAmt"); if(a2) a2.focus(); } } });
+  el.addEventListener("change",function(e){ var t=e.target; if(t&&t.dataset&&t.dataset.kpfines){ kpReadInputs(); KP.fines=t.checked; ksRender(); return; }
+    if(t&&t.dataset&&t.dataset.kpfile){ var f=t.files&&t.files[0], which=t.dataset.kpfile; if(!f) return; kpFromFile(f,function(big,th){ if(which==="selfie"){ KP.selfie=big; KP.thumb=th; kpCamStop(); } else { KP.setupFace=big; KP.setupThumb=th; kpCamStop(); } ksRender(); }); return; }
+    if(e.target&&e.target.id==="ksDay"){ var v=e.target.value; KS.vday=(v&&v<ksToday())?v:null; ksViewLoad(KS.tab); } }); el.addEventListener("keydown",function(e){ if(e.key==="Enter"){ var b=el.querySelector("[data-ks].dflt"); if(b) b.click(); } });
   try{ KS.pin=(ksDevice()?localStorage.getItem("uno_kassa_pin_dev"):sessionStorage.getItem("uno_kassa_pin"))||""; KS.who=localStorage.getItem("uno_kassa_who")||""; }catch(_){} ksRender();
 }
 async function ksViewLoad(what){
@@ -6516,13 +6521,215 @@ function ksViewHTML(){
     h+='<div class="kcard"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:17px">'+q[1]+'</b><small style="color:rgba(255,255,255,.6);font-weight:600"><span style="color:#8FE3B4">'+B.came+' / '+B.n+' keldi</span>'+(B.no?' · <span style="color:#FF8A80">'+B.no+' kelmadi</span>':'')+'</small></div>'+B.rows.join("")+'</div>'; });
   return h;
 }
+/* ===== Kassa → 💵 Maosh: pay staff (daily, salary, advance, bonus) and have them confirm with a face photo (maosh.sql) ===== */
+var KP={view:"home", period:"today", list:null, staff:null, sel:null, kind:"kunlik", amount:"", note:"", fines:false, face:null, selfie:null, thumb:null, res:null, one:null, ask:"", q:"", stream:null, camErr:"", setupFace:null, setupThumb:null, busy:false};
+var KP_KINDS=[["kunlik","Kunlik pul"],["oylik","Oylik maosh"],["avans","Avans"],["bonus","Bonus"],["boshqa","Boshqa"]];
+function kpLabel(k){ var x=KP_KINDS.filter(function(p){ return p[0]===k; })[0]; return x?x[1]:k; }
+async function kpCall(action,p){ var r=await sbRpc("uno_kassa_pay",{p_pin:KS.pin,p_action:action,p:p||{}}); if(r.error) throw r.error; return r.data; }
+function kpErr(e){ var m=String((e&&(e.message||e.msg))||e||"");
+  if(/uno_kassa_pay|Could not find the function|schema cache/i.test(m)) return "Maosh bo'limi uchun maosh.sql faylini Supabase'da ishga tushiring.";
+  if(/need_selfie/.test(m)) return "Xodimning surati olinmadi."; if(/nothing_left/.test(m)) return "Avans va jarimalar ayirilgach qo'liga beriladigan summa qolmadi.";
+  if(/bad_amount/.test(m)) return "Summani to'g'ri kiriting."; if(/need_reason/.test(m)) return "Bekor qilish sababini yozing (kamida 3 harf).";
+  if(/bad_photo/.test(m)) return "Surat juda katta yoki noto'g'ri."; return ksErr(e); }
+function kpRange(){ var t=ksToday(), d=new Date(t+"T12:00:00Z"), y=d.getUTCFullYear(), mo=d.getUTCMonth();
+  var iso=function(dt){ return dt.toISOString().slice(0,10); };
+  if(KP.period==="week") return {from:ksShift(t,-6), to:t, label:"7 kun"};
+  if(KP.period==="month") return {from:iso(new Date(Date.UTC(y,mo,1))), to:t, label:"Bu oy"};
+  if(KP.period==="prev") return {from:iso(new Date(Date.UTC(y,mo-1,1))), to:iso(new Date(Date.UTC(y,mo,0))), label:"O'tgan oy"};
+  return {from:t, to:t, label:"Bugun"}; }
+async function kpLoad(){ try{ var R=kpRange(); var d=await kpCall("list",{from:R.from,to:R.to}); KP.list=d.items||[]; if(!KP.staff) KP.staff=await kpCall("staff"); }catch(e){ KP.list=[]; KS.msg=["err",esc(kpErr(e))]; } ksRender(); }
+function kpCamStop(){ try{ if(KP.stream) KP.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(_){} KP.stream=null; }
+async function kpCamStart(){
+  KP.camErr="";
+  try{ if(!KP.stream) KP.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:720},height:{ideal:720}},audio:false}); }
+  catch(e){ KP.camErr="Kamerani ochib bo'lmadi. Pastdagi tugma bilan suratga oling."; }
+  kpAttach(); if(KP.camErr) ksRender(); }
+function kpAttach(){ var v=$("kpVid"); if(v&&KP.stream&&v.srcObject!==KP.stream){ v.srcObject=KP.stream; v.play&&v.play().catch(function(){}); } }
+function kpShot(src,max,q){ var w=src.videoWidth||src.naturalWidth, h=src.videoHeight||src.naturalHeight, s=Math.min(w,h), c=document.createElement("canvas"), o=Math.min(max,s);
+  c.width=c.height=o; var g=c.getContext("2d"); if(src.tagName==="VIDEO"){ g.translate(o,0); g.scale(-1,1); } g.drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,o,o); return c.toDataURL("image/jpeg",q); }
+function kpFromFile(f,cb){ var u=URL.createObjectURL(f), im=new Image(); im.onload=function(){ var big=kpShot(im,720,.8), th=kpShot(im,160,.7); URL.revokeObjectURL(u); cb(big,th); }; im.onerror=function(){ URL.revokeObjectURL(u); KS.msg=["err","Suratni o'qib bo'lmadi."]; ksRender(); }; im.src=u; }
+function kpSec(x){ var t=(x.role||"")+" "+(x.team||""); return WKIND.cleaner.test(t)?"cleaner":WKIND.chef.test(t)?"chef":WKIND.waiter.test(t)?"waiter":"other"; }
+function kpAv(x,sz){ sz=sz||46; return x&&x.thumb?'<img src="'+esc(x.thumb)+'" alt="" style="width:'+sz+'px;height:'+sz+'px;border-radius:50%;object-fit:cover;flex:none">':'<span style="width:'+sz+'px;height:'+sz+'px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);font-weight:800">'+esc(String((x&&x.name)||"?").charAt(0))+'</span>'; }
+function kpCalc(){ var x=KP.sel||{}, base=Math.round(+KP.amount||0); if(KP.kind!=="oylik") return {give:base, gross:base, adv:0, fines:0};
+  var adv=+x.adv||0, fines=KP.fines?(+x.debt||0):0; return {give:base-adv-fines, gross:base, adv:adv, fines:fines}; }
+function kpHTML(){
+  var V=KP.view, h='';
+  var head=function(t,back){ return '<div style="display:flex;align-items:center;gap:10px;margin:2px 0 12px"><button type="button" class="kbtn ghost" data-ks="p_go" data-v="'+(back||"home")+'" style="width:auto;height:40px;padding:0 14px;margin:0;font-size:14px">‹ Orqaga</button><b style="font-size:18px">'+t+'</b></div>'; };
+  if(V==="home"){
+    if(!KP.list){ kpLoad(); return '<div class="kcard"><p>Yuklanmoqda…</p></div>'; }
+    var R=kpRange(), ok=KP.list.filter(function(p){ return !p.void_at; }), tot=ok.reduce(function(s,p){ return s+p.amount; },0);
+    var byK={}; ok.forEach(function(p){ byK[p.kind]=(byK[p.kind]||0)+p.amount; });
+    var adv=(KP.staff||[]).reduce(function(s,x){ return s+(+x.adv||0); },0), advN=(KP.staff||[]).filter(function(x){ return +x.adv>0; }).length;
+    h+='<button type="button" class="kbtn" data-ks="p_new" style="height:58px;font-size:18px;margin:0 0 12px">💵 Pul berish</button>';
+    h+='<div class="ktabs" style="margin-bottom:12px">'+[["today","Bugun"],["week","7 kun"],["month","Bu oy"],["prev","O'tgan oy"]].map(function(p){ return '<button type="button" data-ks="p_per" data-v="'+p[0]+'" class="'+(KP.period===p[0]?"on":"")+'" style="flex:1 1 22%;min-width:70px">'+p[1]+'</button>'; }).join("")+'</div>';
+    h+='<div class="kcard"><div class="krow"><span>'+esc(R.label)+' — berildi</span><b class="kgold" style="font-size:20px">'+ksFmt(tot)+'</b></div><div class="krow"><span>To\'lovlar</span><b>'+ok.length+(KP.list.length>ok.length?' <small style="color:#FF8A80">('+(KP.list.length-ok.length)+' bekor)</small>':'')+'</b></div>'+
+      KP_KINDS.filter(function(k){ return byK[k[0]]; }).map(function(k){ return '<div class="krow"><span>'+k[1]+'</span><b>'+ksFmt(byK[k[0]])+'</b></div>'; }).join("")+
+      '<div class="krow" style="border-top:1px solid rgba(255,255,255,.08);margin-top:6px;padding-top:10px"><span>Ochiq avanslar (oylikdan ayiriladi)</span><b>'+ksFmt(adv)+(advN?' · '+advN+' kishi':'')+'</b></div></div>';
+    var byS={}; ok.forEach(function(p){ var k=p.staff_id; (byS[k]=byS[k]||{name:p.name,sum:0,n:0}); byS[k].sum+=p.amount; byS[k].n++; });
+    var sl=Object.keys(byS).map(function(k){ return byS[k]; }).sort(function(a,b){ return b.sum-a.sum; });
+    if(sl.length>1) h+='<div class="kcard"><b style="font-size:15px">Xodimlar bo\'yicha</b>'+sl.map(function(x){ return '<div class="krow"><span>'+esc(x.name)+' <small>· '+x.n+' ta</small></span><b>'+ksFmt(x.sum)+'</b></div>'; }).join("")+'</div>';
+    h+='<div class="kcard"><b style="font-size:15px">To\'lovlar</b>'+(KP.list.length?KP.list.map(function(p){
+        return '<button type="button" data-ks="p_one" data-id="'+p.id+'" style="all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;padding:10px 0;border-top:1px solid rgba(255,255,255,.08);cursor:pointer'+(p.void_at?';opacity:.5':'')+'">'+
+          (p.thumb?'<img src="'+esc(p.thumb)+'" alt="" style="width:46px;height:46px;border-radius:12px;object-fit:cover;flex:none">':'<span style="width:46px;height:46px;flex:none"></span>')+
+          '<span style="flex:1;min-width:0"><b style="display:block;font-size:15px">'+esc(p.name)+'</b><small style="color:rgba(255,255,255,.6)">'+kpLabel(p.kind)+' · '+new Date(p.at).toLocaleString("ru-RU",{timeZone:"Asia/Tashkent",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+(p.void_at?' · <span style="color:#FF8A80">bekor qilingan</span>':'')+'</small></span>'+
+          '<b style="font-size:15px;white-space:nowrap'+(p.void_at?';text-decoration:line-through':'')+'">'+ksFmt(p.amount)+'</b></button>'; }).join(""):'<p style="margin:8px 0 0">Bu davrda to\'lov yo\'q.</p>')+'</div>';
+    h+='<div style="display:flex;gap:8px"><button type="button" class="kbtn ghost" data-ks="p_go" data-v="staff" style="flex:1">👥 Stavka va suratlar</button><button type="button" class="kbtn ghost" data-ks="p_csv" style="flex:1">⬇️ Excel (CSV)</button></div>';
+    return h;
+  }
+  if(V==="pick"||V==="staff"){
+    if(!KP.staff){ kpCall("staff").then(function(d){ KP.staff=d; ksRender(); },function(e){ KS.msg=["err",esc(kpErr(e))]; ksRender(); }); return head(V==="pick"?"Kimga pul beriladi?":"Stavka va suratlar")+'<div class="kcard"><p>Yuklanmoqda…</p></div>'; }
+    h+=head(V==="pick"?"Kimga pul beriladi?":"Stavka va suratlar");
+    h+='<div class="kcard" style="padding:10px 12px"><input id="kpQ" placeholder="🔍 Ism bo\'yicha qidirish" value="'+esc(KP.q)+'" style="margin:0" data-kpq="1"></div>';
+    var q=KP.q.trim().toLowerCase(), list=KP.staff.filter(function(x){ return !q||x.name.toLowerCase().indexOf(q)>=0; });
+    [["waiter","🍽 Ofitsiantlar"],["chef","👨‍🍳 Oshpazlar"],["cleaner","🧹 Tozalik xodimalari"],["other","Boshqa xodimlar"]].forEach(function(S){
+      var L=list.filter(function(x){ return kpSec(x)===S[0]; }); if(!L.length) return;
+      h+='<div class="kcard"><b style="font-size:16px">'+S[1]+'</b>'+L.map(function(x){
+        var sub=V==="pick"?[(x.adv?'avans '+ksFmt(x.adv):''),(x.debt?'<span style="color:#FF8A80">jarima '+ksFmt(x.debt)+'</span>':'')].filter(Boolean).join(" · "):
+          ((x.daily?'kunlik '+ksFmt(x.daily):'kunlik —')+' · '+(x.monthly?'oylik '+ksFmt(x.monthly):'oylik —')+(x.thumb?'':' · <span style="color:#FFD27A">surat yo\'q</span>'));
+        return '<button type="button" data-ks="'+(V==="pick"?"p_sel":"p_set")+'" data-id="'+x.id+'" style="all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;padding:10px 0;border-top:1px solid rgba(255,255,255,.08);cursor:pointer">'+kpAv(x)+
+          '<span style="flex:1;min-width:0"><b style="display:block;font-size:15px">'+esc(x.name)+'</b><small style="color:rgba(255,255,255,.6)">'+esc(x.role||"")+(sub?' · '+sub:'')+'</small></span><span style="color:rgba(255,255,255,.5)">›</span></button>'; }).join("")+'</div>';
+    });
+    if(!list.length) h+='<div class="kcard"><p>Xodim topilmadi.</p></div>';
+    return h;
+  }
+  if(V==="setup"){
+    var x=KP.sel||{};
+    h+=head(esc(x.name||""),"staff");
+    h+='<div class="kcard"><label>Kunlik stavka (so\'m)<input id="kpDaily" type="number" inputmode="numeric" min="0" step="1000" value="'+(x.daily||"")+'"></label><label>Oylik maosh (so\'m)<input id="kpMonthly" type="number" inputmode="numeric" min="0" step="10000" value="'+(x.monthly||"")+'"></label>'+
+      '<p style="margin:8px 0 0;font-size:13px;color:rgba(255,255,255,.6)">Pul berishda «Kunlik pul» va «Oylik maosh» summasi shu yerdan avtomatik qo\'yiladi.</p></div>';
+    h+='<div class="kcard"><b>Ro\'yxatdagi yuz surati</b><p style="margin:6px 0 10px;font-size:13px;color:rgba(255,255,255,.6)">Pul olinganda xodimning surati shu surat bilan yonma-yon ko\'rsatiladi. '+(x.face_own?'Kassada olingan surat bor.':x.thumb?'Hozir xodim profilidagi surat ishlatiladi.':'Hali surat yo\'q.')+'</p>'+
+      (KP.setupFace?'<img src="'+KP.setupFace+'" alt="" style="width:160px;height:160px;border-radius:16px;object-fit:cover;display:block;margin:0 auto 10px">':
+       KP.stream?'<video id="kpVid" playsinline muted autoplay style="width:100%;max-width:360px;aspect-ratio:1;object-fit:cover;border-radius:18px;display:block;margin:0 auto;transform:scaleX(-1);background:#000"></video><button type="button" class="kbtn" data-ks="p_fshot">📸 Suratga olish</button>':
+       (x.thumb?'<img src="'+esc(x.thumb)+'" alt="" style="width:120px;height:120px;border-radius:16px;object-fit:cover;display:block;margin:0 auto 10px">':'')+'<button type="button" class="kbtn ghost" data-ks="p_fcam">📷 Yuzni suratga olish</button>')+
+      (KP.camErr?'<p style="color:#FFD27A;font-size:13px">'+esc(KP.camErr)+'</p><label class="kbtn ghost" style="display:flex;align-items:center;justify-content:center">🖼 Kamera / galereya<input type="file" accept="image/*" capture="user" data-kpfile="setup" style="display:none"></label>':'')+'</div>';
+    h+='<button type="button" class="kbtn" data-ks="p_save">Saqlash</button>';
+    return h;
+  }
+  if(V==="form"){
+    var s=KP.sel||{}, C=kpCalc();
+    h+=head("Pul berish","pick");
+    h+='<div class="kcard" style="display:flex;gap:12px;align-items:center">'+kpAv(s,58)+'<span><b style="font-size:17px">'+esc(s.name)+'</b><br><small style="color:rgba(255,255,255,.6)">'+esc(s.role||"")+(s.adv?' · ochiq avans '+ksFmt(s.adv):'')+(s.debt?' · <span style="color:#FF8A80">jarima '+ksFmt(s.debt)+'</span>':'')+'</small></span></div>';
+    h+='<div class="kcard"><b>To\'lov turi</b><div class="ktabs" style="margin:10px 0 0">'+KP_KINDS.map(function(k){ return '<button type="button" data-ks="p_kind" data-v="'+k[0]+'" class="'+(KP.kind===k[0]?"on":"")+'" style="flex:1 1 30%">'+k[1]+'</button>'; }).join("")+'</div>'+
+      '<label style="margin-top:12px">'+(KP.kind==="oylik"?'Oylik maosh (hisoblangan)':'Summa')+' (so\'m)<input id="kpAmt" type="number" inputmode="numeric" min="0" step="1000" value="'+esc(KP.amount)+'" data-kpamt="1"></label>';
+    if(KP.kind==="oylik"){
+      h+=(s.debt?'<label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-size:15px"><input type="checkbox" data-kpfines="1"'+(KP.fines?' checked':'')+' style="width:22px;height:22px;margin:0"> Jarimalarni ushlab qolish ('+ksFmt(s.debt)+')</label>':'')+
+        '<div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.25)"><div class="krow"><span>Maosh</span><b>'+ksFmt(C.gross)+'</b></div>'+(C.adv?'<div class="krow"><span>Avanslar</span><b>−'+ksFmt(C.adv)+'</b></div>':'')+(C.fines?'<div class="krow"><span>Jarimalar</span><b>−'+ksFmt(C.fines)+'</b></div>':'')+
+        '<div class="krow" style="border-top:1px solid rgba(255,255,255,.12);margin-top:4px;padding-top:8px"><span>Qo\'liga beriladi</span><b class="kgold" style="font-size:20px">'+ksFmt(Math.max(0,C.give))+'</b></div></div>';
+    }
+    h+='<label style="margin-top:12px">Izoh (ixtiyoriy)<input id="kpNote" maxlength="300" value="'+esc(KP.note)+'" placeholder="Masalan: 1–15 dekabr"></label></div>';
+    h+='<button type="button" class="kbtn" data-ks="p_cam" style="height:56px;font-size:17px">Xodimga topshirish — yuz bilan tasdiqlash</button>';
+    return h;
+  }
+  if(V==="cam"){
+    var s2=KP.sel||{}, C2=kpCalc();
+    h+=head("Yuz bilan tasdiqlash","form");
+    h+='<div class="kcard" style="text-align:center"><small style="color:rgba(255,255,255,.6)">'+kpLabel(KP.kind)+'</small><div style="font-size:30px;font-weight:800;color:#FFD27A;margin:4px 0">'+ksFmt(C2.give)+'</div><b style="font-size:17px">'+esc(s2.name)+'</b>'+
+      '<p style="margin:8px 0 0;font-size:14px;color:rgba(255,255,255,.7)">Telefonni xodimga bering: xodim kameraga qarab suratga tushadi va pulni olganini tasdiqlaydi.</p></div>';
+    var reg=KP.face||s2.thumb||"";
+    if(KP.selfie){
+      h+='<div class="kcard"><div style="display:flex;gap:10px"><figure style="flex:1;margin:0;text-align:center"><img src="'+KP.selfie+'" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px"><figcaption style="font-size:12px;color:rgba(255,255,255,.6);margin-top:4px">Hozir</figcaption></figure>'+
+        '<figure style="flex:1;margin:0;text-align:center">'+(reg?'<img src="'+esc(reg)+'" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px">':'<div style="aspect-ratio:1;border-radius:16px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:13px;color:rgba(255,255,255,.5);padding:8px">Ro\'yxatdagi surat yo\'q</div>')+'<figcaption style="font-size:12px;color:rgba(255,255,255,.6);margin-top:4px">Ro\'yxatdagi</figcaption></figure></div>'+
+        '<button type="button" class="kbtn" data-ks="p_pay" style="height:60px;font-size:18px">✅ Tasdiqlayman, pulni oldim</button><button type="button" class="kbtn ghost" data-ks="p_retake">🔄 Qayta suratga olish</button></div>';
+    } else {
+      h+='<div class="kcard">'+(KP.stream?'<video id="kpVid" playsinline muted autoplay style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px;display:block;transform:scaleX(-1);background:#000"></video><button type="button" class="kbtn" data-ks="p_shot" style="height:56px;font-size:17px">📸 Suratga olish</button>':
+        (KP.camErr?'<p style="color:#FFD27A">'+esc(KP.camErr)+'</p>':'<p>Kamera ochilmoqda…</p>'))+
+        '<label class="kbtn ghost" style="display:flex;align-items:center;justify-content:center">🖼 Telefon kamerasi bilan olish<input type="file" accept="image/*" capture="user" data-kpfile="selfie" style="display:none"></label></div>';
+    }
+    return h;
+  }
+  if(V==="done"){
+    var D=KP.res||{};
+    h+='<div class="kmsg ok" style="font-size:16px">✅ Tasdiqlandi: <b>'+esc((KP.sel||{}).name||"")+'</b> — '+kpLabel(KP.kind)+' <b>'+ksFmt(D.amount)+'</b>'+(D.fines_n?'<br>'+D.fines_n+' ta jarima yopildi ('+ksFmt(D.fines)+').':'')+'<br><small>Kvitansiya xodim telefonidagi «Chat»ga va davomat Telegram guruhiga yuborildi.</small></div>';
+    if(KP.rcpt) h+='<div class="kcard" style="text-align:center"><img src="'+KP.rcpt+'" alt="Kvitansiya" style="width:100%;max-width:360px;border-radius:14px"><button type="button" class="kbtn ghost" data-ks="p_share">📤 Kvitansiyani ulashish / saqlash</button></div>';
+    h+='<button type="button" class="kbtn" data-ks="p_new">💵 Yana pul berish</button><button type="button" class="kbtn ghost" data-ks="p_go" data-v="home">Maosh bo\'limiga qaytish</button>';
+    return h;
+  }
+  if(V==="one"){
+    var O=KP.one;
+    h+=head("To'lov","home");
+    if(!O) return h+'<div class="kcard"><p>Yuklanmoqda…</p></div>';
+    h+='<div class="kcard"><div style="display:flex;gap:10px"><figure style="flex:1;margin:0;text-align:center"><img src="'+esc(O.selfie||O.thumb||"")+'" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px"><figcaption style="font-size:12px;color:rgba(255,255,255,.6);margin-top:4px">Pul olayotganda</figcaption></figure>'+
+      '<figure style="flex:1;margin:0;text-align:center">'+(O.face?'<img src="'+esc(O.face)+'" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px">':'<div style="aspect-ratio:1;border-radius:16px;background:rgba(255,255,255,.06)"></div>')+'<figcaption style="font-size:12px;color:rgba(255,255,255,.6);margin-top:4px">Ro\'yxatdagi</figcaption></figure></div></div>';
+    h+='<div class="kcard"><div class="krow"><span>Xodim</span><b>'+esc(O.name)+'</b></div><div class="krow"><span>Turi</span><b>'+kpLabel(O.kind)+'</b></div><div class="krow"><span>Qo\'liga berildi</span><b class="kgold">'+ksFmt(O.amount)+'</b></div>'+
+      (O.kind==="oylik"&&(O.adv_off||O.fine_off)?'<div class="krow"><span>Maosh</span><b>'+ksFmt(O.gross)+'</b></div>'+(O.adv_off?'<div class="krow"><span>Avanslar</span><b>−'+ksFmt(O.adv_off)+'</b></div>':'')+(O.fine_off?'<div class="krow"><span>Jarimalar</span><b>−'+ksFmt(O.fine_off)+'</b></div>':''):'')+
+      '<div class="krow"><span>Vaqt</span><b>'+new Date(O.at).toLocaleString("ru-RU",{timeZone:"Asia/Tashkent"})+'</b></div><div class="krow"><span>Bergan</span><b>'+esc(O.given_by||"—")+'</b></div>'+(O.note?'<div class="krow"><span>Izoh</span><b>'+esc(O.note)+'</b></div>':'')+'</div>';
+    if(O.void_at) h+='<div class="kmsg err">Bekor qilingan: '+new Date(O.void_at).toLocaleString("ru-RU",{timeZone:"Asia/Tashkent"})+' ('+esc(O.void_by||"")+')<br>Sabab: '+esc(O.void_reason)+'</div>';
+    else h+='<div class="kcard"><label>Bekor qilish sababi<input id="kpWhy" maxlength="300" placeholder="Masalan: summa xato yozildi"></label><button type="button" class="kbtn ghost" data-ks="p_void" style="color:#FF8A80">'+(KP.ask==="void"?'✔ Tasdiqlang: bekor qilinsin':'To\'lovni bekor qilish')+'</button><p style="margin:8px 0 0;font-size:12.5px;color:rgba(255,255,255,.55)">Yozuv o\'chirilmaydi: tarixda «bekor qilingan» bo\'lib qoladi va jamlarga qo\'shilmaydi.</p></div>';
+    return h;
+  }
+  return h;
+}
+/* receipt picture: the selfie, amount, breakdown, time and who gave the money */
+function kpReceipt(D,cb){
+  var c=document.createElement("canvas"), W=720, H=1040; c.width=W; c.height=H; var g=c.getContext("2d"), s=KP.sel||{}, C=kpCalc();
+  var bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#13224A"); bg.addColorStop(1,"#0B1530"); g.fillStyle=bg; g.fillRect(0,0,W,H);
+  g.fillStyle="#FFD27A"; g.font="800 30px Manrope,system-ui,sans-serif"; g.textAlign="center"; g.fillText("UNO AIRWAYS · KVITANSIYA",W/2,70);
+  var go=function(){
+    g.textAlign="center"; g.fillStyle="#fff"; g.font="800 36px Manrope,system-ui,sans-serif"; g.fillText(String(s.name||""),W/2,520);
+    g.fillStyle="rgba(255,255,255,.7)"; g.font="600 26px Manrope,system-ui,sans-serif"; g.fillText(kpLabel(KP.kind),W/2,566);
+    g.fillStyle="#FFD27A"; g.font="800 64px Manrope,system-ui,sans-serif"; g.fillText(ksFmt(D.amount),W/2,650);
+    var y=712; g.font="600 24px Manrope,system-ui,sans-serif"; g.fillStyle="rgba(255,255,255,.75)";
+    var line=function(t){ g.fillText(t,W/2,y); y+=40; };
+    if(KP.kind==="oylik"&&(D.adv||D.fines)){ line("Maosh: "+ksFmt(D.gross)); if(D.adv) line("Avans ayirildi: −"+ksFmt(D.adv)); if(D.fines) line("Jarima ushlandi: −"+ksFmt(D.fines)); }
+    line(new Date(D.at||Date.now()).toLocaleString("ru-RU",{timeZone:"Asia/Tashkent"})); line("Bergan: "+(KS.who||"Kassa"));
+    if(KP.note) line("Izoh: "+String(KP.note).slice(0,60));
+    g.fillStyle="#8FE3B4"; g.font="800 26px Manrope,system-ui,sans-serif"; g.fillText("✓ Xodim yuz surati bilan tasdiqladi",W/2,H-60);
+    cb(c.toDataURL("image/png"));
+  };
+  var im=new Image(); im.onload=function(){ g.save(); g.beginPath(); g.arc(W/2,280,180,0,Math.PI*2); g.clip(); g.drawImage(im,W/2-180,100,360,360); g.restore(); g.strokeStyle="#FFD27A"; g.lineWidth=5; g.beginPath(); g.arc(W/2,280,182,0,Math.PI*2); g.stroke(); go(); };
+  im.onerror=go; im.src=KP.selfie||"";
+}
+function kpReadInputs(){ var a=$("kpAmt"); if(a) KP.amount=a.value; var n=$("kpNote"); if(n) KP.note=n.value; }
+async function kpClick(a,b){
+  var v=b.dataset.v, id=b.dataset.id;
+  if(a==="p_go"){ kpReadInputs(); if(v!=="cam") kpCamStop(); KP.view=v; KP.ask=""; KS.msg=null; if(v==="home"){ KP.list=null; KP.staff=null; } if(v==="staff"||v==="pick"){ KP.setupFace=null; } ksRender(); return; }
+  if(a==="p_per"){ KP.period=v; KP.list=null; ksRender(); return; }
+  if(a==="p_new"){ kpCamStop(); KP.view="pick"; KP.sel=null; KP.q=""; KP.amount=""; KP.note=""; KP.kind="kunlik"; KP.fines=false; KP.selfie=null; KP.face=null; KP.res=null; KP.rcpt=null; KS.msg=null; KP.staff=null; ksRender(); return; }
+  if(a==="p_sel"){ KP.sel=(KP.staff||[]).filter(function(x){ return x.id===id; })[0]; KP.kind="kunlik"; KP.amount=KP.sel&&KP.sel.daily?String(KP.sel.daily):""; KP.fines=false; KP.view="form"; ksRender(); return; }
+  if(a==="p_kind"){ kpReadInputs(); var old=KP.kind; KP.kind=v; var s=KP.sel||{};
+    if(v==="kunlik"&&s.daily&&(!KP.amount||(old==="oylik"&&+KP.amount===s.monthly))) KP.amount=String(s.daily);
+    else if(v==="oylik"&&s.monthly&&(!KP.amount||(old==="kunlik"&&+KP.amount===s.daily))) KP.amount=String(s.monthly);
+    ksRender(); return; }
+  if(a==="p_cam"){ kpReadInputs(); var C=kpCalc(); if(!(C.gross>0)){ KS.msg=["err","Summani kiriting."]; ksRender(); return; } if(KP.kind==="oylik"&&C.give<=0){ KS.msg=["err","Avans va jarimalar ayirilgach qo'liga beriladigan summa qolmadi."]; ksRender(); return; }
+    KS.msg=null; KP.selfie=null; KP.view="cam"; ksRender(); kpCamStart(); if(!KP.face){ kpCall("face",{staff:KP.sel.id}).then(function(d){ KP.face=d.face||null; if(KP.view==="cam") ksRender(); },function(){}); } return; }
+  if(a==="p_shot"){ var vd=$("kpVid"); if(!vd||!vd.videoWidth) return; KP.selfie=kpShot(vd,720,.8); KP.thumb=kpShot(vd,160,.7); kpCamStop(); ksRender(); return; }
+  if(a==="p_retake"){ KP.selfie=null; ksRender(); kpCamStart(); return; }
+  if(a==="p_pay"){ var C2=kpCalc(); KS.busy=true; b.disabled=true;
+    try{ var d=await kpCall("pay",{staff:KP.sel.id,kind:KP.kind,amount:C2.gross,gross:C2.gross,fines:KP.kind==="oylik"&&KP.fines,note:KP.note,selfie:KP.selfie,thumb:KP.thumb,by:KS.who||"Kassa"});
+      KP.res=d; KP.view="done"; KS.msg=null; kpReceipt(d,function(u){ KP.rcpt=u; ksRender(); }); }
+    catch(e){ KS.msg=["err",esc(kpErr(e))]; }
+    KS.busy=false; ksRender(); return; }
+  if(a==="p_share"){ try{ var bl=await (await fetch(KP.rcpt)).blob(), f=new File([bl],"kvitansiya-"+Date.now()+".png",{type:"image/png"});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:"Kvitansiya"}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
+    var l=document.createElement("a"); l.href=KP.rcpt; l.download="kvitansiya.png"; document.body.appendChild(l); l.click(); l.remove(); return; }
+  if(a==="p_one"){ KP.view="one"; KP.one=null; KP.ask=""; ksRender(); try{ KP.one=await kpCall("one",{id:+id}); }catch(e){ KS.msg=["err",esc(kpErr(e))]; } ksRender(); return; }
+  if(a==="p_void"){ var why=($("kpWhy")||{}).value||""; if(why.trim().length<3){ KS.msg=["err","Bekor qilish sababini yozing."]; ksRender(); var w=$("kpWhy"); if(w) w.value=why; return; }
+    if(KP.ask!=="void"){ KP.ask="void"; ksRender(); var w2=$("kpWhy"); if(w2) w2.value=why; return; }
+    KP.ask=""; KS.busy=true; try{ await kpCall("void",{id:KP.one.id,reason:why,by:KS.who||"Kassa"}); KP.one=await kpCall("one",{id:KP.one.id}); KS.msg=["ok","To'lov bekor qilindi. Davomat guruhiga xabar yuborildi."]; KP.list=null; }catch(e){ KS.msg=["err",esc(kpErr(e))]; }
+    KS.busy=false; ksRender(); return; }
+  if(a==="p_set"){ KP.sel=(KP.staff||[]).filter(function(x){ return x.id===id; })[0]; KP.setupFace=null; KP.setupThumb=null; KP.camErr=""; KP.view="setup"; ksRender(); return; }
+  if(a==="p_fcam"){ KP.setupFace=null; await kpCamStart(); ksRender(); kpAttach(); return; }
+  if(a==="p_fshot"){ var vf=$("kpVid"); if(!vf||!vf.videoWidth) return; KP.setupFace=kpShot(vf,720,.8); KP.setupThumb=kpShot(vf,160,.7); kpCamStop(); ksRender(); return; }
+  if(a==="p_save"){ var p={staff:KP.sel.id, daily:Math.round(+($("kpDaily")||{}).value||0), monthly:Math.round(+($("kpMonthly")||{}).value||0)};
+    if(KP.setupFace){ p.face=KP.setupFace; p.face_thumb=KP.setupThumb; }
+    KS.busy=true; try{ await kpCall("setup",p); KS.msg=["ok","Saqlandi: "+esc(KP.sel.name)]; KP.staff=null; KP.view="staff"; KP.setupFace=null; }catch(e){ KS.msg=["err",esc(kpErr(e))]; }
+    KS.busy=false; ksRender(); return; }
+  if(a==="p_csv"){ var R=kpRange(), rows=[["Xodim","Turi","Qo'liga","Maosh","Avans ayirildi","Jarima ushlandi","Izoh","Bergan","Vaqt","Holat","Bekor sababi"]];
+    (KP.list||[]).slice().reverse().forEach(function(p){ rows.push([p.name,kpLabel(p.kind),p.amount,p.gross||"",p.adv_off||"",p.fine_off||"",p.note,p.given_by,new Date(p.at).toLocaleString("ru-RU",{timeZone:"Asia/Tashkent"}),p.void_at?"bekor qilingan":"tasdiqlangan",p.void_reason||""]); });
+    var csv="﻿"+rows.map(function(r){ return r.map(function(c){ c=String(c==null?"":c); return /[";\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c; }).join(";"); }).join("\n");
+    var blob=new Blob([csv],{type:"text/csv;charset=utf-8"}), nm="maosh-"+R.from+"_"+R.to+".csv", fl=new File([blob],nm,{type:"text/csv"});
+    try{ if(/iPhone|iPad/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[fl]})){ await navigator.share({files:[fl],title:nm}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
+    var u=URL.createObjectURL(blob), l2=document.createElement("a"); l2.href=u; l2.download=nm; document.body.appendChild(l2); l2.click(); l2.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },4000); return; }
+}
 function ksClose(){ if(KS.el){ KS.el.remove(); KS.el=null; } }
 function ksRender(){
   if(!KS.el) return; var h='<div class="kwrap"><div class="khead"><b>✈️ UNO Kassa'+(KS.pin&&KS.who?' <small style="font-weight:600;color:rgba(255,255,255,.6)">· '+esc(KS.who)+'</small>':'')+'</b>'+'<span class="kacts">'+(KS.pin?'<button type="button" class="kout" data-ks="logout">Chiqish</button>':'')+(ksDevice()?'':'<button type="button" data-ks="exit" aria-label="Yopish">✕</button>')+'</span></div>';
   if(!KS.pin){
     h+='<div class="kcard" style="text-align:center"><p>Kassir PIN-kodini kiriting</p><input id="ksPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" style="text-align:center;font-size:26px;letter-spacing:8px"><button class="kbtn dflt" type="button" data-ks="login">Kirish</button></div>';
   } else {
-    h+='<div class="ktabs"><button type="button" data-ks="tab" data-v="bonus" class="'+(KS.tab==="bonus"?"on":"")+'">💳 Bonus</button><button type="button" data-ks="tab" data-v="gift" class="'+(KS.tab==="gift"?"on":"")+'">🎁 Sertifikat</button><button type="button" data-ks="tab" data-v="att" class="'+(KS.tab==="att"||KS.tab==="fines"?"on":"")+'">🕒 Davomat va jarimalar</button><button type="button" data-ks="tab" data-v="rot" class="'+(KS.tab==="rot"?"on":"")+'">🔄 Rotatsiya</button></div>';
+    h+='<div class="ktabs"><button type="button" data-ks="tab" data-v="bonus" class="'+(KS.tab==="bonus"?"on":"")+'">💳 Bonus</button><button type="button" data-ks="tab" data-v="gift" class="'+(KS.tab==="gift"?"on":"")+'">🎁 Sertifikat</button><button type="button" data-ks="tab" data-v="att" class="'+(KS.tab==="att"||KS.tab==="fines"?"on":"")+'">🕒 Davomat va jarimalar</button><button type="button" data-ks="tab" data-v="rot" class="'+(KS.tab==="rot"?"on":"")+'">🔄 Rotatsiya</button><button type="button" data-ks="tab" data-v="pay" class="'+(KS.tab==="pay"?"on":"")+'">💵 Maosh</button></div>';
+    if(KS.tab==="pay") h+=kpHTML();
+    else
     if(KS.tab==="rot") h+=ksViewHTML();
     else
     if(KS.tab==="att"||KS.tab==="fines"){
@@ -6563,12 +6770,14 @@ function ksRender(){
   }
   if(KS.msg) h+='<div class="kmsg '+KS.msg[0]+'">'+KS.msg[1]+'</div>';
   KS.el.innerHTML=h+'</div>';
+  if(KS.tab==="pay") kpAttach();
 }
 async function ksClick(e){
   var b=e.target.closest("[data-ks]"); if(!b||KS.busy) return; var a=b.dataset.ks;
   if(a==="exit"){ location.hash="#menyu"; return; }
   if(a==="admin"){ location.hash="#admin"; return; }
-  if(a==="tab"){ KS.tab=b.dataset.v; KS.msg=null; KS.ask=""; ksRender(); if(KS.tab==="fines") KS.tab="att"; if(KS.tab==="rot"||KS.tab==="att") ksViewLoad(KS.tab); if(KS.tab==="att"){ KS.fines=null; KS.hist=null; ksRender(); try{ KS.fines=await ksFines("list"); }catch(err){ KS.fines=[]; KS.msg=["err",esc(ksFErr(err))]; } ksRender(); } return; }
+  if(a.indexOf("p_")===0){ await kpClick(a,b); return; }
+  if(a==="tab"){ kpCamStop(); if(b.dataset.v==="pay"){ KP.view="home"; KP.list=null; KP.staff=null; } KS.tab=b.dataset.v; KS.msg=null; KS.ask=""; ksRender(); if(KS.tab==="fines") KS.tab="att"; if(KS.tab==="rot"||KS.tab==="att") ksViewLoad(KS.tab); if(KS.tab==="att"){ KS.fines=null; KS.hist=null; ksRender(); try{ KS.fines=await ksFines("list"); }catch(err){ KS.fines=[]; KS.msg=["err",esc(ksFErr(err))]; } ksRender(); } return; }
   if(a==="vref"){ /* «Yangilash» also picks up a newer version of the page */ try{ fetch("sw.js?v="+Date.now(),{cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){ var m=/VERSION\s*=\s*"([^"]+)"/.exec(t||""); if(m&&m[1]!==APP_V) location.reload(); }).catch(function(){}); }catch(_){} ksViewLoad(KS.tab); return; }
   if(a==="vday"){ var v=b.dataset.v, cur=KS.vday||ksToday(); KS.vday=v==="0"?null:ksShift(cur,+v); if(KS.vday&&KS.vday>=ksToday()) KS.vday=null; ksViewLoad(KS.tab); return; }
   if(a==="fopen"){ KS.open[b.dataset.id]=!KS.open[b.dataset.id]; KS.ask=""; ksRender(); return; }
@@ -6581,7 +6790,7 @@ async function ksClick(e){
     catch(err){ KS.msg=["err",esc(ksFErr(err))]; }
     KS.busy=false; ksRender(); return; }
   if(a==="fhist"){ if(KS.hist){ KS.hist=null; ksRender(); return; } try{ KS.hist=await ksFines("history"); }catch(err){ KS.msg=["err",esc(ksFErr(err))]; } ksRender(); return; }
-  if(a==="logout"){ KS.pin=""; try{ sessionStorage.removeItem("uno_kassa_pin"); localStorage.removeItem("uno_kassa_pin_dev"); }catch(_){} KS.info=KS.gift=KS.msg=KS.fines=KS.hist=KS.rot=KS.att=null; KS.who=""; try{ localStorage.removeItem("uno_kassa_who"); }catch(_){} ksRender(); return; }
+  if(a==="logout"){ kpCamStop(); KS.pin=""; try{ sessionStorage.removeItem("uno_kassa_pin"); localStorage.removeItem("uno_kassa_pin_dev"); }catch(_){} KS.info=KS.gift=KS.msg=KS.fines=KS.hist=KS.rot=KS.att=null; KS.who=""; try{ localStorage.removeItem("uno_kassa_who"); }catch(_){} ksRender(); return; }
   var keep={}; KS.el.querySelectorAll("input").forEach(function(i){ keep[i.id]=i.value; });
   KS.busy=true; KS.msg=null; b.disabled=true;
   try{
@@ -7561,7 +7770,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v234";
+var APP_V="uno-v235";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
