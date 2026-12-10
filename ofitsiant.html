@@ -222,6 +222,23 @@
   .wmenu .bar button { height: 46px; padding: 0 18px; border-radius: 14px; border: 0; background: var(--gold); color: var(--ink); font-size: 16px; font-weight: 800; }
   .wmenu .bar span { color: var(--muted); font-size: 13px; font-weight: 600; }
   .wmenu iframe { flex: 1; width: 100%; border: 0; background: #000; }
+
+  /* ID-card camera */
+  .idcam { position:fixed; inset:0; z-index:100; background:#000; }
+  .idcam video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .idmask { position:absolute; inset:0; pointer-events:none; }
+  .idmask i { position:absolute; border-radius:16px; box-shadow:0 0 0 9999px rgba(0,0,0,.62); border:2.5px solid #fff; }
+  .idmask i::before, .idmask i::after { content:""; position:absolute; inset:-8px; border-radius:22px; border:3px solid transparent; border-top-color:#FF6B4F; border-bottom-color:#FF6B4F; opacity:.9; }
+  .idtop { position:absolute; left:0; right:0; top:0; padding:calc(14px + env(safe-area-inset-top)) 18px 10px 64px; color:#fff; }
+  .idtop b { display:block; font-size:17px; }
+  .idtop small { display:block; font-size:13px; opacity:.8; margin-top:3px; }
+  .idx { position:absolute; left:14px; top:calc(12px + env(safe-area-inset-top)); width:40px; height:40px; border-radius:50%; border:0; background:rgba(255,255,255,.18); color:#fff; font-size:18px; }
+  .idbot { position:absolute; left:0; right:0; bottom:calc(26px + env(safe-area-inset-bottom)); display:flex; align-items:center; justify-content:space-around; }
+  .idbot span, .idalt { width:92px; }
+  .idalt { height:40px; border-radius:20px; border:1px solid rgba(255,255,255,.4); background:rgba(255,255,255,.12); color:#fff; font:600 14px inherit; font-family:inherit; }
+  .idshot { width:76px; height:76px; border-radius:50%; border:5px solid #fff; background:#E5452F; box-shadow:0 0 0 3px rgba(0,0,0,.35); }
+  .idshot:active { transform:scale(.94); }
+  .iderr { position:absolute; left:20px; right:20px; bottom:calc(130px + env(safe-area-inset-bottom)); color:#FFB4A3; text-align:center; font-size:14px; }
 </style>
 <script src="ui.js?v=1"></script>
 <script src="ug-icons.js?v=2" defer></script>
@@ -694,6 +711,38 @@ function unoCardify(img, outW){
   q.imageSmoothingQuality="high"; q.drawImage(img,box.x,box.y,box.w,box.h,(outW-dw)/2,(oh-dh)/2,dw,dh);
   return o.toDataURL("image/jpeg",0.86);
 }
+  /* ===== ID-card camera: live view, card-shaped frame (85.6 × 54 mm), the photo is cut to the frame ===== */
+  function idCam(title, done, fallback) {
+    var R = 85.6 / 54, stream = null, ov = document.createElement("div");
+    ov.className = "idcam";
+    ov.innerHTML = '<video playsinline muted autoplay></video><div class="idmask"><i></i></div>' +
+      '<div class="idtop"><button type="button" class="idx" aria-label="Yopish">✕</button><b>Pasport (ID-karta) · ' + esc(title) + '</b><small>Kartani ramkaga to\'liq joylang, yorug\' joyda, yaltiramasin</small></div>' +
+      '<div class="idbot"><button type="button" class="idalt">Galereya</button><button type="button" class="idshot" aria-label="Suratga olish"></button><span></span></div><p class="iderr"></p>';
+    document.body.appendChild(ov);
+    var v = ov.querySelector("video"), fr = ov.querySelector(".idmask i");
+    function close() { try { stream && stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_) {} ov.remove(); }
+    function place() {   /* the frame: as wide as fits, card proportions, a little above the middle */
+      var W = ov.clientWidth, H = ov.clientHeight, w = Math.min(W * 0.9, H * 0.55 * R), h = w / R;
+      fr.style.width = w + "px"; fr.style.height = h + "px"; fr.style.left = (W - w) / 2 + "px"; fr.style.top = Math.max(110, (H - h) / 2 - 30) + "px";
+    }
+    place(); window.addEventListener("resize", place);
+    ov.querySelector(".idx").onclick = close;
+    ov.querySelector(".idalt").onclick = function () { close(); fallback(); };
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false })
+      .then(function (s) { stream = s; v.srcObject = s; v.play && v.play().catch(function () {}); })
+      .catch(function () { ov.querySelector(".iderr").textContent = "Kamerani ochib bo'lmadi. «Galereya» tugmasi orqali suratga oling."; });
+    ov.querySelector(".idshot").onclick = function () {
+      var vw = v.videoWidth, vh = v.videoHeight; if (!vw) return;
+      var W = v.clientWidth, H = v.clientHeight, k = Math.max(W / vw, H / vh), ox = (W - vw * k) / 2, oy = (H - vh * k) / 2;
+      var b = fr.getBoundingClientRect(), o = v.getBoundingClientRect();
+      var sx = (b.left - o.left - ox) / k, sy = (b.top - o.top - oy) / k, sw = b.width / k, sh = b.height / k;
+      sx = Math.max(0, sx); sy = Math.max(0, sy); sw = Math.min(sw, vw - sx); sh = Math.min(sh, vh - sy);
+      var outW = Math.min(1400, Math.round(sw)), c = document.createElement("canvas");
+      c.width = outW; c.height = Math.round(outW * sh / sw);
+      c.getContext("2d").drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      var url = c.toDataURL("image/jpeg", 0.88); close(); done(url);
+    };
+  }
   function compress(file, max) {
     return new Promise(function (res, rej) {
       var img = new Image(), url = URL.createObjectURL(file);
@@ -776,6 +825,14 @@ function unoCardify(img, outW){
     PF.sigData = ""; sigInit();   // fresh empty canvas; keepRender puts the drawn signature back
     $("pfFront").onchange = async function () { if (this.files[0]) { try { PF.front = await compress(this.files[0], 1400); keepRender(); } catch (e) { PF.err = "Surat ochilmadi"; keepRender(); } } };
     $("pfBack").onchange = async function () { if (this.files[0]) { try { PF.back = await compress(this.files[0], 1400); keepRender(); } catch (e) {} } };
+    /* passport: our own camera with an ID-card frame — only the card is kept (fallback: the phone's camera / gallery) */
+    [["pfFront", "front", "Old tomoni"], ["pfBack", "back", "Orqa tomoni"]].forEach(function (x) {
+      var inp = $(x[0]), lab = inp && inp.parentNode; if (!lab) return;
+      lab.addEventListener("click", function (e) {
+        if (e.target === inp || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return;
+        e.preventDefault(); idCam(x[2], function (url) { PF[x[1]] = url; keepRender(); }, function () { inp.click(); });
+      });
+    });
     $("pfClr").onclick = function () { sigClear(); };
     $("pfSend").onclick = profSend;
   }
