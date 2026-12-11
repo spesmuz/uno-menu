@@ -2,7 +2,7 @@ import Foundation
 import AVFoundation
 
 /* The web menu's own tap sounds (SFX in index.html): the same soft marimba notes and "bloops" as the Android app,
-   synthesised once into WAV data and played with AVAudioPlayer. They respect the phone's silent switch. */
+   synthesised once into WAV data and played with AVAudioPlayer. They play even when the phone's silent switch is on. */
 enum Sfx {
     private static let SR = 44100.0
     private static var players: [String: [AVAudioPlayer]] = [:]
@@ -57,7 +57,9 @@ enum Sfx {
     static func setup() {
         if ready { return }
         ready = true
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+        // .playback: tugma ovozlari telefon "ovozsiz" (🔕) rejimida ham eshitiladi; boshqa musiqani to'xtatmaydi (mixWithOthers)
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
         DispatchQueue.global(qos: .utility).async {
             var out: [String: [AVAudioPlayer]] = [:]
             for k in ["tick", "swipe", "dish", "select", "add", "remove", "order", "waiter"] {

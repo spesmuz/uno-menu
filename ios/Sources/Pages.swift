@@ -110,25 +110,54 @@ struct WPickBox: View {
     }
 }
 
-/* the system date picker laid invisibly over our box: tapping the box opens it */
+/* Tapping the box opens a bottom sheet with the system wheel picker and a "Done" button.
+   (The old trick — an invisible compact DatePicker scaled over the box — stopped receiving taps on newer iOS.) */
 struct WDatePick: View {
     let text: String
     @Binding var date: Date
     var range: ClosedRange<Date>? = nil
     var time = false
+    @State private var open = false
+    @State private var temp = Date()
     var body: some View {
-        ZStack {
-            WPickBox(text: text, icon: "calendar")
-            Group {
-                if let r = range { DatePicker("", selection: $date, in: r, displayedComponents: time ? [.date, .hourAndMinute] : [.date]) }
-                else { DatePicker("", selection: $date, displayedComponents: time ? [.date, .hourAndMinute] : [.date]) }
+        Button {
+            temp = clamp(date)
+            open = true
+        } label: { WPickBox(text: text, icon: "calendar") }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $open) {
+            VStack(spacing: 8) {
+                HStack {
+                    Spacer()
+                    Button(L.t("done")) { date = clamp(temp); open = false }
+                        .font(.system(size: 17, weight: .semibold))
+                        .padding(.horizontal, 18).padding(.top, 14)
+                }
+                Group {
+                    if let r = range { DatePicker("", selection: $temp, in: r, displayedComponents: time ? [.date, .hourAndMinute] : [.date]) }
+                    else { DatePicker("", selection: $temp, displayedComponents: time ? [.date, .hourAndMinute] : [.date]) }
+                }
+                .labelsHidden().datePickerStyle(.wheel).environment(\.locale, L.locale)
+                .frame(maxWidth: .infinity)
+                Spacer(minLength: 0)
             }
-            .labelsHidden().datePickerStyle(.compact).environment(\.locale, L.locale)
-            .frame(maxWidth: .infinity, maxHeight: .infinity).scaleEffect(x: 3, y: 1.4).opacity(0.02)
-            .clipped()
+            .modifier(DateSheetSize())
         }
-        .frame(height: 46)
-        .clipped()
+    }
+    private func clamp(_ d: Date) -> Date {
+        guard let r = range else { return d }
+        return min(max(d, r.lowerBound), r.upperBound)
+    }
+}
+
+/* half-height sheet on iOS 16+, a normal sheet on iOS 15 */
+private struct DateSheetSize: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.0, *) {
+            content.presentationDetents([.height(320)]).presentationDragIndicator(.visible)
+        } else {
+            content
+        }
     }
 }
 
