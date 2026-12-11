@@ -44,8 +44,9 @@ object AppLife { var resumed by mutableStateOf(true); var swiping by mutableStat
 @Composable
 fun ThemeBackdrop(moving0: Boolean, modifier: Modifier = Modifier) {
     // phones: the background keeps moving all the time, also while a card slides (stopping it there looked like a freeze);
-    // restaurant tablets (tablet mode — approved, unchanged): drawn once, stands still
-    val moving = moving0 && !Repo.tabletMode
+    // restaurant tablets (tablet mode — approved, unchanged): drawn once, stands still —
+    // except the New Year sky: its moving layer is only stars, garland bulbs and falling snow (the trees and sky stay a still picture)
+    val moving = moving0 && (!Repo.tabletMode || Th.p.id == "yangiyil")
     // drawn into its own GPU layer: while nothing in it changes the screen just reuses that picture instead of
     // re-running the shader / re-drawing the images under every moving card (the liquid flow cost a full frame on tablets)
     val m = modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
