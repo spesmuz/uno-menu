@@ -1,5 +1,5 @@
 {
-  "version": "1.3.1",
+  "version": "1.3.2",
   "copyright": "2026 UNO Airways Restaurante",
   "category": "FOOD_AND_DRINK",
   "review": {
@@ -18,7 +18,7 @@
       "promotionalText": "Live music every evening. Book a table or order delivery in a few taps.",
       "supportUrl": "https://spesmuz.github.io/uno-menu/",
       "marketingUrl": "https://spesmuz.github.io/uno-menu/",
-      "whatsNew": "• The New Year bow on the dish card stays whole while a video plays.\n• The logo no longer flashes over the menu when you tilt the phone.\n• Staff: table QR codes can be saved as a ZIP to the Files app.\n• Small fixes."
+      "whatsNew": "• Birthday in your profile: tap the date to pick it from a simple wheel.\n• Button sounds now play even when the phone is on silent.\n• The keyboard closes when you tap anywhere else, and the number pad has a Done button.\n• Small fixes."
     },
     "ru": {
       "subtitle": "Меню, бронь и доставка",
@@ -28,7 +28,7 @@
       "promotionalText": "Живая музыка каждый вечер. Бронируйте столик или заказывайте доставку в пару касаний.",
       "supportUrl": "https://spesmuz.github.io/uno-menu/",
       "marketingUrl": "https://spesmuz.github.io/uno-menu/",
-      "whatsNew": "• Новогодний бант на карточке блюда не обрезается во время видео.\n• Логотип больше не мелькает поверх меню, если наклонить телефон.\n• Для персонала: QR-коды столов можно сохранить ZIP-файлом в «Файлы».\n• Небольшие исправления."
+      "whatsNew": "• День рождения в профиле: нажмите на дату и выберите её на удобном колесе.\n• Звуки кнопок теперь слышны даже в беззвучном режиме.\n• Клавиатура закрывается при нажатии в любом другом месте, у цифровой клавиатуры есть кнопка «Готово».\n• Небольшие исправления."
     }
   }
 }
