@@ -5300,6 +5300,74 @@ function aiErr(e){
   if(c==="network") return "AI xizmatiga ulanib bo'lmadi"+(e.msg?": "+e.msg:"")+". Qayta urinib ko'ring.";
   return "AI bilan bog'lanib bo'lmadi. Qayta urinib ko'ring.";
 }
+/* «Suratdan aniqlash»: the AI recognises the drink or dish in the photo, looks up exact facts with Google Search
+   (producer, country, grape / style, alcohol %, volume) and fills the form: names and descriptions in 3 languages,
+   volume, calories, category and sub-section (e.g. Spirtli ichimliklar → Vinolar). The admin only types the price. */
+async function aiIdentify(){
+  var E=S.editing, box=$("idBox"); if(!E||!box) return;
+  if(!S.sample){ box.innerHTML='<div class="msg err">Bu ko\'rinishda AI mavjud emas.</div>'; return; }
+  var img=(E.aiImg && /^image\//.test(E.aiImg.type||"")) ? E.aiImg : (E.imgId ? await blobOf(E.imgId) : null);
+  if(!img){ box.innerHTML='<div class="msg err">Avval surat yuklang.</div>'; return; }
+  var gv=function(id){ var el=$(id); return el?el.value.trim():""; };
+  var catList=cats().map(function(c){ return '- '+c.id+' = '+c.label+((c.subs||[]).length?' (sub-sections: '+c.subs.map(function(x){ return x.id+' = '+x.label; }).join('; ')+')':''); }).join("\n");
+  var prompt="You are filling a menu item for UNO Airways Restaurante (Fergana, Uzbekistan) from a PHOTO of a drink bottle or a dish.\n"+
+    "1) Read the label / look at the photo and identify the exact product: brand, product line, grape or style, region, country, vintage year if printed.\n"+
+    "2) USE GOOGLE SEARCH to check the real facts about this exact product: producer, country and region, grape / style, alcohol % (ABV), standard bottle volume, taste notes. Never invent facts; if something is not found, leave it out.\n"+
+    "3) Write for restaurant guests: an appetising description of 1–2 sentences (max 160 characters) in Uzbek (Latin script), Russian and English.\n"+
+    "4) Pick the category id and, if that category has sub-sections, the sub-section id from this list:\n"+catList+"\n"+
+    "If no sub-section fits but the category has sub-sections, give new_sub with a short Uzbek plural name (e.g. «Shampanlar»).\n"+
+    (gv("edPrice")?"The restaurant's price: "+gv("edPrice")+" so'm.\n":"")+
+    (gv("edWeight")?"Volume / portion given by the restaurant: "+gv("edWeight")+" (use it for calories).\n":"")+
+    "For a drink: \"facts\" lists the key facts in short form, e.g. «Sauvignon Blanc · Yangi Zelandiya, Marlborough · 2025 · 12,5% alkogol». volume like «0,75 l» or «0,5 l». kcal / protein / fat / carbs for the WHOLE volume (bottle) from standard references.\n"+
+    "For a dish: \"facts\" = main ingredients, comma separated; volume = portion weight like «350 g»; nutrition per portion.\n"+
+    'Reply with ONLY this JSON, no other text: {"kind":"drink|dish","name":"Uzbek Latin name — keep brand names as on the label","name_ru":"","name_en":"","desc":"","desc_ru":"","desc_en":"","facts":"","facts_ru":"","facts_en":"","volume":"","abv":"","kcal":0,"protein":0,"fat":0,"carbs":0,"cat_id":"","sub_id":"","new_sub":"","confidence":"high|medium|low"}';
+  var ctl=new AbortController(); S.aiCtl=ctl;
+  box.innerHTML='<div class="mbox" style="border-style:solid"><b style="font-size:14px">AI suratni tanimoqda va internetdan ma\'lumot qidirmoqda…</b><p class="help">Odatda 10–30 soniya.</p><div class="progress"><i></i></div><div class="a-row"><button type="button" class="btn sm" data-e="aiStop">To\'xtatish</button></div></div>';
+  try{
+    var part=await S.sample.toPart(img), r=null, srcs=[];
+    var body={contents:[{role:"user",parts:[{text:prompt},part]}],tools:[{google_search:{}}],generationConfig:{temperature:0.2}};
+    try{
+      var js=await S.sample.call(body,{signal:ctl.signal, timeout:90000});
+      var cand=js.candidates&&js.candidates[0], txt=cand&&cand.content&&cand.content.parts?cand.content.parts.map(function(p){ return p.thought?"":(p.text||""); }).join(""):"";
+      var gm=cand&&cand.groundingMetadata; (gm&&gm.groundingChunks||[]).forEach(function(c){ if(c.web&&c.web.uri&&srcs.length<5) srcs.push({t:c.web.title||c.web.uri,u:c.web.uri}); });
+      r=idParse(txt);
+    }catch(e){ if(e&&(e.code==="cancelled"||e.code==="bad_key"||e.code==="session"||e.code==="no_key"||e.code==="no_sql")) throw e; r=null; }
+    /* a model without web search: answer from the photo and its own knowledge */
+    if(!r){ r=await S.sample.json(prompt.replace("USE GOOGLE SEARCH to check","Use what you know to state"),{signal:ctl.signal, images:[img], modelTier:"default"}); }
+    if(S.editing!==E) return;
+    if(!r||!String(r.name||"").trim()){ box.innerHTML='<div class="msg err">AI suratdan aniqlay olmadi. Yorliq aniq ko\'rinadigan surat yuklang yoki nomini yozib qayta bosing.</div>'; return; }
+    await idApply(E,r);
+    var done=["nomi (3 tilda)","tavsifi"]; if(r.facts) done.push("ma'lumotlari"); if(r.volume) done.push("hajmi"); if(aiNum(r.kcal)) done.push("kaloriyasi"); done.push("kategoriyasi");
+    var conf={high:"yuqori",medium:"o'rtacha",low:"past"}[r.confidence]||"";
+    box.innerHTML='<div class="mbox" style="border-style:solid;border-color:rgba(232,176,75,.5)"><b style="font-size:15px">Aniqlandi: '+esc(String(r.name))+'</b>'+(conf?' <span class="tag" style="display:inline-block;width:auto;margin-left:6px">Ishonchlilik: '+esc(conf)+'</span>':'')+
+      (r.facts?'<p class="help" style="margin-top:6px">'+esc(String(r.facts))+'</p>':'')+
+      '<p class="help">To\'ldirildi: '+esc(done.join(", "))+(E.idSubNote?'. '+esc(E.idSubNote):'')+'. Tekshirib, narxini yozing va <b>Saqlash</b>ni bosing.</p>'+
+      (srcs.length?'<p class="help" style="margin-top:6px">Manbalar: '+srcs.map(function(x){ return '<a href="'+esc(x.u)+'" target="_blank" rel="noopener" style="color:var(--gold)">'+esc(String(x.t).slice(0,40))+'</a>'; }).join(" · ")+'</p>':'<p class="help">Internet qidiruvi ishlamadi — ma\'lumot AI bilimidan olindi, bir qarab chiqing.</p>')+'</div>';
+  }catch(e){ if(S.editing===E) box.innerHTML='<div class="msg err">'+esc(aiErr(e))+'</div>'; }
+}
+function idParse(txt){
+  txt=String(txt||"").trim().replace(/^```(?:json)?/i,"").replace(/```\s*$/,"").trim();
+  var a=txt.indexOf("{"), b=txt.lastIndexOf("}"); if(a<0||b<=a) return null;
+  try{ return JSON.parse(txt.slice(a,b+1)); }catch(_){ return null; }
+}
+async function idApply(E,r){
+  var set=function(id,v,max){ var el=$(id); if(el&&v!==undefined&&v!==null&&String(v).trim()) el.value=clip(String(v).trim(),max||400); };
+  set("edName",r.name,60); set("edName_ru",r.name_ru,60); set("edName_en",r.name_en,60);
+  set("edDesc",r.desc,160); set("edDesc_ru",r.desc_ru,160); set("edDesc_en",r.desc_en,160);
+  set("edIngr",r.facts,400); set("edIngr_ru",r.facts_ru,400); set("edIngr_en",r.facts_en,400);
+  if(r.volume && $("edWeight") && !$("edWeight").value.trim()) set("edWeight",r.volume,20);
+  if(aiNum(r.kcal)){ set("edKcal",aiNum(r.kcal)); set("edProt",aiNum(r.protein)); set("edFat",aiNum(r.fat)); set("edCarb",aiNum(r.carbs)); E.kcalEst=true; }
+  E.idSubNote="";
+  var cid=agCatId(r.cat_id);
+  if(cid && $("edCat")){ $("edCat").value=cid; var sid=agSubId(cid,r.sub_id)||agSubId(cid,r.new_sub);
+    /* the AI suggests a sub-section that does not exist yet: open it (it is only a name in the settings) */
+    if(!sid && String(r.new_sub||"").trim() && subsOf(cid).length && S.canEdit){
+      try{ var lab=clip(String(r.new_sub).trim(),30), csx=cats().map(function(c){ return Object.assign({},c); }), cc=csx.find(function(c){ return c.id===cid; });
+        var subs=(cc.subs||[]).slice(), nid=slug(lab); while(subs.some(function(x){ return x.id===nid; })) nid+="-2";
+        subs.push({id:nid,label:lab,label_ru:"",label_en:""}); cc.subs=subs; await saveSettings({cats:csx}); sid=nid; E.idSubNote="Yangi bo'lim ochildi: «"+lab+"»"; }catch(_){} }
+    edSubFill(sid||""); }
+  if(r.name_ru&&r.name_en) E.trTried=true;   /* already in 3 languages: no second translation on save */
+}
 async function aiEstimateOne(){
   var E=S.editing, box=$("aiBox"); if(!E||!box) return;
   if(!S.sample){ box.innerHTML='<div class="msg err">Bu ko\'rinishda AI mavjud emas.</div>'; return; }
@@ -5668,6 +5736,7 @@ function renderEditor(){
     '<label class="fld"><span>Oqsil, g</span><input id="edProt" inputmode="numeric" maxlength="4" value="'+esc(E.prot||"")+'"></label>'+
     '<label class="fld"><span>Yog\', g</span><input id="edFat" inputmode="numeric" maxlength="4" value="'+esc(E.fat||"")+'"></label>'+
     '<label class="fld"><span>Uglevod, g</span><input id="edCarb" inputmode="numeric" maxlength="4" value="'+esc(E.carb||"")+'"></label></div>'+
+    (S.sample?'<div class="a-row" style="align-items:center"><button type="button" class="btn gold" data-e="idRun">🔎 Suratdan aniqlash</button><span class="help" style="flex:1;min-width:200px">Suratni yuklang — AI ichimlik yoki taomni taniydi, internetdan aniq ma\'lumotini topib, nomi, tavsifi, hajmi, kategoriyasi va bo\'limini o\'zi to\'ldiradi. Siz faqat narxni yozasiz.</span></div><div id="idBox"></div>':'')+
     (S.sample?'<div class="a-row" style="align-items:center"><button type="button" class="btn" data-e="aiRun" style="border-color:rgba(232,176,75,.5)">✨ Kaloriyani AI bilan hisoblash</button><span class="help" style="flex:1;min-width:200px">Surat yuklangan bo\'lsa, AI suratdagi har bir tarkibiy qismni aniqlab, og\'irligini baholaydi va xalqaro ma\'lumotnoma (USDA) qiymatlari bilan hisoblaydi.</span></div><div id="aiBox"></div>':'')+
     (S.sample&&S.aiOn?'<div class="a-row" style="align-items:center;margin-top:4px"><button type="button" class="btn" data-e="trRun" style="border-color:rgba(232,176,75,.5)">🌐 Rus va ingliz tiliga tarjima qilish</button><span class="help" style="flex:1;min-width:200px">O\'zbekcha yozing — saqlashda bo\'sh qolgan ruscha va inglizcha maydonlarni AI o\'zi to\'ldiradi.</span></div><div id="trMsg"></div>':'')+
     '<div class="ltabs" role="tablist" aria-label="Til"><button type="button" role="tab" data-lt="uz" aria-selected="true">O\'zbekcha *</button><button type="button" role="tab" data-lt="ru" aria-selected="false">Русский</button><button type="button" role="tab" data-lt="en" aria-selected="false">English</button></div>'+
@@ -5705,6 +5774,7 @@ function renderEditor(){
     if(b.dataset.e==="rmImg"){ S.editing.imgId=""; updateEditorMedia(); }
     if(b.dataset.e==="rmVid"){ S.editing.videoId=""; updateEditorMedia(); }
     if(b.dataset.e==="aiRun") aiEstimateOne();
+    if(b.dataset.e==="idRun") aiIdentify();
     if(b.dataset.e==="trRun") trEditor(false);
     if(b.dataset.e==="aiStop" && S.aiCtl) S.aiCtl.abort();
     if(b.dataset.e==="aiApply") aiApply();
@@ -5762,7 +5832,8 @@ async function handleFile(kind,file){
     E.tempUploads=(E.tempUploads||[]).concat([r.id]);
     if(kind==="img") E.imgId=r.id; else E.videoId=r.id;
     if(kind==="img") E.aiImg=body;
-    if(kind==="img" && S.sample && S.aiOn){ E.aiAuto=true; setTimeout(function(){ if(S.editing===E) aiEstimateOne(); },50); }
+    /* a new item with no name yet: recognise it from the photo (name, facts from the internet, category); otherwise just the calories */
+    if(kind==="img" && S.sample && S.aiOn){ var noName=!($("edName")&&$("edName").value.trim()); if(noName) setTimeout(function(){ if(S.editing===E) aiIdentify(); },50); else { E.aiAuto=true; setTimeout(function(){ if(S.editing===E) aiEstimateOne(); },50); } }
   }catch(err){ msg(m,"Yuklab bo'lmadi: "+((err&&err.message)||"xatolik"),"err"); }
   E.uploadingImg=false; E.uploadingVid=false; updateEditorMedia();
 }
@@ -7911,7 +7982,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v247";
+var APP_V="uno-v248";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
