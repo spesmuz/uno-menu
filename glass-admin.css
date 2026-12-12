@@ -381,3 +381,9 @@ html.ug.adm-on #adminView.navd .a-wrap { padding-top:0!important; }
 html.ug.adm-on #adminView.navd .adm-page { padding-top:calc(env(safe-area-inset-top, 0px) + 14px)!important; }
 html.ug.adm-on #adminView.navd .a-wrap > .msg:first-child { margin-top:calc(env(safe-area-inset-top, 0px) + 8px)!important; }
 html.ug.adm-on #adminView.navd .a-wrap > .msg ~ .adm-pager .adm-page { padding-top:14px!important; }
+
+/* overlays must be solid: the translucent glass let the dish list show through the dish editor (12-dekabr) */
+html.ug.adm-on #editorHost .modal-bg{background:rgba(24,19,16,.94)!important}
+html.ug.adm-on #editorHost .modal{background:linear-gradient(180deg,#54453B,#3A2F28)!important}
+@media(max-width:699px){html.ug.adm-on #editorHost .modal-bg{background:#3A2F28!important}}
+html.ug.adm-on .wmodal .wbox,html.ug.adm-on .adm-more-in{background:linear-gradient(180deg,#54453B,#3A2F28)!important}

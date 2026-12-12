@@ -1592,7 +1592,7 @@ h2.wsec{margin-top:22px}
 </style>
 <script src="ui.js?v=1"></script>
 <script src="ug-icons.js?v=2" defer></script>
-<link rel="stylesheet" href="glass-admin.css?v=10">
+<link rel="stylesheet" href="glass-admin.css?v=11">
 </head>
 <body>
 <div id="unoSplash" aria-hidden="true"><img src="media/logo.png" alt="" width="150" height="150"><i></i></div>
@@ -7841,7 +7841,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v245";
+var APP_V="uno-v246";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
