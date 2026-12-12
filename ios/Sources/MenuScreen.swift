@@ -134,6 +134,14 @@ private struct MenuStage: View {
                            onCart: { Sfx.play("tick"); cartOpen = true })
                     /* phone on its side: logo in the top-left corner, search and cart in the top-right, the sections get the room between */
                     .padding(.horizontal, g.kind == .phoneL ? -max(0, Geo.windowSafe.left + g.x(14) - 22) : 0)
+                /* sub-sections of the current category (Viskilar, Pivalar…): a second row; tapping one jumps to its first dish */
+                let curCatObj = cats.first { $0.id == center?.cat }
+                let subsNow = (curCatObj?.subs ?? []).filter { s in list.contains { $0.cat == curCatObj?.id && $0.sub == s.id } }
+                if !searchOpen && !subsNow.isEmpty {
+                    SubTabs(subs: subsNow, cur: center?.sub) { sid in
+                        if let i = list.firstIndex(where: { $0.cat == curCatObj?.id && $0.sub == sid }) { Sfx.play("tick"); let cur = Int(pos.rounded()); goTo(cur - mod(cur, n) + i) }
+                    }
+                }
                 if searchOpen && !query.blank {
                     SearchResults(dishes: list, query: query) { d in
                         Sfx.play("dish"); searchOpen = false; query = ""
@@ -449,6 +457,38 @@ private struct CatTabs: View {
     }
 }
 
+private struct SubTabs: View {
+    let subs: [Sub]
+    let cur: String?
+    let onPick: (String) -> Void
+    @Environment(\.geo) private var g
+    @ObservedObject private var th = Th.shared
+    @ObservedObject private var lang = LangStore.shared
+    var body: some View {
+        let p = th.p
+        ScrollViewReader { sp in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: g.x(6)) {
+                    ForEach(subs) { s in
+                        let on = s.id == cur
+                        Button { onPick(s.id) } label: {
+                            Text(s.name(lang.lang)).font(.manr(g.x(g.phone ? 12.5 : 13), .bold))
+                                .foregroundColor(on ? p.onText : p.text).lineLimit(1)
+                                .padding(.horizontal, g.x(g.phone ? 14 : 16)).frame(height: g.x(g.phone ? 32 : 34))
+                                .background(Capsule().fill(on ? AnyShapeStyle(LinearGradient(colors: [p.onTop, p.onBot], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(p.chip)))
+                                .overlay(Capsule().strokeBorder(on ? Color.clear : p.chipLine, lineWidth: 1))
+                        }
+                        .buttonStyle(PlainTap()).id(s.id)
+                    }
+                }
+                .padding(.horizontal, 2).frame(minWidth: UIScreen.main.bounds.width - g.x(g.phone ? 28 : 64))
+            }
+            .onChange(of: cur) { c in if let c = c { withAnimation(.easeOut(duration: 0.3)) { sp.scrollTo(c, anchor: .center) } } }
+        }
+        .frame(height: g.x(g.phone ? 32 : 34))
+    }
+}
+
 private struct SearchBox: View {
     @Binding var query: String
     let onClose: () -> Void
@@ -685,7 +725,7 @@ private struct VideoBadges: View {
         let bp = g.x(wide ? 8 : 14)
         ZStack {
             if !wide, let c = Repo.shared.settings.cats.first(where: { $0.id == d.cat }) {
-                BadgeView(text: (th.p.mono ? "✈ " : "") + c.name(lang.lang).uppercased(), gold: true).padding(bp).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                BadgeView(text: (th.p.mono ? "✈ " : "") + (c.subs.first { $0.id == d.sub }?.name(lang.lang) ?? c.name(lang.lang)).uppercased(), gold: true).padding(bp).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             BadgeView(text: "VIDEO", dot: true).padding(bp).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             if let s = rv.sums[d.id], s.cnt > 0 { RatingBadge(s: s).padding(bp).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading) }
@@ -771,7 +811,7 @@ private struct DishCard: View {
             }
             .overlay(alignment: .topLeading) {
                 if !wide, let c = Repo.shared.settings.cats.first(where: { $0.id == d.cat }) {
-                    BadgeView(text: (p.mono ? "✈ " : "") + c.name(l).uppercased(), gold: true).padding(g.x(14))
+                    BadgeView(text: (p.mono ? "✈ " : "") + (c.subs.first { $0.id == d.sub }?.name(l) ?? c.name(l)).uppercased(), gold: true).padding(g.x(14))
                 }
             }
             .overlay(alignment: .topTrailing) { if center && !d.videoId.isEmpty { BadgeView(text: "VIDEO", dot: true).padding(bp) } }

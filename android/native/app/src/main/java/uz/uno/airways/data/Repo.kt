@@ -71,8 +71,8 @@ object Repo {
 
     /** dishes in menu order: category order from the admin panel, then each dish's own order */
     fun ordered(dishes: List<Dish>, cats: List<Cat>): List<Dish> {
-        val idx = cats.mapIndexed { i, c -> c.id to i }.toMap()
-        return dishes.sortedWith(compareBy<Dish>({ idx[it.cat] ?: 999 }, { it.order }, { it.name("uz") }))
+        val idx = cats.mapIndexed { i, c -> c.id to i }.toMap(); val byId = cats.associateBy { it.id }
+        return dishes.sortedWith(compareBy<Dish>({ idx[it.cat] ?: 999 }, { byId[it.cat]?.subIdx(it.sub) ?: 0 }, { it.order }, { it.name("uz") }))
     }
 
     /** media id → URL: the site's optimised copy if there is one, otherwise the original in Supabase storage */

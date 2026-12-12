@@ -9,13 +9,20 @@ fun JSONObject.loc(field: String, lang: String): String {
     return optString(field + "_" + lang, "").ifBlank { base }
 }
 
-data class Cat(val id: String, val label: String, val labelRu: String, val labelEn: String) {
+data class Cat(val id: String, val label: String, val labelRu: String, val labelEn: String, val subs: List<Sub> = emptyList()) {
+    fun name(lang: String) = when (lang) { "ru" -> labelRu.ifBlank { label }; "en" -> labelEn.ifBlank { label }; else -> label }
+    /** where a dish stands among the sub-sections: their order, a dish with none goes last (as on the web) */
+    fun subIdx(sub: String): Int { if (subs.isEmpty()) return 0; val i = if (sub.isBlank()) -1 else subs.indexOfFirst { it.id == sub }; return if (i < 0) 999 else i }
+}
+
+/** a sub-section inside a category, e.g. «Spirtli ichimliklar» → Viskilar, Pivalar (admin panel → Kategoriyalar) */
+data class Sub(val id: String, val label: String, val labelRu: String, val labelEn: String) {
     fun name(lang: String) = when (lang) { "ru" -> labelRu.ifBlank { label }; "en" -> labelEn.ifBlank { label }; else -> label }
 }
 
 data class Dish(
     val id: String, val raw: JSONObject,
-    val price: Long, val cat: String, val order: Int,
+    val price: Long, val cat: String, val order: Int, val sub: String,
     val imgId: String, val videoId: String,
     val weight: String, val time: Int, val kcal: Int, val prot: Int, val fat: Int, val carb: Int, val kcalEst: Boolean,
 ) {
@@ -26,7 +33,7 @@ data class Dish(
     companion object {
         fun from(id: String, d: JSONObject) = Dish(
             id = id, raw = d,
-            price = d.optDouble("price", 0.0).toLong(), cat = d.optString("cat", ""), order = d.optDouble("order", 0.0).toInt(),
+            price = d.optDouble("price", 0.0).toLong(), cat = d.optString("cat", ""), order = d.optDouble("order", 0.0).toInt(), sub = d.optString("sub", ""),
             imgId = d.optString("imgId", ""), videoId = d.optString("videoId", ""),
             weight = d.optString("weight", ""), time = d.optDouble("time", 0.0).toInt(), kcal = d.optDouble("kcal", 0.0).toInt(),
             prot = d.optDouble("prot", 0.0).toInt(), fat = d.optDouble("fat", 0.0).toInt(), carb = d.optDouble("carb", 0.0).toInt(),
@@ -42,7 +49,10 @@ data class Settings(val raw: JSONObject) {
         return (0 until a.length()).mapNotNull { i ->
             val c = a.optJSONObject(i) ?: return@mapNotNull null
             val id = c.optString("id"); val l = c.optString("label")
-            if (id.isBlank() || l.isBlank()) null else Cat(id, l, c.optString("label_ru"), c.optString("label_en"))
+            val sa = c.optJSONArray("subs")
+            val subs = if (sa == null) emptyList() else (0 until sa.length()).mapNotNull { j -> sa.optJSONObject(j)?.let { x ->
+                if (x.optString("id").isBlank() || x.optString("label").isBlank()) null else Sub(x.optString("id"), x.optString("label"), x.optString("label_ru"), x.optString("label_en")) } }
+            if (id.isBlank() || l.isBlank()) null else Cat(id, l, c.optString("label_ru"), c.optString("label_en"), subs)
         }
     }
     /** service charge %, 15 when not set (as on the web) */

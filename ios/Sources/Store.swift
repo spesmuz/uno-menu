@@ -158,6 +158,15 @@ enum Prefs {
 /* ---------- models ---------- */
 struct Cat: Identifiable, Equatable {
     let id: String, label: String, labelRu: String, labelEn: String
+    var subs: [Sub] = []
+    func name(_ l: String) -> String { l == "ru" ? labelRu.or(label) : l == "en" ? labelEn.or(label) : label }
+    /* where a dish stands among the sub-sections: their order, a dish with none goes last (as on the web) */
+    func subIdx(_ sub: String) -> Int { if subs.isEmpty { return 0 }; return subs.firstIndex { $0.id == sub && !sub.isEmpty } ?? 999 }
+}
+
+/* a sub-section inside a category, e.g. «Spirtli ichimliklar» → Viskilar, Pivalar (admin panel → Kategoriyalar) */
+struct Sub: Identifiable, Equatable {
+    let id: String, label: String, labelRu: String, labelEn: String
     func name(_ l: String) -> String { l == "ru" ? labelRu.or(label) : l == "en" ? labelEn.or(label) : label }
 }
 
@@ -165,16 +174,17 @@ struct Dish: Identifiable, Equatable {
     let id: String
     let raw: JSON
     let price: Int64, cat: String, order: Int
+    var sub: String = ""
     let imgId: String, videoId: String
     let weight: String, time: Int, kcal: Int, prot: Int, fat: Int, carb: Int, kcalEst: Bool
     func name(_ l: String) -> String { raw.loc("name", l) }
     func desc(_ l: String) -> String { raw.loc("desc", l) }
     func ingr(_ l: String) -> String { raw.loc("ingr", l) }
     static func from(_ id: String, _ d: JSON) -> Dish {
-        Dish(id: id, raw: d, price: d.l("price"), cat: d.s("cat"), order: d.i("order"), imgId: d.s("imgId"), videoId: d.s("videoId"),
+        Dish(id: id, raw: d, price: d.l("price"), cat: d.s("cat"), order: d.i("order"), sub: d.s("sub"), imgId: d.s("imgId"), videoId: d.s("videoId"),
              weight: d.s("weight"), time: d.i("time"), kcal: d.i("kcal"), prot: d.i("prot"), fat: d.i("fat"), carb: d.i("carb"), kcalEst: d.b("kcalEst"))
     }
-    static func == (a: Dish, b: Dish) -> Bool { a.id == b.id && a.price == b.price && a.imgId == b.imgId && a.videoId == b.videoId && a.name("uz") == b.name("uz") && a.desc("uz") == b.desc("uz") }
+    static func == (a: Dish, b: Dish) -> Bool { a.id == b.id && a.sub == b.sub && a.price == b.price && a.imgId == b.imgId && a.videoId == b.videoId && a.name("uz") == b.name("uz") && a.desc("uz") == b.desc("uz") }
 }
 
 struct Settings {
@@ -183,7 +193,8 @@ struct Settings {
     var cats: [Cat] {
         (raw.a("cats") ?? []).compactMap { c in
             let id = c.s("id"), l = c.s("label")
-            return id.blank || l.blank ? nil : Cat(id: id, label: l, labelRu: c.s("label_ru"), labelEn: c.s("label_en"))
+            let subs: [Sub] = (c.a("subs") ?? []).compactMap { x in x.s("id").blank || x.s("label").blank ? nil : Sub(id: x.s("id"), label: x.s("label"), labelRu: x.s("label_ru"), labelEn: x.s("label_en")) }
+            return id.blank || l.blank ? nil : Cat(id: id, label: l, labelRu: c.s("label_ru"), labelEn: c.s("label_en"), subs: subs)
         }
     }
     /* service charge %, 15 when not set (as on the web) */
@@ -260,11 +271,13 @@ final class Repo: ObservableObject {
 
     /* dishes in menu order: category order from the admin panel, then each dish's own order */
     func ordered(_ dishes: [Dish], _ cats: [Cat]) -> [Dish] {
-        var idx: [String: Int] = [:]
-        for (i, c) in cats.enumerated() { idx[c.id] = i }
+        var idx: [String: Int] = [:]; var byId: [String: Cat] = [:]
+        for (i, c) in cats.enumerated() { idx[c.id] = i; byId[c.id] = c }
         return dishes.sorted { a, b in
             let ia = idx[a.cat] ?? 999, ib = idx[b.cat] ?? 999
             if ia != ib { return ia < ib }
+            let sa = byId[a.cat]?.subIdx(a.sub) ?? 0, sb = byId[b.cat]?.subIdx(b.sub) ?? 0
+            if sa != sb { return sa < sb }
             if a.order != b.order { return a.order < b.order }
             return a.name("uz") < b.name("uz")
         }

@@ -134,6 +134,13 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
             Header(settings, seq, center?.cat, searchOpen, query, { query = it }, st.count(dishes), st.subtotal(dishes), canCall, st.calls["waiter"] != null,
                 onCat = ::pickCat, onSearch = { searchOpen = true; query = "" }, onSearchClose = { searchOpen = false; query = "" },
                 onWaiter = { st.send("waiter", table, dishes, settings.service, l) }, onCart = { Sfx.play("tick"); cartOpen = true }, onAdmin = onAdmin)
+            // sub-sections of the current category (Viskilar, Pivalar…): a second row; tapping one jumps to its first dish
+            val curCatObj = cats.firstOrNull { it.id == center?.cat }
+            val subsNow = remember(curCatObj, dishes) { curCatObj?.subs?.filter { s -> dishes.any { it.cat == curCatObj.id && it.sub == s.id } } ?: emptyList() }
+            if (!searchOpen && subsNow.isNotEmpty()) SubTabs(subsNow, center?.sub) { sid ->
+                val i = dishes.indexOfFirst { it.cat == curCatObj?.id && it.sub == sid }
+                if (i >= 0 && n > 0) { Sfx.play("tick"); val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + i) }
+            }
             if (searchOpen && query.isNotBlank()) {
                 Results(dishes, query, st) { d -> Sfx.play("dish"); searchOpen = false; query = ""; val i = dishes.indexOf(d); if (i >= 0) { goTo(i, false); openDetail(i) } }
             } else if (n == 0) {
@@ -278,6 +285,29 @@ private fun CatTabs(seq: List<Cat>, cur: String?, onPick: (String) -> Unit, modi
                 .padding(horizontal = (if (g.phone) 12 else 13).u()), contentAlignment = Alignment.Center) {
                 Text(c.name(l).uppercase(), color = if (on) Th.p.onText else C.tabText, fontFamily = NameFont, fontWeight = FontWeight.Bold,
                     fontSize = (if (g.phone) 11 else 12).fu(), letterSpacing = .06.em, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SubTabs(subs: List<Sub>, cur: String?, onPick: (String) -> Unit) {
+    val g = LocalGeo.current
+    val l = LocalLang.current
+    val state = rememberLazyListState()
+    val idx = subs.indexOfFirst { it.id == cur }
+    LaunchedEffect(idx) { if (idx >= 0) state.animateScrollToItem(idx, -120) }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(6.u()), contentPadding = PaddingValues(horizontal = 2.u())) {
+            itemsIndexed(subs, key = { _, s -> s.id }) { _, s ->
+                val on = s.id == cur
+                Box(Modifier.height((if (g.phone) 32 else 34).u()).clip(RoundedCornerShape(50))
+                    .background(if (on) Brush.verticalGradient(listOf(Th.p.onTop, Th.p.onBot)) else SolidColor(C.chip))
+                    .border(1.dp, if (on) Color.Transparent else C.chipLine, RoundedCornerShape(50))
+                    .clickable { onPick(s.id) }.padding(horizontal = (if (g.phone) 14 else 16).u()), contentAlignment = Alignment.Center) {
+                    Text(s.name(l), color = if (on) Th.p.onText else C.text, fontFamily = Manr, fontWeight = FontWeight.Bold,
+                        fontSize = (if (g.phone) 12.5 else 13.0).fu(), maxLines = 1)
+                }
             }
         }
     }
@@ -512,7 +542,7 @@ private fun DishCard(d: Dish, center: Boolean, playing: Boolean, player: android
         .background(Brush.radialGradient(listOf(Th.p.media1, Th.p.media2)))
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onMedia)) {
         if (d.imgId.isNotBlank()) AsyncImage(Repo.media(d.imgId), d.name(l), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        if (!wide) cats.find { it.id == d.cat }?.let { Badge((if (Th.p.mono) "✈ " else "") + it.name(l).uppercase(), Modifier.align(Alignment.TopStart).padding(14.u()), gold = true) }
+        if (!wide) cats.find { it.id == d.cat }?.let { Badge((if (Th.p.mono) "✈ " else "") + (it.subs.firstOrNull { x -> x.id == d.sub }?.name(l) ?: it.name(l)).uppercase(), Modifier.align(Alignment.TopStart).padding(14.u()), gold = true) }
         if (center && d.videoId.isNotBlank()) Badge("VIDEO", Modifier.align(Alignment.TopEnd).padding((if (wide) 8 else 14).u()), dot = true)
         Reviews.sums[d.id]?.takeIf { it.cnt > 0 }?.let { s -> RatingBadge(s, Modifier.align(Alignment.BottomStart).padding((if (wide) 8 else 14).u())) }
     }
@@ -539,7 +569,7 @@ private fun DishCard(d: Dish, center: Boolean, playing: Boolean, player: android
             .background(Brush.radialGradient(listOf(Th.p.media1, Th.p.media2)))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onMedia)) {
             if (d.imgId.isNotBlank()) AsyncImage(Repo.media(d.imgId), d.name(l), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            cats.find { it.id == d.cat }?.let { Badge((if (Th.p.mono) "✈ " else "") + it.name(l).uppercase(), Modifier.align(Alignment.TopStart).padding(14.u()), gold = true) }
+            cats.find { it.id == d.cat }?.let { Badge((if (Th.p.mono) "✈ " else "") + (it.subs.firstOrNull { x -> x.id == d.sub }?.name(l) ?: it.name(l)).uppercase(), Modifier.align(Alignment.TopStart).padding(14.u()), gold = true) }
             if (center && d.videoId.isNotBlank()) Badge("VIDEO", Modifier.align(Alignment.TopEnd).padding(14.u()), dot = true)
             Reviews.sums[d.id]?.takeIf { it.cnt > 0 }?.let { s -> RatingBadge(s, Modifier.align(Alignment.BottomStart).padding(14.u())) }
         }
