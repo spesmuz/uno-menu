@@ -1,0 +1,281 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project UNOAirways.xcodeproj -scheme UNOAirways -destination id=6FD57681-7F37-4D5C-A775-3586DD2CBB88 -derivedDataPath ../build "-only-testing:UNOAirwaysUITests/DemoTests/testDemo"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  gRPC: https://github.com/google/grpc-binary.git @ 1.69.1
+  Promises: https://github.com/google/promises.git @ 2.4.1
+  GoogleUtilities: https://github.com/google/GoogleUtilities.git @ 8.1.6
+  abseil: https://github.com/google/abseil-cpp-binary.git @ 1.2024072200.0
+  leveldb: https://github.com/firebase/leveldb.git @ 1.22.5
+  GoogleDataTransport: https://github.com/google/GoogleDataTransport.git @ 10.1.1
+  InteropForGoogle: https://github.com/google/interop-ios-for-google-sdks.git @ 101.0.0
+  GoogleAppMeasurement: https://github.com/google/GoogleAppMeasurement.git @ 11.15.0
+  SwiftProtobuf: https://github.com/apple/swift-protobuf.git @ 1.43.0
+  Firebase: https://github.com/firebase/firebase-ios-sdk @ 11.15.0
+  GoogleAdsOnDeviceConversion: https://github.com/googleads/google-ads-on-device-conversion-ios-sdk @ 2.3.0
+  GTMSessionFetcher: https://github.com/google/gtm-session-fetcher.git @ 4.5.0
+  nanopb: https://github.com/firebase/nanopb.git @ 2.30910.1
+  AppCheck: https://github.com/google/app-check.git @ 11.3.2
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:6FD57681-7F37-4D5C-A775-3586DD2CBB88, OS:26.2, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:6FD57681-7F37-4D5C-A775-3586DD2CBB88, OS:26.2, name:iPhone 17 Pro Max }
+2026-12-12 00:46:04.725112+0000 UNOAirwaysUITests-Runner[55424:158183] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-12 00:46:12.510.
+Test Suite 'UNOAirwaysUITests.xctest' started at 2026-12-12 00:46:12.513.
+Test Suite 'DemoTests' started at 2026-12-12 00:46:12.513.
+Test Case '-[UNOAirwaysUITests.DemoTests testDemo]' started.
+    t =     0.00s Start Test at 2026-12-12 00:46:12.516
+    t =     0.51s Set Up
+    t =     0.56s Open uz.uno.airways
+    t =     0.56s     Launch uz.uno.airways
+    t =    24.21s         Setting up automation session
+    t =    27.22s         Wait for uz.uno.airways to idle
+    t =    46.00s Swipe left Target Application 'uz.uno.airways'
+    t =    46.00s     Wait for uz.uno.airways to idle
+    t =    46.02s     Find the Target Application 'uz.uno.airways'
+    t =    48.02s     Check for interrupting elements affecting "UNO Airways" Application
+    t =    49.62s         Wait for com.apple.springboard to idle
+    t =    50.43s     Found 1 interrupting element:
+    t =    50.43s         Find the "“UNO Airways” Would Like to Send You Notifications" Alert
+    t =    50.49s "“UNO Airways” Would Like to Send You Notifications" Alert from Application 'com.apple.springboard'
+    t =    50.49s     Invoking UI interruption monitors for "“UNO Airways” Would Like to Send You Notifications" Alert from Application 'com.apple.springboard'
+    t =    50.49s         Find the "“UNO Airways” Would Like to Send You Notifications" Alert
+    t =    50.56s         Checking existence of `Button (Elements matching predicate 'userTestingAttributes CONTAINS "cancel-button"')`
+    t =    50.62s         Get all elements bound by accessibility element for: Elements matching predicate 'userTestingAttributes CONTAINS "default-button"'
+    t =    50.72s         Checking existence of `"Allow" Button`
+    t =    50.77s Default interruption handler attempting to dismiss alert by tapping "Allow" Button.
+    t =    50.82s         Tap "Allow" Button
+    t =    50.82s             Wait for com.apple.springboard to idle
+    t =    50.83s             Find the "Allow" Button
+    t =    50.89s             Check for interrupting elements affecting "Allow" Button
+    t =    50.99s             Synthesize event
+    t =    51.58s             Wait for com.apple.springboard to idle
+    t =    53.24s         Waiting 1.0s for Alert to not exist
+    t =    54.51s             Checking `Expect predicate `existsNoRetry == 0` for object Alert`
+    t =    54.59s                 Checking existence of `Alert`
+    t =    54.61s             Checking existence of `Alert`
+    t =    54.81s         Verifying handling...
+    t =    65.65s Confirmed successful handling of interrupting element
+    t =    65.65s     Synthesize event
+    t =    68.41s     Wait for uz.uno.airways to idle
+    t =    72.93s Swipe left Target Application 'uz.uno.airways'
+    t =    72.93s     Wait for uz.uno.airways to idle
+    t =    73.04s     Find the Target Application 'uz.uno.airways'
+    t =    80.07s     Check for interrupting elements affecting "UNO Airways" Application
+    t =   125.25s     Synthesize event
+    t =   125.54s         Failed: Unable to perform Swipe left on Target Application 'uz.uno.airways': visible frame is empty, which may happen if the element is offscreen.
+    t =   125.54s         Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   127.28s     Retrying `Swipe left Target Application 'uz.uno.airways'` (attempt #2)
+    t =   127.28s         Wait for uz.uno.airways to idle
+    t =   127.98s         Find the Target Application 'uz.uno.airways'
+    t =   130.70s         Check for interrupting elements affecting "UNO Airways" Application
+    t =   133.62s         Synthesize event
+    t =   134.60s         Wait for uz.uno.airways to idle
+    t =   140.16s Swipe left Target Application 'uz.uno.airways'
+    t =   140.16s     Wait for uz.uno.airways to idle
+    t =   140.26s     Find the Target Application 'uz.uno.airways'
+    t =   140.92s     Check for interrupting elements affecting "UNO Airways" Application
+    t =   141.68s     Synthesize event
+    t =   142.46s     Wait for uz.uno.airways to idle
+    t =   147.03s Swipe right Target Application 'uz.uno.airways'
+    t =   147.03s     Wait for uz.uno.airways to idle
+    t =   147.11s     Find the Target Application 'uz.uno.airways'
+    t =   148.06s     Check for interrupting elements affecting "UNO Airways" Application
+    t =   148.38s     Synthesize event
+    t =   149.31s     Wait for uz.uno.airways to idle
+    t =   152.36s Waiting 3.0s for "Bron" Button to exist
+    t =   153.42s     Checking `Expect predicate `existsNoRetry == 1` for object "Bron" Button`
+    t =   153.46s         Checking existence of `"Bron" Button`
+    t =   155.47s     Checking existence of `"Bron" Button`
+    t =   158.16s Tap "Bron" Button
+    t =   158.16s     Wait for uz.uno.airways to idle
+    t =   158.21s     Find the "Bron" Button
+    t =   166.32s     Check for interrupting elements affecting "Bron" Button
+    t =   169.55s     Synthesize event
+    t =   171.63s     Wait for uz.uno.airways to idle
+    t =   177.59s Waiting 5.0s for "Ismingiz" TextField to exist
+    t =   179.09s     Checking `Expect predicate `existsNoRetry == 1` for object "Ismingiz" TextField`
+    t =   179.20s         Checking existence of `"Ismingiz" TextField`
+    t =   183.33s         Capturing element debug description
+    t =   183.33s     Checking existence of `"Ismingiz" TextField`
+    t =   200.02s Collecting debug information to assist test failure triage
+    t =   200.02s     Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   200.46s Checking existence of `TextField (Element at index 1)`
+    t =   201.67s Find the TextField (Element at index 1)
+    t =   202.91s Tap "+998 " TextField
+    t =   202.91s     Wait for uz.uno.airways to idle
+    t =   202.94s     Find the "+998 " TextField
+    t =   203.69s     Check for interrupting elements affecting "+998 " TextField
+    t =   205.68s     Synthesize event
+    t =   206.89s     Wait for uz.uno.airways to idle
+    t =   208.86s Type '90 123 45 67' into "+998 " TextField
+    t =   209.06s     Wait for uz.uno.airways to idle
+    t =   209.37s     Find the "+998 " TextField
+    t =   217.09s     Check for interrupting elements affecting "+998 " TextField
+    t =   218.77s     Synthesize event
+    t =   218.90s         Get number of matches for: Elements containing elements matching predicate 'hasKeyboardFocus == 1'
+    t =   219.32s         Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   219.63s         Find: Descendants matching type TextField
+    t =   219.66s         Find: Element at index 1
+    t =   220.67s         Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   220.89s         Find: Descendants matching type TextField
+    t =   220.90s         Find: Element at index 1
+    t =   220.97s         Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   221.28s         Find: Descendants matching type TextField
+    t =   221.31s         Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   221.67s         Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   222.02s         Find: Descendants matching type TextField
+    t =   222.03s         Find: Element at index 1
+    t =   222.79s         Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   223.11s         Find: Descendants matching type TextField
+    t =   223.11s         Find: Element at index 1
+    t =   223.12s         Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   223.48s         Find: Descendants matching type TextField
+    t =   223.50s         Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   223.90s         Failed: Neither element nor any descendant has keyboard focus. Event dispatch snapshot: TextField, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+Element debug description:
+Attributes: TextField, 0x101c717b0, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+Element subtree:
+ →TextField, 0x101c717b0, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+Path to element:
+ →Application, 0x101e57540, pid: 55792, label: 'UNO Airways'
+  ↳Window (Main), 0x101c65d70, {{0.0, 0.0}, {440.0, 956.0}}
+   ↳Other, 0x101c64fd0, {{0.0, 0.0}, {440.0, 956.0}}
+    ↳Other, 0x101c656a0, {{0.0, 0.0}, {440.0, 956.0}}
+     ↳Other, 0x101c63e00, {{0.0, 0.0}, {440.0, 956.0}}
+      ↳Other, 0x101c63ab0, {{0.0, 0.0}, {440.0, 956.0}}
+       ↳ScrollView, 0x101c6f8d0, {{0.0, 0.0}, {440.0, 956.0}}
+        ↳Other, 0x101c6fc40, {{0.0, 62.0}, {440.0, 1268.7}}
+         ↳TextField, 0x101c717b0, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+Query chain:
+ →Find: Target Application 'uz.uno.airways'
+  Output: {
+    Application, 0x101cac160, pid: 55792, label: 'UNO Airways'
+  }
+  ↪︎Find: Descendants matching type TextField
+    Output: {
+      TextField, 0x101e710e0, {{46.0, 304.0}, {348.0, 22.0}}
+      TextField, 0x101e71320, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+    }
+    ↪︎Find: Element at index 1
+      Output: {
+        TextField, 0x101c85350, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+      }
+
+    t =   223.97s     Wait for uz.uno.airways to idle
+    t =   225.01s     Retrying `Type '90 123 45 67' into "+998 " TextField` (attempt #2)
+    t =   225.01s         Wait for uz.uno.airways to idle
+    t =   225.04s         Find the "+998 " TextField
+    t =   225.56s         Check for interrupting elements affecting "+998 " TextField
+    t =   226.23s         Synthesize event
+    t =   226.33s             Get number of matches for: Elements containing elements matching predicate 'hasKeyboardFocus == 1'
+    t =   226.79s             Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   227.17s             Find: Descendants matching type TextField
+    t =   227.21s             Find: Element at index 1
+    t =   229.84s             Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   230.70s             Find: Descendants matching type TextField
+    t =   230.70s             Find: Element at index 1
+    t =   230.72s             Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   231.38s             Find: Descendants matching type TextField
+    t =   231.62s             Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   233.32s             Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   233.62s             Find: Descendants matching type TextField
+    t =   233.63s             Find: Element at index 1
+    t =   244.20s             Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   245.15s             Find: Descendants matching type TextField
+    t =   245.15s             Find: Element at index 1
+    t =   245.17s             Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   245.61s             Find: Descendants matching type TextField
+    t =   245.63s             Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   246.52s             Failed: Neither element nor any descendant has keyboard focus. Event dispatch snapshot: TextField, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+Element debug description:
+Attributes: TextField, 0x101c77ac0, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+Element subtree:
+ →TextField, 0x101c77ac0, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+Path to element:
+ →Application, 0x101e5bfa0, pid: 55792, label: 'UNO Airways'
+  ↳Window (Main), 0x101e5bb80, {{0.0, 0.0}, {440.0, 956.0}}
+   ↳Other, 0x101e5af20, {{0.0, 0.0}, {440.0, 956.0}}
+    ↳Other, 0x101c8ed00, {{0.0, 0.0}, {440.0, 956.0}}
+     ↳Other, 0x101c73660, {{0.0, 0.0}, {440.0, 956.0}}
+      ↳Other, 0x101c72560, {{0.0, 0.0}, {440.0, 956.0}}
+       ↳ScrollView, 0x101e7a7c0, {{0.0, 0.0}, {440.0, 956.0}}
+        ↳Other, 0x101e7a8e0, {{0.0, 62.0}, {440.0, 1268.7}}
+         ↳TextField, 0x101c77ac0, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+Query chain:
+ →Find: Target Application 'uz.uno.airways'
+  Output: {
+    Application, 0x101e73930, pid: 55792, label: 'UNO Airways'
+  }
+  ↪︎Find: Descendants matching type TextField
+    Output: {
+      TextField, 0x101e64920, {{46.0, 304.0}, {348.0, 22.0}}
+      TextField, 0x101e64b60, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+    }
+    ↪︎Find: Element at index 1
+      Output: {
+        TextField, 0x101c85690, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+      }
+
+    t =   246.88s         Wait for uz.uno.airways to idle
+    t =   248.08s     Retrying `Type '90 123 45 67' into "+998 " TextField` (attempt #3)
+    t =   248.10s         Wait for uz.uno.airways to idle
+    t =   248.16s         Find the "+998 " TextField
+    t =   248.93s         Check for interrupting elements affecting "+998 " TextField
+    t =   250.01s         Synthesize event
+    t =   250.18s             Get number of matches for: Elements containing elements matching predicate 'hasKeyboardFocus == 1'
+    t =   250.89s             Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   251.24s             Find: Descendants matching type TextField
+    t =   251.24s             Find: Element at index 1
+    t =   252.68s             Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   253.00s             Find: Descendants matching type TextField
+    t =   253.01s             Find: Element at index 1
+    t =   253.01s             Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   253.60s             Find: Descendants matching type TextField
+    t =   253.61s             Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   254.23s             Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   254.66s             Find: Descendants matching type TextField
+    t =   254.67s             Find: Element at index 1
+    t =   255.46s             Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   255.83s             Find: Descendants matching type TextField
+    t =   255.84s             Find: Element at index 1
+    t =   255.84s             Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   256.19s             Find: Descendants matching type TextField
+    t =   256.20s             Requesting snapshot of accessibility hierarchy for app with pid 55792
+    t =   256.69s             Failed: Neither element nor any descendant has keyboard focus. Event dispatch snapshot: TextField, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+Element debug description:
+Attributes: TextField, 0x101e686f0, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+Element subtree:
+ →TextField, 0x101e686f0, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+Path to element:
+ →Application, 0x101c8a1d0, pid: 55792, label: 'UNO Airways'
+  ↳Window (Main), 0x101c8a8a0, {{0.0, 0.0}, {440.0, 956.0}}
+   ↳Other, 0x101cc14b0, {{0.0, 0.0}, {440.0, 956.0}}
+    ↳Other, 0x101cc1140, {{0.0, 0.0}, {440.0, 956.0}}
+     ↳Other, 0x101c89420, {{0.0, 0.0}, {440.0, 956.0}}
+      ↳Other, 0x101c8a550, {{0.0, 0.0}, {440.0, 956.0}}
+       ↳ScrollView, 0x101e67cd0, {{0.0, 0.0}, {440.0, 956.0}}
+        ↳Other, 0x101e67df0, {{0.0, 62.0}, {440.0, 1268.7}}
+         ↳TextField, 0x101e686f0, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+Query chain:
+ →Find: Target Application 'uz.uno.airways'
+  Output: {
+    Application, 0x101cddaf0, pid: 55792, label: 'UNO Airways'
+  }
+  ↪︎Find: Descendants matching type TextField
+    Output: {
+      TextField, 0x101e8f2a0, {{46.0, 304.0}, {348.0, 22.0}}
+      TextField, 0x101e8f4e0, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+    }
+    ↪︎Find: Element at index 1
+      Output: {
+        TextField, 0x101cac820, {{46.0, 385.3}, {348.0, 23.7}}, value: +998 
+      }
+
+    t =   256.70s         Wait for uz.uno.airways to idle
+    t =   256.76s     Requesting snapshot of accessibility hierarchy for app with pid 55792
