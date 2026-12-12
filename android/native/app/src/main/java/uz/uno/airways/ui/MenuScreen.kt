@@ -94,6 +94,10 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     val centerIdx by remember(pos) { derivedStateOf { pos.value.roundToInt() } }
     val center = if (n == 0) null else dishes[centerIdx.mod(n)]
     val canCall = table.isNotBlank() && settings.callsOn
+    // restaurant tablets: a new table picked on unlock (ui/ZonePick.kt)
+    var lastTable by remember { mutableStateOf(table) }
+    LaunchedEffect(table) { if (table != lastTable) { lastTable = table; st.resetCalls() } }
+    TablePick.toast?.let { m -> LaunchedEffect(m) { st.toast(m); TablePick.toast = null } }
     var searchOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var detail by remember { mutableStateOf<Int?>(null) }        // index of the dish shown in the detail view

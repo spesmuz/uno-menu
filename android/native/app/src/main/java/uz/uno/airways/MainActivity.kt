@@ -42,6 +42,17 @@ class MainActivity : ComponentActivity() {
     private var kioskState = mutableStateOf(false)
     private var tableState = mutableStateOf("")
     private val lang by lazy { LangState() }
+    /* restaurant tablets: the screen went off → on unlock the waiter picks the zone and table (admin switch) */
+    private var wasOff = false
+    private val screen = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context, i: Intent) {
+            when (i.action) {
+                Intent.ACTION_SCREEN_OFF -> wasOff = true
+                Intent.ACTION_USER_PRESENT, Intent.ACTION_SCREEN_ON -> if (AppLife.resumed) unlocked()
+            }
+        }
+    }
+    private fun unlocked() { if (!wasOff) return; wasOff = false; TablePick.ask(Repo.settings.value) }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -64,6 +75,9 @@ class MainActivity : ComponentActivity() {
         kioskState.value = Prefs.kiosk; tableState.value = Prefs.table
         Reviews.init()
         Sfx.init(this)
+        androidx.core.content.ContextCompat.registerReceiver(this, screen, android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT)
+        }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         /* lowest priority: screens register their own Back first. On the menu itself Back hides the app (keeps its state); a kiosk tablet ignores it */
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { if (!Kiosk.on()) moveTaskToBack(true) }
@@ -112,6 +126,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() { super.onPause(); AppLife.resumed = false }
+    override fun onDestroy() { try { unregisterReceiver(screen) } catch (_: Exception) {}; super.onDestroy() }
 
     /** restaurant tablets: 60 Hz is plenty for a menu; a 90/120 Hz screen makes a modest GPU draw 1.5–2× the frames */
     private fun prefer60() {
@@ -135,6 +150,7 @@ class MainActivity : ComponentActivity() {
         Kiosk.screenOn(this); Kiosk.pin(this)
         if (Kiosk.on()) { h.removeCallbacks(pinLater); h.postDelayed(pinLater, 700); if (Kiosk.repin) { h.postDelayed(pinLater, 1800); Kiosk.repin = false } }
         route()
+        unlocked()
     }
 
     override fun onWindowFocusChanged(f: Boolean) {
@@ -146,13 +162,16 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Root(lang: LangState, kiosk: Boolean, table: String) {
+private fun Root(lang: LangState, kiosk: Boolean, table0: String) {
     val act = LocalContext.current as MainActivity
     val conf = LocalConfiguration.current
     val all by Repo.dishes.collectAsState()
     val settings by Repo.settings.collectAsState()
     // the menu theme chosen in the admin panel (applied live; an empty settings doc before loading keeps the last one)
     LaunchedEffect(settings) { if (settings.raw.length() > 0) Th.set(settings.theme) }
+    /* the table the waiter picked on unlock wins over the one the admin set (ui/ZonePick.kt) */
+    val pickVer = TablePick.ver
+    val table = remember(table0, settings, pickVer) { TablePick.current(settings).ifBlank { table0 } }
     /* webTabsOn(): the bar only on phones (smaller side < 600), never on a kiosk */
     val tabs = minOf(conf.screenWidthDp, conf.screenHeightDp) < 600 && !kiosk
     var rate by remember { mutableStateOf(rateCandidate()) }
@@ -187,6 +206,8 @@ private fun Root(lang: LangState, kiosk: Boolean, table: String) {
             AiChatScreen { AppNav.aiOpen = false }
         }
       }
+        androidx.compose.animation.AnimatedVisibility(TablePick.open && !veil, enter = androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.fadeOut()) { ZonePicker(settings) }
         androidx.compose.animation.AnimatedVisibility(veil, enter = androidx.compose.animation.EnterTransition.None,
             exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(350))) { RotateVeil() }
     }

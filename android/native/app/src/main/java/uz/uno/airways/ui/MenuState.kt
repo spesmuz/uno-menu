@@ -47,6 +47,8 @@ class MenuState(private val scope: CoroutineScope) {
     class Call(val id: Long)
     val calls = mutableStateMapOf<String, Call>()
     private val watchers = HashMap<String, Job>()
+    /** another table was picked: a pending call belongs to the old table */
+    fun resetCalls() { watchers.values.forEach { it.cancel() }; watchers.clear(); calls.clear() }
 
     fun send(kind: String, table: String, all: List<Dish>, service: Int, lang: String) {
         if (calls[kind] != null) { toast(tr(lang, if (kind == "bill") "billSent" else "waitPlease")); return }

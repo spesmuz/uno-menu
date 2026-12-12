@@ -37,6 +37,8 @@ object Prefs {
 
     /* device set-up mirrored from the admin panel (web screen inside the app) */
     var table: String get() = s("table"); set(v) = put("table", v.ifBlank { null })
+    /* the zone + table the waiter picked on unlock: {"zone","t","at"} (ui/ZonePick.kt) */
+    var tablePick: String get() = s("tablePick"); set(v) { p.edit().apply { if (v.isBlank()) remove("tablePick") else putString("tablePick", v) }.commit() }
     /* the staff role is written to disk at once (commit): the phone may be closed right after the admin sets it */
     var deviceMode: String get() = s("deviceMode"); set(v) { p.edit().apply { if (v.isBlank()) remove("deviceMode") else putString("deviceMode", v) }.commit() }
     var kiosk: Boolean get() = p.getBoolean("kiosk", false); set(v) = p.edit().putBoolean("kiosk", v).commit().let { }
