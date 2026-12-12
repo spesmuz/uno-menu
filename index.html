@@ -5319,7 +5319,10 @@ async function aiLookup(img, hint, signal){
     'Reply with ONLY this JSON, no other text: {"kind":"drink|dish","name":"Uzbek Latin name — keep brand names as on the label","name_ru":"","name_en":"","desc":"","desc_ru":"","desc_en":"","facts":"","facts_ru":"","facts_en":"","volume":"e.g. 0,75 l","abv":"","kcal":0,"protein":0,"fat":0,"carbs":0,"cat_id":"","sub_id":"","new_sub":"","confidence":"high|medium|low"}';
   var part=await S.sample.toPart(img), r=null, srcs=[], web=false, errs=[];
   /* Google Search grounding: the admin's usual model first, then Gemini 2.5 Flash (its free tier includes search) */
-  var models=[null,"gemini-2.5-flash","gemini-flash-latest"];
+  var models=[null,"gemini-2.5-flash","gemini-flash-latest"], quota=false;
+  /* the key's plan has no search quota (free tier): don't spend 3 slow requests on it again for 6 hours */
+  var offT=0; try{ offT=+localStorage.getItem("uno_ground_off")||0; }catch(_){}
+  if(Date.now()-offT<6*3600e3){ models=[]; quota=true; errs.push("Google qidiruvi kvotasi yo'q"); }
   for(var mi=0; mi<models.length && !web; mi++){
     try{
       var js=await S.sample.call({contents:[{role:"user",parts:[{text:prompt},part]}],tools:[{google_search:{}}],generationConfig:{temperature:0.2}},{signal:signal, timeout:90000, model:models[mi]||undefined});
@@ -5331,11 +5334,13 @@ async function aiLookup(img, hint, signal){
       if(rr && (searched || !r)){ r=rr; srcs=s2; web=searched; }
       if(!searched) errs.push((js._model||models[mi]||"?")+": qidirmadi");
     }catch(e){ if(e&&(e.code==="cancelled"||e.code==="bad_key"||e.code==="session"||e.code==="no_key"||e.code==="no_sql")) throw e;
-      errs.push((models[mi]||"asosiy")+": "+String((e&&(e.msg||e.code||e.message))||e).slice(0,90)); }
+      var em=String((e&&(e.msg||e.code||e.message))||e);
+      if(e&&e.code==="rate_limited" || /RESOURCE_EXHAUSTED|quota|billing/i.test(em)){ quota=true; try{ localStorage.setItem("uno_ground_off",String(Date.now())); }catch(_){} errs=["Google qidiruvi kvotasi yo'q"]; break; }
+      errs.push((models[mi]||"asosiy")+": "+em.slice(0,90)); }
   }
   /* no web search at all: answer from the photo and the model's own knowledge */
   if(!r){ r=await S.sample.json(prompt.replace("USE GOOGLE SEARCH to check","Use what you know to state"),{signal:signal, images:[img], modelTier:"default"}); }
-  return {r:r, srcs:srcs, web:web, why:errs.join("; ")};
+  return {r:r, srcs:srcs, web:web, why:quota?"Gemini kalitining tarifida Google qidiruvi yo'q — Google AI Studio'da to'lovni (billing) yoqing":errs.join("; ")};
 }
 function srcLinks(srcs){ return srcs.map(function(x){ return '<a href="'+esc(x.u)+'" target="_blank" rel="noopener" style="color:var(--gold)">'+esc(String(x.t).slice(0,40))+'</a>'; }).join(" · "); }
 async function aiIdentify(){
@@ -8002,7 +8007,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v250";
+var APP_V="uno-v251";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
