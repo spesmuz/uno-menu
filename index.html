@@ -50,6 +50,13 @@ input,select,textarea{font-family:inherit}
 .tabs.fade-l{-webkit-mask-image:linear-gradient(to right,rgba(0,0,0,.15) 0,#000 46px,#000 100%);mask-image:linear-gradient(to right,rgba(0,0,0,.15) 0,#000 46px,#000 100%)}
 .tabs.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,rgba(0,0,0,.15) 0,#000 46px,#000 calc(100% - 46px),rgba(0,0,0,.15) 100%);mask-image:linear-gradient(to right,rgba(0,0,0,.15) 0,#000 46px,#000 calc(100% - 46px),rgba(0,0,0,.15) 100%)}
 .tab{height:40px;padding:0 13px;border-radius:20px;border:0;background:transparent;color:#C9C3B8;font-family:Montserrat;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;transition:background .35s,color .35s,box-shadow .35s}
+.subtabs{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);display:flex;gap:6px;max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none;padding:2px;z-index:299;animation:subIn .35s ease both}
+.subtabs::-webkit-scrollbar{display:none}
+.subtabs button{flex:none;height:32px;padding:0 15px;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:rgba(16,17,21,.74);color:#D9D3C8;font-family:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .3s,color .3s,border-color .3s;cursor:pointer}
+.subtabs button[aria-pressed="true"]{background:var(--gold);color:#15120C;border-color:transparent}
+@keyframes subIn{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
+#stage:not(.portrait).has-subs #carousel{padding-top:36px}
+#stage.phone .subtabs button{height:30px;padding:0 13px;font-size:12px}
 .tabs.tight .tab{padding:0 9px;font-size:11px;letter-spacing:.04em}
 .tabs.tighter .tab{padding:0 7px;font-size:10.5px;letter-spacing:.02em}
 .tab[aria-pressed="true"]{background:var(--gold);color:#17130A;box-shadow:0 4px 18px rgba(232,176,75,.35)}
@@ -170,6 +177,9 @@ input,select,textarea{font-family:inherit}
 @keyframes zoomIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.07)}}
 .catrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.subrows{margin:-2px 0 14px 22px;padding-left:12px;border-left:2px solid rgba(255,255,255,.12)}
+.catrow.sub input{height:36px;font-size:13px}
+.catrow.sub.add{grid-template-columns:minmax(0,1fr) auto}
 .catrow input{height:40px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:#1F2126;color:var(--text);font-size:14px;min-width:0}
 .ltabs{display:flex;gap:6px}
 .ltabs button{height:36px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#23252B;font-size:13px;font-weight:700}
@@ -1610,6 +1620,7 @@ h2.wsec{margin-top:22px}
       <div class="logo" id="logoBox"><img id="rLogo" class="hidden" alt="Restoran logotipi" draggable="false"><div class="lt"><b id="rName">RESTORAN</b><span id="rSub">RESTORAN</span></div></div>
       <div class="tabs-wrap">
         <nav class="tabs noscroll" id="tabs" aria-label="Kategoriyalar"></nav>
+        <div class="subtabs noscroll hidden" id="subTabs" role="group" aria-label="Bo'limlar"></div>
         <label class="search-box hidden" id="searchBox"><span class="sr" id="searchLbl">Taom qidirish</span><input type="search" id="searchInput" placeholder="Taom nomi yoki tarkibi…"><button class="icon-btn" style="width:36px;height:36px;border:0;background:#26282F" id="searchClose" aria-label="Qidiruvni yopish"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></label>
       </div>
       <button class="icon-btn" id="searchBtn" aria-label="Qidirish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
@@ -1678,7 +1689,14 @@ function vblob(id){ if(!id) return blob(id); if(APPLE_HQ&&!LIGHT_MEDIA&&VOPT[id+
 function blob(id){ if(!id) return ""; if(VOPT[id]) return VOPT[id]; if(/^(https?:|data:|blob:)/.test(id)||id.indexOf("/")>=0) return id; return SB_URL+"/storage/v1/object/public/"+SB_BUCKET+"/"+encodeURIComponent(id); }
 function cats(){ return (S.settings.cats||[]).slice(); }
 function catLabel(id){ var c=cats().find(function(x){return x.id===id;}); return c?c.label:""; }
-function dishesOf(cat){ var adm=S.view==="admin"; return S.dishes.filter(function(d){return d.cat===cat && (adm||!d.stop);}).sort(function(a,b){return (a.order||0)-(b.order||0) || String(a.name).localeCompare(String(b.name));}); }
+function dishesOf(cat){ var adm=S.view==="admin"; return S.dishes.filter(function(d){return d.cat===cat && (adm||!d.stop);}).sort(function(a,b){return subIdx(a)-subIdx(b) || (a.order||0)-(b.order||0) || String(a.name).localeCompare(String(b.name));}); }
+/* sub-sections inside a category (e.g. «Spirtli ichimliklar» → Viskilar, Pivalar, Vinolar): cat.subs=[{id,label,label_ru,label_en}], dish.sub=id.
+   Dishes follow the order of the sub-sections; a dish with none goes last. */
+function subsOf(cid){ var c=cats().find(function(x){return x.id===cid;}); return (c&&Array.isArray(c.subs))?c.subs:[]; }
+function subIdx(d){ var ss=subsOf(d.cat); if(!ss.length) return 0; var i=d.sub?ss.findIndex(function(x){return x.id===d.sub;}):-1; return i<0?999:i; }
+function subOf(d){ return d&&d.sub ? subsOf(d.cat).find(function(x){return x.id===d.sub;})||null : null; }
+function dCatL(d){ var x=subOf(d); return x?subName(x):catL(d.cat); }
+function subName(s){ return !s?"":((typeof S!=="undefined"&&S.lang&&S.lang!=="uz"&&s["label_"+S.lang])||s.label); }
 function slug(s){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,30) || ("k"+Date.now().toString(36)); }
 var ICON = {scooter:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h7M14 6h3l2 7M4 13h7l2-4h-3M17 13h-4"/></svg>',
 pin:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
@@ -2711,7 +2729,7 @@ function buildSlides(){
     empty.classList.remove("hidden");
     var m = !S.loadedDishes ? t("loading") : t("empty");
     empty.innerHTML='<b style="font-size:18px;color:var(--text)">'+esc(m)+'</b>'+(S.canEdit&&S.loadedDishes?'<a class="btn gold" href="#admin">Admin panel</a>':'');
-    $("prevBtn").classList.add("hidden"); $("nextBtn").classList.add("hidden"); $("dots").innerHTML=""; return;
+    $("prevBtn").classList.add("hidden"); $("nextBtn").classList.add("hidden"); $("dots").innerHTML=""; renderSubs(); return;
   }
   empty.classList.add("hidden");
   var many=curList.length>1 || catSeq().length>1;
@@ -2728,7 +2746,7 @@ function buildSlides(){
   });
   buildGhosts(used);
   hideUnused(used);
-  renderDots(); layout(true);
+  renderDots(); layout(true); renderSubs();
 }
 function hideUnused(used){
   Object.keys(POOL).forEach(function(id){ POOL[id].forEach(function(el){
@@ -2761,11 +2779,24 @@ function buildGhosts(used){
     else {
       m.querySelectorAll("video").forEach(releaseVideo); m.classList.remove("has-vid");
       m.dataset.k=want;
-      m.innerHTML='<button class="sel" data-gsel="'+vi+'" aria-label="'+esc(dn(d))+' — '+esc(t("toCenter"))+'">'+mediaThumb(d)+'</button><span class="badge cat">'+esc(catL(d.cat))+'</span>'+rvBadge(d);
+      m.innerHTML='<button class="sel" data-gsel="'+vi+'" aria-label="'+esc(dn(d))+' — '+esc(t("toCenter"))+'">'+mediaThumb(d)+'</button><span class="badge cat">'+esc(dCatL(d))+'</span>'+rvBadge(d);
       m.querySelectorAll("img[data-fit]").forEach(fitImg);
     }
     fillSlide(el,d); ghostNodes.push(el);
   });
+}
+function renderSubs(){
+  var el=$("subTabs"); if(!el) return;
+  var list=curList||[], used=S.cat?subsOf(S.cat).filter(function(x){ return list.some(function(d){ return d.sub===x.id; }); }):[];
+  var hide=!used.length || $("tabs").classList.contains("hidden");
+  var key=S.cat+"|"+S.lang+"|"+used.map(function(x){ return x.id+":"+subName(x); }).join(",");
+  if(el._key!==key){ el._key=key; el.innerHTML=used.map(function(x){ return '<button type="button" data-sub="'+esc(x.id)+'" aria-pressed="false">'+esc(subName(x))+'</button>'; }).join(""); }
+  el.classList.toggle("hidden",hide); var st=$("stage"); if(st) st.classList.toggle("has-subs",!hide); subMark();
+}
+function subMark(){
+  var el=$("subTabs"); if(!el||el.classList.contains("hidden")) return;
+  var d=curList[S.idx], sid=(d&&d.sub)||"";
+  el.querySelectorAll("button").forEach(function(b){ var on=b.dataset.sub===sid; if(b.getAttribute("aria-pressed")!==String(on)){ b.setAttribute("aria-pressed",String(on)); if(on&&el.scrollWidth>el.clientWidth) el.scrollTo({left:Math.max(0,b.offsetLeft-el.clientWidth/2+b.offsetWidth/2),behavior:"smooth"}); } });
 }
 function renderDots(){
   var h=""; curList.forEach(function(d,i){ h+='<button data-dot="'+i+'" aria-label="'+esc(dn(d))+'" aria-current="'+(i===S.idx)+'"><span></span></button>'; });
@@ -2804,7 +2835,7 @@ function layout(initial){
   });
   if(nj.length){ requestAnimationFrame(function(){ requestAnimationFrame(function(){ nj.forEach(function(el){ el.classList.remove("nojump"); }); }); }); }
   updateMedia();
-  var dots=$("dots").querySelectorAll("button"); dots.forEach(function(b,i){ b.setAttribute("aria-current", String(i===S.idx)); });
+  var dots=$("dots").querySelectorAll("button"); dots.forEach(function(b,i){ b.setAttribute("aria-current", String(i===S.idx)); }); subMark();
 }
 /* a photo fills the whole frame (like the video) unless it is a cut-out PNG with transparent corners */
 /* the answer is remembered per picture: reading pixels decodes the whole photo on the main thread,
@@ -3025,7 +3056,7 @@ function updateMedia(){
     m.querySelectorAll("video").forEach(releaseVideo);
     m.querySelectorAll("canvas.frost").forEach(function(c){ c.remove(); });
     m.classList.remove("has-vid");   /* new content: show the photo again until its video starts */
-    var cl='<span class="badge cat">'+esc(catL(d.cat))+'</span>';
+    var cl='<span class="badge cat">'+esc(dCatL(d))+'</span>';
     if(center){
       var open='<button class="sel open" data-more="'+esc(d.id)+'" aria-label="'+esc(dn(d))+' — '+esc(t("more"))+'"></button>';
       if(d.videoId){
@@ -3062,6 +3093,7 @@ function go(n){
 $("prevBtn").onclick=function(){ SFX.swipe(); go(S.idx-1); };
 $("nextBtn").onclick=function(){ SFX.swipe(); go(S.idx+1); };
 $("dots").addEventListener("click",function(e){ var b=e.target.closest("[data-dot]"); if(b) go(+b.dataset.dot); });
+$("subTabs").addEventListener("click",function(e){ var b=e.target.closest("[data-sub]"); if(!b) return; var i=curList.findIndex(function(d){ return d.sub===b.dataset.sub; }); if(i>=0&&i!==S.idx){ try{ SFX.tick(); }catch(_){} go(i); } });
 slidesEl.addEventListener("click",function(e){
   if(swiped){ e.stopPropagation(); e.preventDefault(); swiped=false; return; }
   var mo=e.target.closest("[data-more]"); if(mo){ SFX.dish(); openDetail(mo.dataset.more); return; }
@@ -3297,7 +3329,7 @@ function detailInfoHTML(d){
   if(d.kcal) facts='<div class="fact kcal"><small>'+esc(t("cal"))+(d.kcalEst?' · '+esc(t("approx")):'')+'</small><b>'+(d.kcalEst?'≈ ':'')+num(d.kcal)+' '+esc(t("kcal"))+'</b></div>'+facts;
   var mac=[["prot",d.prot],["fat",d.fat],["carb",d.carb]].filter(function(x){return x[1];});
   if(mac.length) facts+='<div class="fact macros">'+mac.map(function(x){ return '<span><small>'+esc(t(x[0]))+'</small><b>'+num(x[1])+' '+esc(t("g"))+'</b></span>'; }).join("")+'</div>';
-  return '<span class="d-cat">'+esc(catL(d.cat))+'</span><h2 class="d-name">'+esc(dn(d))+'</h2><b class="d-price">'+fmtL(d.price)+'</b>'+
+  return '<span class="d-cat">'+esc(catL(d.cat)+(subOf(d)?" · "+subName(subOf(d)):""))+'</span><h2 class="d-name">'+esc(dn(d))+'</h2><b class="d-price">'+fmtL(d.price)+'</b>'+
     (dd(d)?'<p class="d-desc">'+esc(dd(d))+'</p>':'')+
     (di(d)?'<div class="d-ingr"><small>'+esc(t("ingr"))+'</small><p>'+esc(di(d))+'</p></div>':'')+
     (facts?'<div class="d-facts">'+facts+'</div>':'')+
@@ -3931,7 +3963,7 @@ $("waiterBtn").onclick=function(){ sendCall("waiter"); };
 
 // search
 function setSearch(open){
-  $("searchBox").classList.toggle("hidden",!open); $("tabs").classList.toggle("hidden",open);
+  $("searchBox").classList.toggle("hidden",!open); $("tabs").classList.toggle("hidden",open); renderSubs();
   if(open){ $("searchInput").value=""; $("searchInput").focus(); } else { S.query=""; showResults(false); }
 }
 /* ================= UNO AI for guests: tells about the menu and suggests dishes; it changes nothing ================= */
@@ -4428,6 +4460,12 @@ function renderAdmin(){
   cats().forEach(function(c,i){
     h+='<div class="catrow"><input data-cl="'+esc(c.id)+'" data-l="uz" value="'+esc(c.label)+'" placeholder="O\'zbekcha" aria-label="O\'zbekcha nomi" '+(ro?"disabled":"")+'><input data-cl="'+esc(c.id)+'" data-l="ru" value="'+esc(c.label_ru||"")+'" placeholder="Русский" aria-label="Ruscha nomi" '+(ro?"disabled":"")+'><input data-cl="'+esc(c.id)+'" data-l="en" value="'+esc(c.label_en||"")+'" placeholder="English" aria-label="Inglizcha nomi" '+(ro?"disabled":"")+'>'+
       (ro?'<span></span><span></span>':'<button class="btn sm" data-a="catUp" data-i="'+i+'" aria-label="Yuqoriga" '+(i===0?"disabled":"")+'>'+ICON.up+'</button><button class="btn sm danger" data-a="catDel" data-id="'+esc(c.id)+'" aria-label="O\'chirish">'+ICON.x+'</button>')+'</div>';
+    /* sub-sections of this category: Viskilar, Pivalar… (guests get a second row of buttons) */
+    var ss=c.subs||[];
+    if(ss.length||!ro) h+='<div class="subrows">'+ss.map(function(x,j){ var n=S.dishes.filter(function(d){ return d.cat===c.id&&d.sub===x.id; }).length;
+      return '<div class="catrow sub"><input data-sl="'+esc(c.id)+'" data-sid="'+esc(x.id)+'" data-l="uz" value="'+esc(x.label)+'" placeholder="O\'zbekcha" aria-label="Ichki bo\'lim nomi" '+(ro?"disabled":"")+'><input data-sl="'+esc(c.id)+'" data-sid="'+esc(x.id)+'" data-l="ru" value="'+esc(x.label_ru||"")+'" placeholder="Русский" '+(ro?"disabled":"")+'><input data-sl="'+esc(c.id)+'" data-sid="'+esc(x.id)+'" data-l="en" value="'+esc(x.label_en||"")+'" placeholder="English" '+(ro?"disabled":"")+'>'+
+        (ro?'<span></span><span></span>':'<button class="btn sm" data-a="subUp" data-c="'+esc(c.id)+'" data-i="'+j+'" aria-label="Yuqoriga" '+(j===0?"disabled":"")+'>'+ICON.up+'</button><button class="btn sm danger" data-a="subDel" data-c="'+esc(c.id)+'" data-id="'+esc(x.id)+'" aria-label="O\'chirish" title="'+n+' ta taom">'+ICON.x+'</button>')+'</div>'; }).join("")+
+      (ro?'':'<div class="catrow sub add"><input id="newSub_'+esc(c.id)+'" maxlength="30" placeholder="+ «'+esc(c.label)+'» ichida bo\'lim, masalan: Viskilar"><button class="btn sm" data-a="addSub" data-c="'+esc(c.id)+'">'+ICON.plus+' Bo\'lim</button></div>')+'</div>';
   });
   if(!ro) h+='<div class="a-row" style="margin-top:12px"><button class="btn gold" data-a="saveCats">Nomlarni saqlash</button></div><div class="catrow" style="margin-top:16px"><input id="newCat" maxlength="30" placeholder="Yangi kategoriya (o\'zbekcha)"><input id="newCatRu" maxlength="30" placeholder="Русский"><input id="newCatEn" maxlength="30" placeholder="English"><button class="btn" data-a="addCat">'+ICON.plus+' Qo\'shish</button><span></span></div>';
   h+='<div id="catMsg"></div></section>';
@@ -4694,7 +4732,7 @@ Hub.menu=function(){
     h+='<div class="bx-card bx-emptycat"><b>«'+esc(ec.label)+'» bo\'limida taom yo\'q</b><span>Taomsiz bo\'limlar mehmonlar menyusida ko\'rinmaydi. Taom qo\'shing yoki bo\'limni o\'chiring.</span><div class="bx-2btn">'+(S.canEdit?'<button type="button" class="bx-gold-btn big" data-a="new">+ Taom qo\'shish</button>':'')+'<button type="button" class="bx-ghost-btn big" data-go="Kategoriyalar">Kategoriyalar</button></div></div>';
   } else {
     h+='<div class="bx-dishes">'+(list.length?list.map(function(d){
-      var cl=cur==="all"||cur==="stop"?catLabel(d.cat):"";
+      var so=subOf(d), cl=cur==="all"||cur==="stop"?catLabel(d.cat)+(so?" · "+so.label:""):(so?so.label:"");
       return '<div class="bx-dish bx-tap'+(d.stop?' stopped':'')+'" role="button" tabindex="0" data-a="edit" data-id="'+esc(d.id)+'" aria-label="'+esc(d.name)+' — tahrirlash"><div class="ph">'+(d.imgId?'<img alt="" loading="lazy" src="'+blob(d.imgId)+'">':'Surat')+(d.stop?'<span class="stp">Stop</span>':'')+'</div><div class="bd"><b>'+esc(d.name)+'</b>'+(cl?'<small>'+esc(cl)+'</small>':'')+'<div><span class="fare"><b>'+fmtUZ(d.price)+'</b></span>'+
         (S.canEdit?'<button type="button" class="bx-sw'+(d.stop?'':' on')+'" data-hub="stop" data-id="'+esc(d.id)+'" role="switch" aria-checked="'+(!d.stop)+'" aria-label="'+esc(d.name)+': menyuda ko\'rinadi"><span>'+(d.stop?'Stop':'Menyuda')+'</span><i></i></button>':'<em class="'+(d.stop?'off':'ok')+'">'+(d.stop?'Stop':'Menyuda')+'</em>')+'</div></div></div>'; }).join(""):'<p class="bx-empty">'+(cur==="stop"?'Stop-list bo\'sh. Hamma taomlar menyuda.':'Taom yo\'q.')+'</p>')+'</div>';
   }
@@ -5030,8 +5068,25 @@ A.addEventListener("click", async function(e){
       cs.push({id:nid,label:lab,label_ru:$("newCatRu").value.trim(),label_en:$("newCatEn").value.trim()}); await saveSettings({cats:cs});
     }
     else if(act==="saveCats"){
-      var cs2=cats().map(function(c){ function v(l){ var inp=A.querySelector('[data-cl="'+c.id+'"][data-l="'+l+'"]'); return inp?inp.value.trim():""; } return {id:c.id,label:v("uz")||c.label,label_ru:v("ru"),label_en:v("en")}; });
+      var cs2=cats().map(function(c){ function v(l){ var inp=A.querySelector('[data-cl="'+c.id+'"][data-l="'+l+'"]'); return inp?inp.value.trim():""; }
+        function sv(x,l){ var inp=A.querySelector('[data-sl="'+c.id+'"][data-sid="'+x.id+'"][data-l="'+l+'"]'); return inp?inp.value.trim():(l==="uz"?x.label:(x["label_"+l]||"")); }
+        var o=Object.assign({},c,{label:v("uz")||c.label,label_ru:v("ru"),label_en:v("en")});
+        if(c.subs) o.subs=c.subs.map(function(x){ return Object.assign({},x,{label:sv(x,"uz")||x.label,label_ru:sv(x,"ru"),label_en:sv(x,"en")}); });
+        return o; });
       await saveSettings({cats:cs2}); msg($("catMsg"),"Kategoriyalar saqlandi.","ok");
+    }
+    else if(act==="addSub"||act==="subUp"||act==="subDel"){
+      var cid=b.dataset.c, csx=cats().map(function(c){ return Object.assign({},c); }), cc=csx.find(function(c){ return c.id===cid; }); if(!cc) return;
+      var subs=(cc.subs||[]).slice();
+      if(act==="addSub"){
+        var inp=$("newSub_"+cid), lab=inp?inp.value.trim():""; if(!lab){ msg($("catMsg"),"Bo'lim nomini yozing, masalan: Viskilar.","err"); if(inp) inp.focus(); return; }
+        if(subs.some(function(x){ return x.label.toLowerCase()===lab.toLowerCase(); })){ msg($("catMsg"),"Bu bo'lim allaqachon bor.","err"); return; }
+        var sid=slug(lab); while(subs.some(function(x){ return x.id===sid; })) sid+="-2";
+        subs.push({id:sid,label:lab,label_ru:"",label_en:""});
+      } else if(act==="subUp"){ var si=+b.dataset.i; if(si>0) subs.splice(si-1,0,subs.splice(si,1)[0]); }
+      else { var n=S.dishes.filter(function(d){ return d.cat===cid&&d.sub===id; }).length; subs=subs.filter(function(x){ return x.id!==id; }); if(n) msg($("catMsg"),n+" ta taom bo'limsiz qoldi — ular kategoriya oxirida ko'rinadi.","ok"); }
+      cc.subs=subs; await saveSettings({cats:csx});
+      if(act==="addSub") msg($("catMsg"),"Bo'lim qo'shildi. Endi taomni tahrirlab, «Ichki bo'lim»dan tanlang.","ok");
     }
     else if(act==="catUp"){ var cs3=cats(), ci=+b.dataset.i; if(ci>0){ cs3.splice(ci-1,0,cs3.splice(ci,1)[0]); await saveSettings({cats:cs3}); } }
     else if(act==="catDel"){
@@ -5459,9 +5514,16 @@ async function runAutoTr(){
   var dk=function(d){ return "d:"+d.id+":"+d.name+":"+(d.desc||"").length; }, ck=function(c){ return "c:"+c.id+":"+c.label; };
   var todo=S.dishes.filter(function(d){ return trMissingDish(d) && !AUTO_TR.tried[dk(d)]; });
   var cs=cats().filter(function(c){ return c.label && (!c.label_ru||!c.label_en) && !AUTO_TR.tried[ck(c)]; });
-  if(!todo.length && !cs.length) return;
+  var sl=[]; cats().forEach(function(c){ (c.subs||[]).forEach(function(x){ var k="s:"+c.id+":"+x.id+":"+x.label; if(x.label&&(!x.label_ru||!x.label_en)&&!AUTO_TR.tried[k]) sl.push({c:c.id,x:x,k:k}); }); });
+  if(!todo.length && !cs.length && !sl.length) return;
   AUTO_TR.busy=true;
   try{
+    if(sl.length){
+      sl.forEach(function(o){ AUTO_TR.tried[o.k]=1; });
+      var sr=await aiTranslate(sl.map(function(o){ return {id:"s:"+o.c+":"+o.x.id,name:o.x.label,desc:"",ingr:""}; }));
+      var nx=cats().map(function(c){ if(!c.subs) return c; return Object.assign({},c,{subs:c.subs.map(function(x){ var t=sr["s:"+c.id+":"+x.id]; return t?Object.assign({},x,{label_ru:x.label_ru||clip(t.name_ru,30),label_en:x.label_en||clip(t.name_en,30)}):x; })}); });
+      await saveSettings({cats:nx});
+    }
     if(cs.length){
       cs.forEach(function(c){ AUTO_TR.tried[ck(c)]=1; });
       var cr=await aiTranslate(cs.map(function(c){ return {id:"c:"+c.id,name:c.label,desc:"",ingr:""}; }));
@@ -5584,6 +5646,11 @@ function langSec(l,suf,E,show){
     '<label class="fld"><span>'+lab[1]+'</span><textarea id="edDesc'+suf+'" maxlength="160">'+esc(E["desc"+suf]||"")+'</textarea></label>'+
     '<label class="fld"><span>'+lab[2]+'</span><textarea id="edIngr'+suf+'" maxlength="400">'+esc(E["ingr"+suf]||"")+'</textarea></label></div>';
 }
+function edSubFill(cur){
+  var sel=$("edSub"), wrap=$("edSubWrap"); if(!sel) return;
+  var ss=subsOf($("edCat").value); wrap.hidden=!ss.length;
+  sel.innerHTML='<option value="">— Bo\'limsiz —</option>'+ss.map(function(x){ return '<option value="'+esc(x.id)+'"'+(x.id===cur?' selected':'')+'>'+esc(x.label)+'</option>'; }).join("");
+}
 function renderEditor(){
   var host=$("editorHost"); if(!host){ host=document.createElement("div"); host.id="editorHost"; document.body.appendChild(host); }
   var E=S.editing; if(!E){ host.innerHTML=""; return; }
@@ -5593,7 +5660,8 @@ function renderEditor(){
   host.innerHTML='<div class="modal-bg"><form class="modal" id="edForm" novalidate>'+
     '<div style="display:flex;justify-content:space-between;align-items:center"><h2>'+(E.id?"Taomni tahrirlash":"Yangi taom")+'</h2><button type="button" class="icon-btn" data-e="close" aria-label="Yopish">'+ICON.x+'</button></div>'+
     '<div class="a-row"><label class="fld" style="max-width:220px"><span>Narxi (so\'m) *</span><input id="edPrice" inputmode="numeric" value="'+esc(E.price)+'" placeholder="45000"></label>'+
-    '<label class="fld"><span>Kategoriya</span><select id="edCat">'+(opts||'<option value="">Avval kategoriya qo\'shing</option>')+'</select></label></div>'+
+    '<label class="fld"><span>Kategoriya</span><select id="edCat">'+(opts||'<option value="">Avval kategoriya qo\'shing</option>')+'</select></label>'+
+    '<label class="fld" id="edSubWrap" hidden><span>Ichki bo\'lim</span><select id="edSub"></select></label></div>'+
     '<div class="a-row"><label class="fld"><span>Og\'irligi / hajmi (ixtiyoriy)</span><input id="edWeight" maxlength="20" value="'+esc(E.weight||"")+'" placeholder="Masalan: 350 g yoki 0,5 l"></label>'+
     '<label class="fld"><span>Tayyorlanish vaqti, daqiqa (ixtiyoriy)</span><input id="edTime" inputmode="numeric" maxlength="4" value="'+esc(E.time||"")+'" placeholder="Masalan: 20"></label></div>'+
     '<div class="a-row"><label class="fld"><span>Kaloriya, kkal (1 porsiya)</span><input id="edKcal" inputmode="numeric" maxlength="5" value="'+esc(E.kcal||"")+'" placeholder="Masalan: 650"></label>'+
@@ -5617,6 +5685,7 @@ function renderEditor(){
     '<div class="a-row" style="justify-content:flex-end"><button type="button" class="btn" data-e="close">Bekor qilish</button><button type="submit" class="btn gold" id="edSave">Saqlash</button></div>'+
   '</form></div>';
   updateEditorMedia();
+  edSubFill(E.sub||""); $("edCat").addEventListener("change",function(){ edSubFill(""); });
   ["imgBox","vidBox"].forEach(function(bid){
     var box=$(bid);
     box.addEventListener("dragover",function(e){e.preventDefault(); box.classList.add("drag");});
@@ -5718,6 +5787,7 @@ async function saveDish(){
     weight:gv("edWeight"), time:Number(String(gv("edTime")).replace(/[^\d]/g,""))||0,
     kcal:Number(String(gv("edKcal")).replace(/[^\d]/g,""))||0, prot:Number(String(gv("edProt")).replace(/[^\d]/g,""))||0,
     fat:Number(String(gv("edFat")).replace(/[^\d]/g,""))||0, carb:Number(String(gv("edCarb")).replace(/[^\d]/g,""))||0, kcalEst:!!E.kcalEst,
+    sub:(subsOf(cat).length&&$("edSub"))?$("edSub").value:"",
     imgId:E.imgId||"", videoId:E.videoId||"", order:order, stop:$("edLive")?!$("edLive").checked:!!E.stop, updatedAt:new Date().toISOString()};
   $("edSave").disabled=true; msg(m,"Saqlanmoqda…");
   try{
@@ -7841,7 +7911,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v246";
+var APP_V="uno-v247";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
@@ -7865,7 +7935,7 @@ var AG_TOOLS=[
  {name:"add_dish", description:"Add a NEW dish to the menu. Fill every field you can: translate name/desc/ingr to Russian and English, estimate portion weight, calories and macros (per portion) from the photo and the recipe. price is required (UZS, integer).",
   parameters:{type:"OBJECT", properties:{
    name:{type:"STRING",description:"Uzbek (Latin) name"}, name_ru:{type:"STRING"}, name_en:{type:"STRING"},
-   cat:{type:"STRING",description:"category id from the list"}, price:{type:"INTEGER",description:"price in so'm"},
+   cat:{type:"STRING",description:"category id from the list"}, sub:{type:"STRING",description:"sub-section id inside the category, if it has sub-sections"}, price:{type:"INTEGER",description:"price in so'm"},
    desc:{type:"STRING",description:"1-2 appetizing sentences, Uzbek Latin, max 160 chars"}, desc_ru:{type:"STRING"}, desc_en:{type:"STRING"},
    ingr:{type:"STRING",description:"ingredients, comma separated, Uzbek"}, ingr_ru:{type:"STRING"}, ingr_en:{type:"STRING"},
    weight:{type:"STRING",description:"portion, e.g. '350 g' or '0.5 l'"}, time:{type:"INTEGER",description:"cooking minutes"},
@@ -7874,12 +7944,13 @@ var AG_TOOLS=[
    required:["name","cat","price"]}},
  {name:"update_dish", description:"Change an existing dish. Send only the fields that change. To replace media give photo/video attachment ids; remove_photo/remove_video to delete them.",
   parameters:{type:"OBJECT", properties:{
-   dish_id:{type:"STRING"}, name:{type:"STRING"}, name_ru:{type:"STRING"}, name_en:{type:"STRING"}, cat:{type:"STRING"}, price:{type:"INTEGER"},
+   dish_id:{type:"STRING"}, name:{type:"STRING"}, name_ru:{type:"STRING"}, name_en:{type:"STRING"}, cat:{type:"STRING"}, sub:{type:"STRING",description:"sub-section id of the dish's category; empty string = none"}, price:{type:"INTEGER"},
    desc:{type:"STRING"}, desc_ru:{type:"STRING"}, desc_en:{type:"STRING"}, ingr:{type:"STRING"}, ingr_ru:{type:"STRING"}, ingr_en:{type:"STRING"},
    weight:{type:"STRING"}, time:{type:"INTEGER"}, kcal:{type:"INTEGER"}, prot:{type:"INTEGER"}, fat:{type:"INTEGER"}, carb:{type:"INTEGER"},
    photo:{type:"STRING"}, video:{type:"STRING"}, remove_photo:{type:"BOOLEAN"}, remove_video:{type:"BOOLEAN"}}, required:["dish_id"]}},
  {name:"delete_dish", description:"Delete a dish from the menu permanently.", parameters:{type:"OBJECT", properties:{dish_id:{type:"STRING"}}, required:["dish_id"]}},
  {name:"add_category", description:"Create a new menu category.", parameters:{type:"OBJECT", properties:{label:{type:"STRING",description:"Uzbek"}, label_ru:{type:"STRING"}, label_en:{type:"STRING"}}, required:["label"]}},
+ {name:"add_subcategory", description:"Create a sub-section INSIDE a category (e.g. Viskilar, Pivalar, Vinolar inside «Spirtli ichimliklar»). Guests see them as a second row of buttons. Then move dishes into it with update_dish sub=<returned sub id>.", parameters:{type:"OBJECT", properties:{cat_id:{type:"STRING"}, label:{type:"STRING",description:"Uzbek"}, label_ru:{type:"STRING"}, label_en:{type:"STRING"}}, required:["cat_id","label"]}},
  {name:"rename_category", description:"Rename a category.", parameters:{type:"OBJECT", properties:{cat_id:{type:"STRING"}, label:{type:"STRING"}, label_ru:{type:"STRING"}, label_en:{type:"STRING"}}, required:["cat_id"]}},
  {name:"update_settings", description:"Change restaurant settings.", parameters:{type:"OBJECT", properties:{
    name:{type:"STRING",description:"restaurant name"}, service:{type:"NUMBER",description:"service charge percent"},
@@ -7922,7 +7993,7 @@ var AG_TOOLS=[
  {name:"forget_guest_ai", description:"Remove a fact previously passed to the customer-facing UNO AI.", parameters:{type:"OBJECT", properties:{note_id:{type:"STRING"}}, required:["note_id"]}},
  {name:"open_section", description:"Open a section of the admin panel only when the admin asks to open / go to it. To see data («ko'rsat», «ber») call the matching get_* tool instead (rotation → get_rotation, attendance → get_attendance).", parameters:{type:"OBJECT", properties:{section:{type:"STRING",description:"one of: Taomlar, Kategoriyalar, AI, Davomat, Baholar, Stollar va QR, Telegram, Restoran, Oflayn, Planshet, Parol"}}, required:["section"]}}
 ];
-var AG_WRITE={waiter_announce:1,waiter_message:1,waiter_fine:1,add_dish:1,update_dish:1,delete_dish:1,add_category:1,rename_category:1,update_settings:1,set_review_hidden:1,delete_reviews:1,delete_category:1,add_staff:1,update_staff:1,delete_staff:1,delete_attendance:1,redo_rotation:1,add_news:1,update_news:1,delete_news:1,delete_fines:1,decide_fines:1,mark_fines_paid:1,set_attendance_rules:1,add_attendance:1,update_attendance:1,update_booking:1,delete_bookings:1,teach_guest_ai:1,forget_guest_ai:1};
+var AG_WRITE={waiter_announce:1,waiter_message:1,waiter_fine:1,add_dish:1,update_dish:1,delete_dish:1,add_category:1,add_subcategory:1,rename_category:1,update_settings:1,set_review_hidden:1,delete_reviews:1,delete_category:1,add_staff:1,update_staff:1,delete_staff:1,delete_attendance:1,redo_rotation:1,add_news:1,update_news:1,delete_news:1,delete_fines:1,decide_fines:1,mark_fines_paid:1,set_attendance_rules:1,add_attendance:1,update_attendance:1,update_booking:1,delete_bookings:1,teach_guest_ai:1,forget_guest_ai:1};
 
 function agToday(){ return new Date(Date.now()+5*3600e3).toISOString().slice(0,10); }
 /* rotation as a card in the AI chat: group → each waiter and their tables */
@@ -7940,9 +8011,9 @@ function agRotCard(P){
   return h+'</div>';
 }
 function agSystem(){
-  var cs=cats().map(function(c){ return c.id+" = "+c.label+(c.label_ru?" / "+c.label_ru:""); }).join("\n");
+  var cs=cats().map(function(c){ return c.id+" = "+c.label+(c.label_ru?" / "+c.label_ru:"")+((c.subs||[]).length?"  [sub-sections: "+c.subs.map(function(x){ return x.id+" = "+x.label; }).join("; ")+"]":""); }).join("\n");
   var ds=S.dishes.slice().sort(function(a,b){ return String(a.cat).localeCompare(String(b.cat))||(a.order||0)-(b.order||0); }).map(function(d){
-    var r=RV.sum[d.id]; return d.id+" | "+d.name+" | "+d.cat+" | "+(d.price||0)+" so'm | "+(d.kcal?d.kcal+" kkal":"kkal yo'q")+" | "+(d.weight||"-")+(d.imgId?" | surat":"")+(d.videoId?" | video":"")+(r&&r.cnt?" | ★"+r.avg+" ("+r.cnt+")":""); }).join("\n");
+    var r=RV.sum[d.id]; return d.id+" | "+d.name+" | "+d.cat+(d.sub?"/"+d.sub:"")+" | "+(d.price||0)+" so'm | "+(d.kcal?d.kcal+" kkal":"kkal yo'q")+" | "+(d.weight||"-")+(d.imgId?" | surat":"")+(d.videoId?" | video":"")+(r&&r.cnt?" | ★"+r.avg+" ("+r.cnt+")":""); }).join("\n");
   var st=S.settings||{};
   var staff=(AG.staff||[]).map(function(p){ return p.id+" | "+p.name+" | "+(p.team||"-")+" | "+(p.role||"-")+" | "+String(p.shift_start).slice(0,5)+"–"+String(p.shift_end).slice(0,5)+" | "+(p.active?"active":"dismissed"); }).join("\n");
   return "You are «UNO AI», the voice and text assistant inside the admin panel of the digital menu of UNO Airways Restaurante (Farg'ona, Uzbekistan; Turkish and European cuisine; waiters dress as pilots).\n"+
@@ -8290,6 +8361,7 @@ function agDescribe(c){
     h='<div class="ag-act"><div><em>O\'zgartirish</em><b>'+esc(d?d.name:"? ("+a.dish_id+")")+'</b>'+rows.join("")+'</div></div>';
   } else if(c.name==="delete_dish"){ d=agDish(a.dish_id); h='<div class="ag-act del"><div><em>O\'chirish</em><b>'+esc(d?d.name:a.dish_id)+'</b><p class="sm">Taom menyudan butunlay o\'chiriladi.</p></div></div>'; }
   else if(c.name==="add_category"){ h='<div class="ag-act"><div><em>Yangi kategoriya</em><b>'+esc(a.label)+'</b><p class="sm muted">RU: '+esc(a.label_ru||"—")+' · EN: '+esc(a.label_en||"—")+'</p></div></div>'; }
+  else if(c.name==="add_subcategory"){ h='<div class="ag-act"><div><em>Yangi ichki bo\'lim · '+esc(agCatName(a.cat_id))+'</em><b>'+esc(a.label)+'</b><p class="sm muted">RU: '+esc(a.label_ru||"—")+' · EN: '+esc(a.label_en||"—")+'</p></div></div>'; }
   else if(c.name==="rename_category"){ h='<div class="ag-act"><div><em>Kategoriya nomi</em><b>'+esc(agCatName(a.cat_id))+' → '+esc(a.label||agCatName(a.cat_id))+'</b>'+(a.label_ru||a.label_en?'<p class="sm muted">RU: '+esc(a.label_ru||"—")+' · EN: '+esc(a.label_en||"—")+'</p>':'')+'</div></div>'; }
   else if(c.name==="update_settings"){ var N={name:"Restoran nomi",service:"Xizmat haqi, %",soundOn:"Menyu ovozlari",callsOn:"Ofitsiant/hisob tugmalari",zonePick:"Zona tanlash (planshet)",theme:"Menyu mavzusi"};
     h='<div class="ag-act"><div><em>Sozlamalar</em>'+Object.keys(N).filter(function(k){ return a[k]!==undefined; }).map(function(k){ var v=a[k]; return '<p class="sm"><i>'+N[k]+':</i> <b>'+(typeof v==="boolean"?(v?"yoqiladi":"o'chiriladi"):esc(String(v)))+'</b></p>'; }).join("")+'</div></div>'; }
@@ -8617,6 +8689,7 @@ async function agUpload(att, as){
 }
 var AG_FIELDS=["name","name_ru","name_en","desc","desc_ru","desc_en","ingr","ingr_ru","ingr_en","weight"];
 var AG_NUMS=["price","time","kcal","prot","fat","carb"];
+function agSubId(cid,v){ v=String(v||"").trim().toLowerCase(); if(!v) return ""; var x=subsOf(cid).find(function(z){ return z.id===v||[z.label,z.label_ru,z.label_en].some(function(l){ return l&&l.toLowerCase()===v; }); }); return x?x.id:""; }
 function agCatId(v){ var cs=cats(); v=String(v||"").trim(); var c=cs.find(function(x){ return x.id===v; })||cs.find(function(x){ return [x.label,x.label_ru,x.label_en].some(function(l){ return l&&l.toLowerCase()===v.toLowerCase(); }); }); return c?c.id:""; }
 async function agRunWrite(c){ AG._wrote=true;
   var a=c.args||{};
@@ -8627,6 +8700,7 @@ async function agRunWrite(c){ AG._wrote=true;
     var data={cat:cat, price:price, kcalEst:true, imgId:"", videoId:"", updatedAt:new Date().toISOString(),
       order:dishesOf(cat).reduce(function(mx,d){ return Math.max(mx,d.order||0); },0)+10};
     AG_FIELDS.forEach(function(k){ data[k]=String(a[k]||"").trim(); });
+    data.sub=agSubId(cat,a.sub);
     AG_NUMS.forEach(function(k){ if(k!=="price") data[k]=Math.max(0,Math.round(Number(a[k])||0)); });
     var pa=agAtt(a.photo), va=agAtt(a.video);
     if(va&&va.kind!=="video"){ pa=pa||va; va=null; }
@@ -8646,7 +8720,8 @@ async function agRunWrite(c){ AG._wrote=true;
     AG_FIELDS.forEach(function(k){ if(a[k]!==undefined&&a[k]!==null) patch[k]=String(a[k]).trim(); });
     AG_NUMS.forEach(function(k){ if(a[k]!==undefined&&a[k]!==null) patch[k]=Math.max(0,Math.round(Number(a[k])||0)); });
     if(["kcal","prot","fat","carb"].some(function(k){ return patch[k]!==undefined; })) patch.kcalEst=true;
-    if(a.cat){ var nc=agCatId(a.cat); if(!nc) return {ok:false,error:"kategoriya topilmadi", label:d.name}; if(nc!==d.cat){ patch.cat=nc; patch.order=dishesOf(nc).reduce(function(mx,x){ return Math.max(mx,x.order||0); },0)+10; } }
+    if(a.cat){ var nc=agCatId(a.cat); if(!nc) return {ok:false,error:"kategoriya topilmadi", label:d.name}; if(nc!==d.cat){ patch.cat=nc; patch.order=dishesOf(nc).reduce(function(mx,x){ return Math.max(mx,x.order||0); },0)+10; if(a.sub===undefined) patch.sub=""; } }
+    if(a.sub!==undefined&&a.sub!==null){ var sc=patch.cat||d.cat, sv=agSubId(sc,a.sub); if(String(a.sub).trim()&&!sv) return {ok:false,error:"ichki bo'lim topilmadi: "+a.sub, label:d.name}; patch.sub=sv; }
     var oldImg=d.imgId, oldVid=d.videoId;
     var pa2=agAtt(a.photo), va2=agAtt(a.video);
     if(va2&&va2.kind!=="video"){ pa2=pa2||va2; va2=null; }
@@ -8673,6 +8748,16 @@ async function agRunWrite(c){ AG._wrote=true;
     cs.push({id:nid,label:lab,label_ru:String(a.label_ru||"").trim(),label_en:String(a.label_en||"").trim()});
     await netRetry(function(){ return saveSettings({cats:cs}); });
     return {ok:true, cat_id:nid, label:"Kategoriya qo'shildi: "+lab};
+  }
+  if(c.name==="add_subcategory"){
+    var csS=cats().map(function(x){ return Object.assign({},x); }), ccS=csS.find(function(x){ return x.id===agCatId(a.cat_id); }); if(!ccS) return {ok:false,error:"kategoriya topilmadi"};
+    var labS=String(a.label||"").trim(); if(!labS) return {ok:false,error:"nom yo'q"};
+    var subsS=(ccS.subs||[]).slice(), ex=subsS.find(function(x){ return x.label.toLowerCase()===labS.toLowerCase(); });
+    if(ex) return {ok:true, sub_id:ex.id, label:"Bo'lim bor edi: "+ex.label};
+    var sidS=slug(labS); while(subsS.some(function(x){ return x.id===sidS; })) sidS+="-2";
+    subsS.push({id:sidS,label:labS,label_ru:String(a.label_ru||"").trim(),label_en:String(a.label_en||"").trim()}); ccS.subs=subsS;
+    await netRetry(function(){ return saveSettings({cats:csS}); });
+    return {ok:true, sub_id:sidS, label:"Bo'lim qo'shildi: "+ccS.label+" → "+labS};
   }
   if(c.name==="rename_category"){
     var cs2=cats(), cc=cs2.find(function(x){ return x.id===a.cat_id; }); if(!cc) return {ok:false,error:"kategoriya topilmadi"};
