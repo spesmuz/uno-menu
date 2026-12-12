@@ -5303,37 +5303,42 @@ function aiErr(e){
 /* «Suratdan aniqlash»: the AI recognises the drink or dish in the photo, looks up exact facts with Google Search
    (producer, country, grape / style, alcohol %, volume) and fills the form: names and descriptions in 3 languages,
    volume, calories, category and sub-section (e.g. Spirtli ichimliklar → Vinolar). The admin only types the price. */
+/* one grounded request (Google Search) about the item in the photo → {r: fields, srcs: [{t,u}], web: bool} */
+async function aiLookup(img, hint, signal){
+  hint=hint||{};
+  var catList=cats().map(function(c){ return '- '+c.id+' = '+c.label+((c.subs||[]).length?' (sub-sections: '+c.subs.map(function(x){ return x.id+' = '+x.label; }).join('; ')+')':''); }).join("\n");
+  var prompt="You are filling a menu item for UNO Airways Restaurante (Fergana, Uzbekistan) from a PHOTO of a drink bottle or a dish.\n"+
+    "1) Read the label / look at the photo and identify the exact product: brand, product line, grape or style, region, country, vintage year if printed.\n"+
+    "2) USE GOOGLE SEARCH to check the real facts about this exact product (the producer's site, Vivino, Wine-Searcher, distillery pages…): producer, country and region, grape / style, alcohol % (ABV), bottle volume, sweetness (dry / semi-sweet), taste and aroma notes, what food it goes with. Never invent facts; if something is not found, leave it out.\n"+
+    "3) Write for restaurant guests. desc: an appetising 1–2 sentences (max 160 characters) with the real taste notes. Uzbek in Latin script, plus Russian and English.\n"+
+    "4) facts: the key facts in one line separated by « · », e.g. «Sauvignon Blanc · Quruq oq vino · Yangi Zelandiya, Marlborough · 2025 · 12,5% alkogol · Dengiz mahsulotlari, salat va tovuq bilan». For a dish: the main ingredients, comma separated.\n"+
+    "5) Calories for the WHOLE volume (whole bottle for a drink, whole portion for a dish) from standard references: dry wine ≈ 82 kcal / 100 ml (carbs ≈ 2.6 g / 100 ml), beer ≈ 43 kcal / 100 ml, 40% spirits ≈ 231 kcal / 100 ml. Keep kcal, protein, fat and carbs consistent with each other.\n"+
+    "6) Pick the category id and, if that category has sub-sections, the sub-section id from this list:\n"+catList+"\n"+
+    "If the category has sub-sections but none fits, give new_sub with a short Uzbek plural name (e.g. «Shampanlar»).\n"+
+    (hint.name?"The admin calls it: "+hint.name+".\n":"")+(hint.price?"Price: "+hint.price+" so'm.\n":"")+(hint.volume?"Volume / portion given by the restaurant: "+hint.volume+" (use it for calories).\n":"")+
+    'Reply with ONLY this JSON, no other text: {"kind":"drink|dish","name":"Uzbek Latin name — keep brand names as on the label","name_ru":"","name_en":"","desc":"","desc_ru":"","desc_en":"","facts":"","facts_ru":"","facts_en":"","volume":"e.g. 0,75 l","abv":"","kcal":0,"protein":0,"fat":0,"carbs":0,"cat_id":"","sub_id":"","new_sub":"","confidence":"high|medium|low"}';
+  var part=await S.sample.toPart(img), r=null, srcs=[], web=false;
+  try{
+    var js=await S.sample.call({contents:[{role:"user",parts:[{text:prompt},part]}],tools:[{google_search:{}}],generationConfig:{temperature:0.2}},{signal:signal, timeout:90000});
+    var cand=js.candidates&&js.candidates[0], txt=cand&&cand.content&&cand.content.parts?cand.content.parts.map(function(p){ return p.thought?"":(p.text||""); }).join(""):"";
+    var gm=cand&&cand.groundingMetadata; (gm&&gm.groundingChunks||[]).forEach(function(c){ if(c.web&&c.web.uri&&srcs.length<5) srcs.push({t:c.web.title||c.web.uri,u:c.web.uri}); });
+    web=srcs.length>0; r=idParse(txt);
+  }catch(e){ if(e&&(e.code==="cancelled"||e.code==="bad_key"||e.code==="session"||e.code==="no_key"||e.code==="no_sql")) throw e; r=null; }
+  /* a model without web search: answer from the photo and its own knowledge */
+  if(!r){ r=await S.sample.json(prompt.replace("USE GOOGLE SEARCH to check","Use what you know to state"),{signal:signal, images:[img], modelTier:"default"}); }
+  return {r:r, srcs:srcs, web:web};
+}
+function srcLinks(srcs){ return srcs.map(function(x){ return '<a href="'+esc(x.u)+'" target="_blank" rel="noopener" style="color:var(--gold)">'+esc(String(x.t).slice(0,40))+'</a>'; }).join(" · "); }
 async function aiIdentify(){
   var E=S.editing, box=$("idBox"); if(!E||!box) return;
   if(!S.sample){ box.innerHTML='<div class="msg err">Bu ko\'rinishda AI mavjud emas.</div>'; return; }
   var img=(E.aiImg && /^image\//.test(E.aiImg.type||"")) ? E.aiImg : (E.imgId ? await blobOf(E.imgId) : null);
   if(!img){ box.innerHTML='<div class="msg err">Avval surat yuklang.</div>'; return; }
   var gv=function(id){ var el=$(id); return el?el.value.trim():""; };
-  var catList=cats().map(function(c){ return '- '+c.id+' = '+c.label+((c.subs||[]).length?' (sub-sections: '+c.subs.map(function(x){ return x.id+' = '+x.label; }).join('; ')+')':''); }).join("\n");
-  var prompt="You are filling a menu item for UNO Airways Restaurante (Fergana, Uzbekistan) from a PHOTO of a drink bottle or a dish.\n"+
-    "1) Read the label / look at the photo and identify the exact product: brand, product line, grape or style, region, country, vintage year if printed.\n"+
-    "2) USE GOOGLE SEARCH to check the real facts about this exact product: producer, country and region, grape / style, alcohol % (ABV), standard bottle volume, taste notes. Never invent facts; if something is not found, leave it out.\n"+
-    "3) Write for restaurant guests: an appetising description of 1–2 sentences (max 160 characters) in Uzbek (Latin script), Russian and English.\n"+
-    "4) Pick the category id and, if that category has sub-sections, the sub-section id from this list:\n"+catList+"\n"+
-    "If no sub-section fits but the category has sub-sections, give new_sub with a short Uzbek plural name (e.g. «Shampanlar»).\n"+
-    (gv("edPrice")?"The restaurant's price: "+gv("edPrice")+" so'm.\n":"")+
-    (gv("edWeight")?"Volume / portion given by the restaurant: "+gv("edWeight")+" (use it for calories).\n":"")+
-    "For a drink: \"facts\" lists the key facts in short form, e.g. «Sauvignon Blanc · Yangi Zelandiya, Marlborough · 2025 · 12,5% alkogol». volume like «0,75 l» or «0,5 l». kcal / protein / fat / carbs for the WHOLE volume (bottle) from standard references.\n"+
-    "For a dish: \"facts\" = main ingredients, comma separated; volume = portion weight like «350 g»; nutrition per portion.\n"+
-    'Reply with ONLY this JSON, no other text: {"kind":"drink|dish","name":"Uzbek Latin name — keep brand names as on the label","name_ru":"","name_en":"","desc":"","desc_ru":"","desc_en":"","facts":"","facts_ru":"","facts_en":"","volume":"","abv":"","kcal":0,"protein":0,"fat":0,"carbs":0,"cat_id":"","sub_id":"","new_sub":"","confidence":"high|medium|low"}';
   var ctl=new AbortController(); S.aiCtl=ctl;
   box.innerHTML='<div class="mbox" style="border-style:solid"><b style="font-size:14px">AI suratni tanimoqda va internetdan ma\'lumot qidirmoqda…</b><p class="help">Odatda 10–30 soniya.</p><div class="progress"><i></i></div><div class="a-row"><button type="button" class="btn sm" data-e="aiStop">To\'xtatish</button></div></div>';
   try{
-    var part=await S.sample.toPart(img), r=null, srcs=[];
-    var body={contents:[{role:"user",parts:[{text:prompt},part]}],tools:[{google_search:{}}],generationConfig:{temperature:0.2}};
-    try{
-      var js=await S.sample.call(body,{signal:ctl.signal, timeout:90000});
-      var cand=js.candidates&&js.candidates[0], txt=cand&&cand.content&&cand.content.parts?cand.content.parts.map(function(p){ return p.thought?"":(p.text||""); }).join(""):"";
-      var gm=cand&&cand.groundingMetadata; (gm&&gm.groundingChunks||[]).forEach(function(c){ if(c.web&&c.web.uri&&srcs.length<5) srcs.push({t:c.web.title||c.web.uri,u:c.web.uri}); });
-      r=idParse(txt);
-    }catch(e){ if(e&&(e.code==="cancelled"||e.code==="bad_key"||e.code==="session"||e.code==="no_key"||e.code==="no_sql")) throw e; r=null; }
-    /* a model without web search: answer from the photo and its own knowledge */
-    if(!r){ r=await S.sample.json(prompt.replace("USE GOOGLE SEARCH to check","Use what you know to state"),{signal:ctl.signal, images:[img], modelTier:"default"}); }
+    var L=await aiLookup(img,{price:gv("edPrice"), volume:gv("edWeight")}, ctl.signal), r=L.r, srcs=L.srcs;
     if(S.editing!==E) return;
     if(!r||!String(r.name||"").trim()){ box.innerHTML='<div class="msg err">AI suratdan aniqlay olmadi. Yorliq aniq ko\'rinadigan surat yuklang yoki nomini yozib qayta bosing.</div>'; return; }
     await idApply(E,r);
@@ -5342,8 +5347,16 @@ async function aiIdentify(){
     box.innerHTML='<div class="mbox" style="border-style:solid;border-color:rgba(232,176,75,.5)"><b style="font-size:15px">Aniqlandi: '+esc(String(r.name))+'</b>'+(conf?' <span class="tag" style="display:inline-block;width:auto;margin-left:6px">Ishonchlilik: '+esc(conf)+'</span>':'')+
       (r.facts?'<p class="help" style="margin-top:6px">'+esc(String(r.facts))+'</p>':'')+
       '<p class="help">To\'ldirildi: '+esc(done.join(", "))+(E.idSubNote?'. '+esc(E.idSubNote):'')+'. Tekshirib, narxini yozing va <b>Saqlash</b>ni bosing.</p>'+
-      (srcs.length?'<p class="help" style="margin-top:6px">Manbalar: '+srcs.map(function(x){ return '<a href="'+esc(x.u)+'" target="_blank" rel="noopener" style="color:var(--gold)">'+esc(String(x.t).slice(0,40))+'</a>'; }).join(" · ")+'</p>':'<p class="help">Internet qidiruvi ishlamadi — ma\'lumot AI bilimidan olindi, bir qarab chiqing.</p>')+'</div>';
+      (srcs.length?'<p class="help" style="margin-top:6px">Manbalar: '+srcLinks(srcs)+'</p>':'<p class="help">Internet qidiruvi ishlamadi — ma\'lumot AI bilimidan olindi, bir qarab chiqing.</p>')+'</div>';
   }catch(e){ if(S.editing===E) box.innerHTML='<div class="msg err">'+esc(aiErr(e))+'</div>'; }
+}
+/* a sub-section the AI suggested: open it in the category (only a name in the settings) and return its id */
+async function subEnsure(cid,label){
+  label=clip(String(label||"").trim(),30); if(!cid||!label) return "";
+  var ex=agSubId(cid,label); if(ex) return ex;
+  var csx=cats().map(function(c){ return Object.assign({},c); }), cc=csx.find(function(c){ return c.id===cid; }); if(!cc||!(cc.subs||[]).length) return "";
+  var subs=cc.subs.slice(), nid=slug(label); while(subs.some(function(x){ return x.id===nid; })) nid+="-2";
+  subs.push({id:nid,label:label,label_ru:"",label_en:""}); cc.subs=subs; await saveSettings({cats:csx}); return nid;
 }
 function idParse(txt){
   txt=String(txt||"").trim().replace(/^```(?:json)?/i,"").replace(/```\s*$/,"").trim();
@@ -5362,9 +5375,7 @@ async function idApply(E,r){
   if(cid && $("edCat")){ $("edCat").value=cid; var sid=agSubId(cid,r.sub_id)||agSubId(cid,r.new_sub);
     /* the AI suggests a sub-section that does not exist yet: open it (it is only a name in the settings) */
     if(!sid && String(r.new_sub||"").trim() && subsOf(cid).length && S.canEdit){
-      try{ var lab=clip(String(r.new_sub).trim(),30), csx=cats().map(function(c){ return Object.assign({},c); }), cc=csx.find(function(c){ return c.id===cid; });
-        var subs=(cc.subs||[]).slice(), nid=slug(lab); while(subs.some(function(x){ return x.id===nid; })) nid+="-2";
-        subs.push({id:nid,label:lab,label_ru:"",label_en:""}); cc.subs=subs; await saveSettings({cats:csx}); sid=nid; E.idSubNote="Yangi bo'lim ochildi: «"+lab+"»"; }catch(_){} }
+      try{ sid=await subEnsure(cid,r.new_sub); if(sid) E.idSubNote="Yangi bo'lim ochildi: «"+String(r.new_sub).trim()+"»"; }catch(_){} }
     edSubFill(sid||""); }
   if(r.name_ru&&r.name_en) E.trTried=true;   /* already in 3 languages: no second translation on save */
 }
@@ -7982,7 +7993,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v248";
+var APP_V="uno-v249";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
@@ -8359,6 +8370,10 @@ async function agLoop(){
     if(writes.length){
       /* read calls in the same turn are answered now; writes wait for the admin */
       var rr=[]; for(var i=0;i<reads.length;i++) rr.push(await agRunRead(reads[i]));
+      /* a new dish / drink with a photo: check the facts on the internet and fill the card from them (category, sub-section, facts, calories) */
+      var enr=writes.filter(function(c){ return c.name==="add_dish" && S.sample; });
+      if(enr.length){ agTyping(true); var tn=$("agTyping"); if(tn) tn.insertAdjacentHTML("beforeend",'<span style="margin-left:8px;font-size:12.5px;opacity:.85">Internetdan tekshirilmoqda…</span>');
+        for(var q=0;q<enr.length;q++){ try{ await agEnrich(enr[q]); }catch(_){} } agTyping(false); }
       for(var w=0;w<writes.length;w++){ var pv=AG_PREVIEW[writes[w].name]; if(pv){ try{ writes[w]._pv=await pv(writes[w].args||{}); }catch(e){ writes[w]._pv={n:null,err:String((e&&e.message)||e)}; } } }
       AG.pending={calls:writes, reads:rr};
       agCard(writes); return;
@@ -8418,10 +8433,11 @@ function agDescribe(c){
   if(c.name==="add_dish"){
     var at=agAtt(a.photo)||agAtt(a.video);
     h='<div class="ag-act add">'+(at?(at.kind==="video"?'<video src="'+at.url+'" muted playsinline autoplay loop></video>':'<img src="'+at.url+'" alt="">'):'')+'<div><em>Yangi taom</em><b>'+esc(a.name||"")+'</b>'+
-      '<p>'+esc(agCatName(a.cat))+' · <span class="gold">'+agMoney(a.price)+'</span></p>'+
+      '<p>'+esc(agCatName(agCatId(a.cat)||a.cat))+(agSubId(agCatId(a.cat),a.sub)?' → '+esc((subsOf(agCatId(a.cat)).find(function(x){ return x.id===agSubId(agCatId(a.cat),a.sub); })||{}).label||""):(a._newSub?' → '+esc(a._newSub)+' (yangi bo\'lim)':''))+' · <span class="gold">'+agMoney(a.price)+'</span></p>'+
       '<p class="sm">'+[a.weight,a.kcal?a.kcal+" kkal":"",a.prot!=null?"O "+a.prot+" g":"",a.fat!=null?"Y "+a.fat+" g":"",a.carb!=null?"U "+a.carb+" g":"",a.time?a.time+" daq":""].filter(Boolean).map(esc).join(" · ")+'</p>'+
       (a.desc?'<p class="sm">'+esc(a.desc)+'</p>':'')+(a.ingr?'<p class="sm"><i>Tarkibi:</i> '+esc(a.ingr)+'</p>':'')+
-      ((a.name_ru||a.name_en)?'<p class="sm muted">RU: '+esc(a.name_ru||"—")+' · EN: '+esc(a.name_en||"—")+'</p>':'')+(a.video&&a.photo?'<p class="sm muted">+ video</p>':'')+'</div></div>';
+      ((a.name_ru||a.name_en)?'<p class="sm muted">RU: '+esc(a.name_ru||"—")+' · EN: '+esc(a.name_en||"—")+'</p>':'')+(a.video&&a.photo?'<p class="sm muted">+ video</p>':'')+
+      (c._src?(c._src.length?'<p class="sm muted">🔎 Internetdan tekshirildi: '+srcLinks(c._src)+'</p>':'<p class="sm muted">Internet qidiruvi ishlamadi — AI bilimidan</p>'):'')+'</div></div>';
   } else if(c.name==="update_dish"){
     d=agDish(a.dish_id); var L={name:"Nomi",name_ru:"Nomi (RU)",name_en:"Nomi (EN)",cat:"Kategoriya",price:"Narxi",desc:"Tavsif",desc_ru:"Tavsif (RU)",desc_en:"Tavsif (EN)",ingr:"Tarkibi",ingr_ru:"Tarkibi (RU)",ingr_en:"Tarkibi (EN)",weight:"Og'irligi",time:"Vaqti",kcal:"Kaloriya",prot:"Oqsil",fat:"Yog'",carb:"Uglevod"};
     var rows=Object.keys(L).filter(function(k){ return a[k]!==undefined&&a[k]!==null&&a[k]!==""; }).map(function(k){
@@ -8439,6 +8455,20 @@ function agDescribe(c){
   else if(agDescribe2(c)){ h=agDescribe2(c); }
   else if(c.name==="set_review_hidden"){ h='<div class="ag-act"><div><em>Izoh #'+esc(String(a.review_id))+'</em><b>'+(a.hidden?"Yashiriladi":"Ko'rsatiladi")+'</b></div></div>'; }
   return h;
+}
+async function agEnrich(c){
+  var a=c.args||(c.args={});
+  var at=agAtt(a.photo); if(!at||at.kind!=="image") at=agAutoAtt("image"); if(!at||!at.file) return;
+  var L=await aiLookup(at.file,{name:a.name, price:a.price, volume:a.weight}), r=L.r; if(!r||!String(r.name||"").trim()) return;
+  var put=function(k,v,max){ if(v!==undefined&&v!==null&&String(v).trim()) a[k]=clip(String(v).trim(),max); };
+  put("name",r.name,60); put("name_ru",r.name_ru,60); put("name_en",r.name_en,60);
+  put("desc",r.desc,160); put("desc_ru",r.desc_ru,160); put("desc_en",r.desc_en,160);
+  put("ingr",r.facts,400); put("ingr_ru",r.facts_ru,400); put("ingr_en",r.facts_en,400);
+  put("weight",r.volume,20);
+  if(aiNum(r.kcal)){ a.kcal=aiNum(r.kcal); a.prot=aiNum(r.protein); a.fat=aiNum(r.fat); a.carb=aiNum(r.carbs); }
+  var cid=agCatId(r.cat_id)||agCatId(a.cat); if(cid){ a.cat=cid; var sid=agSubId(cid,r.sub_id)||agSubId(cid,r.new_sub); if(sid) a.sub=sid; else if(String(r.new_sub||"").trim()&&subsOf(cid).length) a._newSub=String(r.new_sub).trim(); }
+  if(!a.photo) a.photo=at.id;
+  c._src=L.srcs; c._web=L.web; c._conf=r.confidence||"";
 }
 function agCard(calls){
   var el=agSay("ai",'<div class="ag-card">'+calls.map(agDescribe).join("")+'<div class="ag-btns"><button class="no" data-ag="no">Bekor qilish</button><button class="ok" data-ag="ok">'+(calls.length>1?"Hammasini tasdiqlash ("+calls.length+")":"Tasdiqlash")+'</button></div></div>',true);
@@ -8771,7 +8801,7 @@ async function agRunWrite(c){ AG._wrote=true;
     var data={cat:cat, price:price, kcalEst:true, imgId:"", videoId:"", updatedAt:new Date().toISOString(),
       order:dishesOf(cat).reduce(function(mx,d){ return Math.max(mx,d.order||0); },0)+10};
     AG_FIELDS.forEach(function(k){ data[k]=String(a[k]||"").trim(); });
-    data.sub=agSubId(cat,a.sub);
+    data.sub=agSubId(cat,a.sub); if(!data.sub && a._newSub){ try{ data.sub=await subEnsure(cat,a._newSub); }catch(_){} }
     AG_NUMS.forEach(function(k){ if(k!=="price") data[k]=Math.max(0,Math.round(Number(a[k])||0)); });
     var pa=agAtt(a.photo), va=agAtt(a.video);
     if(va&&va.kind!=="video"){ pa=pa||va; va=null; }
