@@ -5322,7 +5322,7 @@ async function aiLookup(img, hint, signal){
   var models=[null,"gemini-2.5-flash","gemini-flash-latest"], quota=false;
   /* the key's plan has no search quota (free tier): don't spend 3 slow requests on it again for 6 hours */
   var offT=0; try{ offT=+localStorage.getItem("uno_ground_off")||0; }catch(_){}
-  if(Date.now()-offT<6*3600e3){ models=[]; quota=true; errs.push("Google qidiruvi kvotasi yo'q"); }
+  if(!hint.force && Date.now()-offT<6*3600e3){ models=[]; quota=true; errs.push("Google qidiruvi kvotasi yo'q"); }
   for(var mi=0; mi<models.length && !web; mi++){
     try{
       var js=await S.sample.call({contents:[{role:"user",parts:[{text:prompt},part]}],tools:[{google_search:{}}],generationConfig:{temperature:0.2}},{signal:signal, timeout:90000, model:models[mi]||undefined});
@@ -5352,7 +5352,7 @@ async function aiIdentify(){
   var ctl=new AbortController(); S.aiCtl=ctl;
   box.innerHTML='<div class="mbox" style="border-style:solid"><b style="font-size:14px">AI suratni tanimoqda va internetdan ma\'lumot qidirmoqda…</b><p class="help">Odatda 10–30 soniya.</p><div class="progress"><i></i></div><div class="a-row"><button type="button" class="btn sm" data-e="aiStop">To\'xtatish</button></div></div>';
   try{
-    var L=await aiLookup(img,{price:gv("edPrice"), volume:gv("edWeight")}, ctl.signal), r=L.r, srcs=L.srcs;
+    var L=await aiLookup(img,{price:gv("edPrice"), volume:gv("edWeight"), force:true}, ctl.signal), r=L.r, srcs=L.srcs;
     if(S.editing!==E) return;
     if(!r||!String(r.name||"").trim()){ box.innerHTML='<div class="msg err">AI suratdan aniqlay olmadi. Yorliq aniq ko\'rinadigan surat yuklang yoki nomini yozib qayta bosing.</div>'; return; }
     await idApply(E,r);
@@ -8007,7 +8007,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v251";
+var APP_V="uno-v252";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
