@@ -150,6 +150,7 @@ struct RootView: View {
         .onAppear {
             UIDevice.current.beginGeneratingDeviceOrientationNotifications()
             Sfx.setup()
+            KeyboardDismiss.install()
             /* screenshots in CI open a chosen tab: -tab 1 */
             let a = ProcessInfo.processInfo.arguments
             if let i = a.firstIndex(of: "-tab"), i + 1 < a.count, let n = Int(a[i + 1]) { nav.tab = n }
