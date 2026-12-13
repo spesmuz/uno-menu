@@ -128,6 +128,7 @@ private struct MenuStage: View {
         let a = alcoOn && showAlco
         let list = every.filter { alcoIds.contains($0.cat) == a }
         let used = a ? Self.usedSubs(cs, alcoIds, list) : [:]
+        let floatAlco = g.kind == .phoneL
         let n = list.count
         let ci = Int(pos.rounded())
         let center: Dish? = n == 0 ? nil : list[((ci % n) + n) % n]
@@ -153,7 +154,7 @@ private struct MenuStage: View {
                 /* sub-sections of the current category (Viskilar, Pivalar…): a second row; tapping one jumps to its first dish */
                 let curCatObj = cats.first { $0.id == center?.cat }
                 let subsNow = (curCatObj?.subs ?? []).filter { s in list.contains { $0.cat == curCatObj?.id && $0.sub == s.id } }
-                if !searchOpen && ((!subsNow.isEmpty && !a) || showAlco) {
+                if !searchOpen && ((!subsNow.isEmpty && !a) || (showAlco && !floatAlco)) {
                     HStack(spacing: g.x(8)) {
                         ZStack {
                             if !subsNow.isEmpty && !a {
@@ -162,7 +163,7 @@ private struct MenuStage: View {
                                 }
                             }
                         }.frame(maxWidth: .infinity)
-                        if showAlco {
+                        if showAlco && !floatAlco {
                             AlcoBtn(on: a) {
                                 Sfx.play("tick"); detail = nil; alcoOn = !a; pos = 0
                             }
@@ -184,6 +185,13 @@ private struct MenuStage: View {
                               onStep: { d in Sfx.play("swipe"); goTo(Int(pos.rounded()) + d) },
                               onSettle: { goTo($0) },
                               onDragPos: { v in var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { pos = v } })
+                }
+            }
+            /* phone on its side: the screen is low, so «Alco» floats in its place under the header instead of taking a row —
+               the card keeps that height and stays as big as it was before the button came */
+            .overlay(alignment: .topTrailing) {
+                if floatAlco && showAlco && !searchOpen {
+                    AlcoBtn(on: a) { Sfx.play("tick"); detail = nil; alcoOn = !a; pos = 0 }.padding(.top, g.x(60) + g.x(8))
                 }
             }
             .padding(pad).padding(.bottom, bottomPad)

@@ -89,6 +89,7 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     // … and the ones on screen: the food menu, or the «Alco» menu (button under the categories)
     val hasAlco = remember(allDishes, cats) { allDishes.any { d -> cats.firstOrNull { it.id == d.cat }?.alco == true } }
     var alcoOn by rememberSaveable { mutableStateOf(false) }
+    val floatAlco = LocalGeo.current.kind == Geo.Kind.PHONE_L
     val alco = alcoOn && hasAlco
     val dishes = remember(allDishes, cats, alco) { allDishes.filter { d -> cats.firstOrNull { it.id == d.cat }?.alco == alco } }
     /* Alco menu: the tabs are the sub-sections themselves (Vinolar, Viskilar…), not «Spirtli ichimliklar».
@@ -165,7 +166,7 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
             // sub-sections of the current category (Viskilar, Pivalar…): a second row; tapping one jumps to its first dish
             val curCatObj = cats.firstOrNull { it.id == center?.cat }
             val subsNow = remember(curCatObj, dishes) { curCatObj?.subs?.filter { s -> dishes.any { it.cat == curCatObj.id && it.sub == s.id } } ?: emptyList() }
-            if (!searchOpen && ((subsNow.isNotEmpty() && !alco) || hasAlco)) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            if (!searchOpen && ((subsNow.isNotEmpty() && !alco) || (hasAlco && !floatAlco))) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.u())) {
                 Box(Modifier.weight(1f)) {
                     if (subsNow.isNotEmpty() && !alco) SubTabs(subsNow, center?.sub) { sid ->
@@ -173,7 +174,7 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
                         if (i >= 0 && n > 0) { Sfx.play("tick"); val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + i) }
                     }
                 }
-                if (hasAlco) AlcoBtn(alco) {
+                if (hasAlco && !floatAlco) AlcoBtn(alco) {
                     Sfx.play("tick"); detail = null; alcoOn = !alco
                     scope.launch { pos.snapTo(0f) }
                 }
@@ -195,6 +196,10 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
             if (inCat.size > 1) Dots(inCat.size, idx, Modifier.align(Alignment.BottomCenter).padding(bottom = (if (g.kind == Geo.Kind.PHONE_L) 4 else if (g.phone) 10 else 18).u() + insB).offset(y = if (g.kind == Geo.Kind.PHONE_L) 13.u() else 0.u())) { k ->
                 val gi = dishes.indexOf(inCat[k]); val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + gi)
             }
+        }
+        // phone on its side: «Alco» floats in its place under the header instead of taking a row, so the card keeps its height
+        if (floatAlco && hasAlco && !searchOpen) Box(Modifier.align(Alignment.TopEnd).padding(pad).padding(top = 68.u())) {
+            AlcoBtn(alco) { Sfx.play("tick"); detail = null; alcoOn = !alco; scope.launch { pos.snapTo(0f) } }
         }
         AiFab(Modifier.align(Alignment.BottomStart).padding(start = (if (g.phone) 12 else 32).u(), bottom = (if (g.phone) 6 else 17).u() + insB), onAi)
         Langs(lang, Modifier.align(Alignment.BottomEnd).padding(end = (if (g.phone) 12 else 32).u(), bottom = (if (g.phone) 10 else 17).u() + insB))
