@@ -6759,7 +6759,7 @@ function ksViewHTML(){
     h+='<p style="margin:0 4px 10px;font-size:13px;color:rgba(255,255,255,.6)">'+(D.saved?'✅ Yakuniy taqsimot (davomat bo\'yicha).':!isT?'Saqlangan yakuniy taqsimot yo\'q — davomat bo\'yicha hisoblangan holat.':'⏳ Soat 18:00 da kelmaganlarning stollari qayta taqsimlanadi. Hozir — kelganlar bo\'yicha holat.')+'</p>';
     (D.groups||[]).forEach(function(g){
       h+='<div class="kcard"><b style="color:#FFD27A">'+esc(g.group)+' · '+esc(g.zone)+' · '+g.kun+'-kun</b>'+(g.rows||[]).map(function(r){ var tb=r.tables||r.base;
-        return '<div class="krow" style="border-top:1px solid rgba(255,255,255,.08);padding-top:8px;margin-top:8px"><span'+(r.present?'':' style="text-decoration:line-through;color:#FF8A80"')+'>'+esc(r.name)+(r.present?'':' <small>· kelmadi</small>')+'</span><b'+(r.changed?' style="color:#FFB08A"':'')+'>'+esc(r.present?tb:r.base)+'</b></div>'; }).join("")+
+        return '<div class="krow" style="border-top:1px solid rgba(255,255,255,.08);padding-top:8px;margin-top:8px"><span'+(r.present?'':' style="text-decoration:line-through;color:#FF8A80"')+'>'+esc(r.name)+(r.present?'':' <small>· '+(r.gone?'bo\'shatilgan':'kelmadi')+'</small>')+'</span><b'+(r.changed?' style="color:#FFB08A"':'')+'>'+esc(r.present?tb:r.base)+'</b></div>'; }).join("")+
         (g.left?'<div class="kmsg err" style="margin-top:8px">Taqsimlanmagan: '+esc(g.left)+'</div>':'')+'</div>';
     });
     return h;
@@ -7507,7 +7507,7 @@ Att.rotHTML=function(){
     h+='<h3 style="font-size:15px;margin:14px 0 8px;color:var(--gold2)">'+esc(g.group)+' · '+esc(g.zone)+' · '+g.kun+'-kun <small style="color:var(--muted);font-weight:600">('+g.days+' kunlik aylana)</small></h3>';
     h+='<table class="aitab rep"><thead><tr><th>Ofitsiant</th><th>Bugungi stollar</th></tr></thead><tbody>'+(g.rows||[]).map(function(r){
       var tb=r.tables||r.base;
-      return '<tr><td><b'+(r.present?'':' class="abs" style="text-decoration:line-through"')+'>'+esc(r.name)+'</b>'+(r.unmapped?'<span class="s" style="color:#F08A3C">xodimga bog\'lanmagan</span>':(!r.present?'<span class="s abs">kelmadi</span>':''))+'</td><td class="num">'+(r.present?(r.changed?'<b class="late">'+esc(tb)+'</b><span class="s">asosiy: '+esc(r.base)+'</span>':esc(tb)):'<span class="s">'+esc(r.base)+' — bo\'lib berildi</span>')+'</td></tr>'; }).join("")+'</tbody></table>'+
+      return '<tr><td><b'+(r.present?'':' class="abs" style="text-decoration:line-through"')+'>'+esc(r.name)+'</b>'+(r.unmapped?'<span class="s" style="color:#F08A3C">xodimga bog\'lanmagan</span>':(!r.present?'<span class="s abs">'+(r.gone?'ishdan bo\'shatilgan':'kelmadi')+'</span>':''))+'</td><td class="num">'+(r.present?(r.changed?'<b class="late">'+esc(tb)+'</b><span class="s">asosiy: '+esc(r.base)+'</span>':esc(tb)):'<span class="s">'+esc(r.base)+' — bo\'lib berildi</span>')+'</td></tr>'; }).join("")+'</tbody></table>'+
       (g.left?'<div class="msg err" style="margin-top:6px">Taqsimlanmagan stollar: '+esc(g.left)+'</div>':'');
   });
   /* settings: start day + who is who */
@@ -7631,10 +7631,65 @@ Att.staffHTML=function(){
       '<div class="a-row" style="margin-top:14px"><button class="btn gold" data-att="saveStaff">Saqlash</button><button class="btn" data-att="cancelStaff">Bekor qilish</button>'+(e.id?'<span style="flex:1"></span><button class="btn danger" data-att="delStaff">'+(Att.confirmDel?'Tasdiqlash uchun yana bosing':'O\'chirish')+'</button>':'')+'</div>'+Att.msg("staff")+'</div>';
   } else h+='<div class="a-row" style="margin-bottom:12px"><button class="btn gold" data-att="newStaff">'+ICON.plus+' Xodim qo\'shish</button></div>'+Att.msg("staff");
   if(!Att.staff.length) return h+'<p class="help">Hali xodim yo\'q.</p>';
+  if(!e) h+=Att.cardHTML();
+  h+='<p class="help" style="margin:0 0 8px">Xodimni bosing — tahrirlash, ishdan bo\'shatish va uning ma\'lumotlari ochiladi.</p>';
   h+=Att.teamBar()+'<div style="overflow-x:auto"><table class="aitab"><thead><tr><th>Xodim</th><th>PIN</th><th>Smena</th><th>Ish kunlari</th><th>Holat</th><th></th></tr></thead><tbody>'+
-    Att.group(Att.staff.filter(Att.teamOk),function(s){ return s; }).map(function(gr){ return '<tr><td colspan="6" style="color:var(--gold2);font-weight:800;padding-top:14px">'+esc(gr.team)+' <small style="color:var(--muted);font-weight:600">('+gr.items.length+')</small></td></tr>'+gr.items.map(function(s){ return '<tr style="'+(s.active?'':'opacity:.5')+'"><td><b>'+esc(s.name)+'</b><br><small style="color:var(--muted)">'+esc(s.role||"")+'</small></td><td>'+esc(s.pin)+'</td><td>'+String(s.shift_start).slice(0,5)+'–'+String(s.shift_end).slice(0,5)+'</td><td>'+(s.days||[]).slice().sort().map(function(d){ return ATT_DN[d-1]; }).join(" ")+'</td><td>'+(s.active?'Faol':'Faol emas')+'</td><td><button class="btn sm" data-att="editStaff" data-id="'+s.id+'">Tahrirlash</button></td></tr>'; }).join(""); }).join("")+'</tbody></table></div>'+
+    Att.group(Att.staff.filter(Att.teamOk),function(s){ return s; }).map(function(gr){ return '<tr><td colspan="6" style="color:var(--gold2);font-weight:800;padding-top:14px">'+esc(gr.team)+' <small style="color:var(--muted);font-weight:600">('+gr.items.length+')</small></td></tr>'+gr.items.slice().sort(function(a,b){ return (b.active?1:0)-(a.active?1:0); }).map(function(s){ return '<tr data-att="card" data-id="'+s.id+'" style="cursor:pointer;'+(s.active?'':'opacity:.5;')+(Att.card===s.id?'background:rgba(232,176,75,.12);':'')+'"><td><b>'+esc(s.name)+'</b><br><small style="color:var(--muted)">'+esc(s.role||"")+(s.active?'':' · <span style="color:#FF8A80">ishdan bo\'shatilgan</span>')+'</small></td><td>'+esc(s.pin)+'</td><td>'+String(s.shift_start).slice(0,5)+'–'+String(s.shift_end).slice(0,5)+'</td><td>'+(s.days||[]).slice().sort().map(function(d){ return ATT_DN[d-1]; }).join(" ")+'</td><td>'+(s.active?'Faol':'Faol emas')+'</td><td><button class="btn sm" data-att="editStaff" data-id="'+s.id+'">Tahrirlash</button></td></tr>'; }).join(""); }).join("")+'</tbody></table></div>'+
     '<p class="help" style="margin-top:10px">Har bir xodimga PIN-kodini shaxsan ayting. Xodim eshikdagi telefonda kodini tersa, kelgan yoki ketgan vaqti surati bilan yoziladi: birinchi terganda «keldi», keyingisida «ketdi».</p>';
   return h;
+};
+/* xodim kartasi: tahrirlash, ishdan bo'shatish / qayta olish, kiritgan ma'lumotlari (anketa, davomat, jarimalar) */
+Att.cardHTML=function(){
+  var s=Att.card&&(Att.staff||[]).find(function(x){ return x.id===Att.card; }); if(!s) return '';
+  var I=Att.info&&Att.info.id===s.id?Att.info:null, dd=function(k){ return String(k||"").split("-").reverse().join("."); };
+  var tm=function(t){ return new Date(t).toLocaleTimeString("uz-UZ",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Tashkent"}); };
+  var h='<div style="border:1px solid rgba(232,176,75,.35);border-radius:16px;padding:16px;margin-bottom:16px;background:#1a1914">'+
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><b style="font-size:18px">'+esc(s.name)+'</b><br><small style="color:var(--muted)">'+esc([s.role,s.team].filter(Boolean).join(" · "))+'</small></div>'+
+    '<span style="font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;'+(s.active?'background:rgba(93,211,158,.15);color:#5DD39E':'background:rgba(255,138,128,.15);color:#FF8A80')+'">'+(s.active?'Ishda':'Ishdan bo\'shatilgan')+'</span></div>'+
+    '<div style="display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:12px;font-size:14px"><span style="color:var(--muted)">PIN</span><b>'+esc(s.pin)+'</b><span style="color:var(--muted)">Smena</span><b>'+String(s.shift_start).slice(0,5)+'–'+String(s.shift_end).slice(0,5)+'</b><span style="color:var(--muted)">Ish kunlari</span><b>'+(s.days||[]).slice().sort().map(function(d){ return ATT_DN[d-1]; }).join(" ")+'</b></div>'+
+    '<div class="a-row" style="gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn gold" data-att="editStaff" data-id="'+s.id+'">✏️ Tahrirlash</button>'+
+    '<button class="btn" data-att="staffInfo" data-id="'+s.id+'">🪪 Ma\'lumotlari</button>'+
+    (s.active?'<button class="btn danger" data-att="fireStaff" data-id="'+s.id+'">'+(Att.confirmFire===s.id?'Tasdiqlash uchun yana bosing':'🚪 Ishdan bo\'shatish')+'</button>':'<button class="btn" data-att="hireStaff" data-id="'+s.id+'">↩️ Qayta ishga olish</button>')+
+    '<button class="btn" data-att="cardClose">Yopish</button></div>'+
+    (s.active?'<p class="help" style="margin-top:8px">Ishdan bo\'shatilgan xodimning PIN-kodi ishlamaydi va rotatsiyada stol olmaydi — uning stollari kelgan ofitsiantlarga bo\'linadi. Davomat va jarimalar tarixi saqlanib qoladi.</p>':'')+Att.msg("card");
+  if(I){
+    h+='<div style="margin-top:14px;border-top:1px solid rgba(255,255,255,.1);padding-top:12px">';
+    if(I.busy) h+='<div class="msg">Yuklanmoqda…</div>';
+    else {
+      var P=I.prof&&I.prof.profile, face=/^data:image\//.test(I.photo||"")?I.photo:"";
+      h+='<b style="display:block;margin-bottom:8px">🪪 Anketa</b>';
+      if(I.profErr) h+='<div class="msg err">'+esc(I.profErr)+'</div>';
+      else if(!P) h+='<p class="help">Xodim hali anketani to\'ldirmagan (ofitsiant telefonida «👤 Profil» bo\'limida to\'ldiriladi).</p>';
+      else h+='<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">'+(face?'<a href="'+face+'" target="_blank" rel="noopener"><img src="'+face+'" alt="Surat" style="width:84px;height:84px;object-fit:cover;border-radius:12px"></a>':'')+
+        '<div style="display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;flex:1;min-width:200px"><span style="color:var(--muted)">F.I.Sh.</span><b>'+esc(P.full_name||"—")+'</b><span style="color:var(--muted)">Tug\'ilgan sana</span><b>'+(P.birth_date?esc(dd(P.birth_date)):"—")+'</b>'+
+        '<span style="color:var(--muted)">Telefon</span><b>'+(P.phone?'<a style="color:var(--gold)" href="tel:'+esc(P.phone)+'">'+esc(P.phone)+'</a>':"—")+'</b><span style="color:var(--muted)">Pasport</span><b>'+esc(P.passport_no||"—")+'</b><span style="color:var(--muted)">Manzil</span><b>'+esc(P.address||"—")+'</b>'+
+        '<span style="color:var(--muted)">Holati</span><b>'+esc({submitted:"Tekshirish kutilmoqda",approved:"Tasdiqlangan",returned:"Qaytarilgan",draft:"Qoralama"}[P.status]||P.status||"—")+'</b></div></div>'+
+        '<div class="a-row" style="gap:8px;margin-top:8px">'+(P.passport_front?'<a href="'+P.passport_front+'" target="_blank" rel="noopener"><img src="'+P.passport_front+'" alt="Pasport old tomoni" style="height:70px;border-radius:8px"></a>':'')+(P.passport_back?'<a href="'+P.passport_back+'" target="_blank" rel="noopener"><img src="'+P.passport_back+'" alt="Pasport orqa tomoni" style="height:70px;border-radius:8px"></a>':'')+(P.signature?'<img src="'+P.signature+'" alt="Imzo" style="height:70px;border-radius:8px;background:#fff">':'')+'</div>';
+      /* davomat: oxirgi 30 kun */
+      var by={}; (I.att||[]).forEach(function(a){ var k=attDay(new Date(a.at).getTime()-6*36e5); (by[k]=by[k]||[]).push(a); });
+      var days=Object.keys(by).sort().reverse(), late=0, lateMin=0;
+      h+='<b style="display:block;margin:14px 0 8px">🕘 Davomat (oxirgi 30 kun): '+days.length+' kun keldi</b>';
+      if(!days.length) h+='<p class="help">Bu davrda belgi yo\'q.</p>';
+      else h+='<table class="aitab rep"><tbody>'+days.map(function(k){ var L=by[k].slice().sort(function(a,b){ return a.at<b.at?-1:1; }), i=L.filter(function(a){ return a.kind==="in"; })[0], o=L.filter(function(a){ return a.kind==="out"; }).pop();
+          if(i&&i.late_min>0){ late++; lateMin+=i.late_min; }
+          return '<tr><td>'+dd(k)+'</td><td>'+(i?tm(i.at):'—')+(i&&i.late_min>0?' <span class="late">+'+attDur(i.late_min)+'</span>':'')+'</td><td>'+(o?tm(o.at):'—')+'</td><td>'+(o&&o.worked_min?attDur(o.worked_min):'')+'</td></tr>'; }).join("")+'</tbody></table>'+
+        (late?'<p class="help" style="margin-top:6px">Kechikkan: '+late+' marta, jami '+attDur(lateMin)+'</p>':'');
+      /* jarimalar */
+      var F=(Att.fines||[]).filter(function(f){ return f.staff_id===s.id && f.status!=="excused"; }), sum=0, debt=0;
+      F.forEach(function(f){ sum+=Number(f.amount)||0; if(!f.paid_at) debt+=Number(f.amount)||0; });
+      h+='<b style="display:block;margin:14px 0 6px">💸 Jarimalar</b><p class="help">'+(F.length?F.length+' ta, jami '+num(sum)+' so\'m'+(debt?' · to\'lanmagan '+num(debt)+' so\'m':' · hammasi to\'langan'):'Jarima yo\'q.')+'</p>';
+    }
+    h+='</div>';
+  }
+  return h+'</div>';
+};
+Att.loadInfo=async function(id){
+  var I=Att.info={id:id,busy:true}; Att.render();
+  var since=new Date(Date.now()-31*864e5).toISOString();
+  var pa=S.sb.from("uno_att").select("id,kind,at,late_min,early_min,worked_min").eq("staff_id",id).gte("at",since).order("at",{ascending:false}).limit(200).then(function(r){ I.att=(r&&r.data)||[]; },function(){ I.att=[]; });
+  var pp=S.sb.rpc("uno_staff_photo_admin",{p_staff:id}).then(function(x){ I.photo=x&&!x.error&&x.data?x.data.photo||"":""; },function(){ I.photo=""; });
+  var pr=S.sb.rpc("uno_wprof_admin",{p_staff:id}).then(function(r){ if(r.error) throw r.error; I.prof=r.data||{}; },function(e){ I.prof=null; I.profErr=/uno_wprof|Could not find/i.test(String(e&&e.message||e))?"Anketa uchun waiter_profile.sql faylini Supabase'da ishga tushiring.":String(e&&e.message||e); });
+  await Promise.all([pa,pp,pr]); I.busy=false; if(Att.info===I) Att.render();
 };
 Att.repHTML=function(){
   var today=attDay(Date.now());
@@ -7896,8 +7951,20 @@ Att.click=async function(ev){
     if(a==="delRow"){ if(Att.confirmRow!==Number(id)){ Att.confirmRow=Number(id); Att.render(); setTimeout(function(){ Att.confirmRow=null; Att.render(); },4000); return; }
       Att.confirmRow=null; await Att.q(S.sb.from("uno_att").delete().eq("id",id)); await Att.load("today"); return; }
     if(a==="newStaff"){ Att.edit={name:"",role:"",team:Att.fTeam&&Att.fTeam!=="Jamoasiz"?Att.fTeam:"",pin:"",shift_start:"10:00",shift_end:"23:00",days:[1,2,3,4,5,6,7],active:true}; Att.edit.pin=Att.genPin(); Att.msgs.staff=null; Att.render(); var n=$("stName"); if(n) n.focus(); return; }
-    if(a==="editStaff"){ var s0=Att.staff.find(function(s){ return s.id===id; }); Att.edit=Object.assign({},s0,{days:(s0.days||[]).slice()}); Att.confirmDel=false; Att.msgs.staff=null; Att.render(); Att.el.scrollIntoView({block:"start",behavior:"smooth"}); return; }
+    if(a==="editStaff"){ Att.card=null; Att.info=null; var s0=Att.staff.find(function(s){ return s.id===id; }); Att.edit=Object.assign({},s0,{days:(s0.days||[]).slice()}); Att.confirmDel=false; Att.msgs.staff=null; Att.render(); Att.el.scrollIntoView({block:"start",behavior:"smooth"}); return; }
     if(a==="cancelStaff"){ Att.edit=null; Att.msgs.staff=null; Att.render(); return; }
+    if(a==="card"){ Att.card=Att.card===id?null:id; Att.info=null; Att.confirmFire=null; Att.msgs.card=null; Att.render(); if(Att.card) Att.el.scrollIntoView({block:"start",behavior:"smooth"}); return; }
+    if(a==="cardClose"){ Att.card=null; Att.info=null; Att.confirmFire=null; Att.render(); return; }
+    if(a==="staffInfo"){ if(Att.info&&Att.info.id===id){ Att.info=null; Att.render(); } else await Att.loadInfo(id); return; }
+    if(a==="fireStaff"){ if(Att.confirmFire!==id){ Att.confirmFire=id; Att.render(); setTimeout(function(){ if(Att.confirmFire===id){ Att.confirmFire=null; Att.render(); } },4000); return; }
+      Att.confirmFire=null; b.disabled=true; var sf=Att.staff.find(function(s){ return s.id===id; });
+      await Att.q(S.sb.from("uno_staff").update({active:false}).eq("id",id)); await Att.load("staff");
+      Att.msgs.card={t:(sf?sf.name:"Xodim")+" ishdan bo'shatildi. PIN-kodi endi ishlamaydi, rotatsiyada stol olmaydi.",k:"ok"}; Att.render(); return; }
+    if(a==="hireStaff"){ var sh=Att.staff.find(function(s){ return s.id===id; }); if(!sh) return; b.disabled=true;
+      var upd={active:true}, clash=Att.staff.some(function(s){ return s.active && s.pin===sh.pin && s.id!==id; });
+      if(clash){ Att.edit=null; upd.pin=Att.genPin(); }
+      await Att.q(S.sb.from("uno_staff").update(upd).eq("id",id)); await Att.load("staff");
+      Att.msgs.card={t:sh.name+" qayta ishga olindi"+(clash?". Eski PIN boshqa xodimda bo'lgani uchun yangi PIN: "+upd.pin:"")+".",k:"ok"}; Att.render(); return; }
     if(a==="pickTeam"){ Att.readEdit(); Att.edit.team=v; Att.render(); return; }
     if(a==="team"){ Att.fTeam=v||""; Att.render(); return; }
     if(a==="genPin"){ Att.readEdit(); Att.edit.pin=Att.genPin(); Att.render(); return; }
@@ -8169,7 +8236,7 @@ function agRotCard(P){
   (P.groups||[]).forEach(function(g){
     h+='<div class="ag-rot-g"><div class="ag-rot-gt">'+esc(g.group||"")+' · '+esc(g.zone||"")+(g.kun?' · '+esc(String(g.kun))+'-kun':'')+'</div>';
     (g.rows||[]).forEach(function(r){
-      h+='<div class="ag-rot-r'+(r.present?'':' off')+'"><span>'+(r.present?'':'❌ ')+esc(r.name||"")+'</span><em>'+(r.present?esc(String(r.tables||r.base||"—")):'kelmadi')+'</em></div>';
+      h+='<div class="ag-rot-r'+(r.present?'':' off')+'"><span>'+(r.present?'':'❌ ')+esc(r.name||"")+'</span><em>'+(r.present?esc(String(r.tables||r.base||"—")):(r.gone?'bo\'shatilgan':'kelmadi'))+'</em></div>';
       if(r.present&&r.changed) h+='<div class="ag-rot-n">asosiy: '+esc(String(r.base||""))+'</div>';
     });
     h+='</div>';
@@ -8682,7 +8749,7 @@ async function agRunRead2(c){
   if(c.name==="get_rotation"){ var gr=await S.sb.rpc("uno_rot_get",{p_day:/^\d{4}-\d{2}-\d{2}$/.test(a.date||"")?a.date:null}); if(gr.error) throw gr.error;
     var P=gr.data||{}, lines=[(P.final?"Davomat bo'yicha":"Asosiy reja")+" · "+String(P.day||"").split("-").reverse().join(".")+(P.saved?" (yakuniy, Telegramga yuborilgan)":" (18:00 da yakunlanadi)")];
     (P.groups||[]).forEach(function(g){ lines.push(""); lines.push(g.group+" · "+g.zone+" · "+g.kun+"-kun");
-      (g.rows||[]).forEach(function(r){ lines.push(r.present?(r.name+" — "+(r.tables||r.base)+(r.changed?" (asosiy: "+r.base+")":"")):("❌ "+r.name+" — kelmadi ("+r.base+")")); }); });
+      (g.rows||[]).forEach(function(r){ lines.push(r.present?(r.name+" — "+(r.tables||r.base)+(r.changed?" (asosiy: "+r.base+")":"")):("❌ "+r.name+" — "+(r.gone?"ishdan bo'shatilgan":"kelmadi")+" ("+r.base+")")); }); });
     try{ agSay("ai",agRotCard(P),true); }catch(_){}
     return {ok:true, text:lines.join("\n"), note:"The rotation is already shown to the admin as a card. Reply with one short sentence (e.g. who did not come), do not repeat the list."}; }
   if(c.name==="get_news"){ var gn=await S.sb.from("uno_docs").select("path,data").like("path","news/%"); if(gn.error) throw gn.error;
