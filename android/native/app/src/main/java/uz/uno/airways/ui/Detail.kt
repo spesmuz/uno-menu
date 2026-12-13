@@ -126,7 +126,13 @@ fun DishDetail(dishes: List<Dish>, index: Int, settings: Settings, st: MenuState
             Info(d, settings, st, sharedDevice)
         }
     }
-    Box(Modifier.fillMaxSize().zIndex(450f).background(Color.Black).background(C.detailBg)   // solid: nothing of the menu shows through
+    /* New Year: the dish page stands on the same winter sky as the menu (dimmed a little so the text reads), not on a plain colour */
+    val ny = Th.p.id == "yangiyil"
+    if (ny) Box(Modifier.fillMaxSize().zIndex(449f).background(Color.Black)) {
+        ThemeBackdrop(moving0 = true, modifier = Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .30f)))
+    }
+    Box(Modifier.fillMaxSize().zIndex(450f).background(if (ny) Color.Transparent else Color.Black).background(if (ny) Color.Transparent else C.detailBg)   // solid: nothing of the menu shows through
         .pointerInput(index) {
             // sideways swipe: the page follows the finger; far enough (or a flick) goes to the next / previous dish
             awaitEachGesture {

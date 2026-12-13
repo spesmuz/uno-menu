@@ -605,8 +605,13 @@ private struct Coverflow: View {
     @State private var dragging = false
     @State private var dragStart: CGFloat = 0
     @State private var dragBase = 0
+    @State private var lastDrag = Date.distantPast
     @State private var vidFor: String? = nil
     @Environment(\.scenePhase) private var phase
+
+    /* a swipe that starts on the photo must not open the dish: the photo button fires when the finger lifts,
+       so a tap only counts if no drag moved the finger in the last moment */
+    private func tapOK() -> Bool { !dragging && Date().timeIntervalSince(lastDrag) > 0.35 }
 
     var body: some View {
         GeometryReader { gp in
@@ -632,12 +637,13 @@ private struct Coverflow: View {
                     let d = dishes[((i % n) + n) % n]
                     let di = abs(i - ci)
                     DishCard(d: d, center: i == ci, cw: cw, ch: ch, wide: wide) {
+                        guard tapOK() else { return }
                         if i == ci { onCenterTap() } else { Sfx.play("select"); onSettle(i) }
                     }
                     .frame(width: g.x(cw), height: g.x(ch))
                     .overlay(Group {
                         /* a tap on a side card brings it to the middle; only the visible neighbours take taps */
-                        if di >= 1 && di <= 2 { Color.clear.contentShape(Rectangle()).onTapGesture { Sfx.play("select"); onSettle(i) } }
+                        if di >= 1 && di <= 2 { Color.clear.contentShape(Rectangle()).onTapGesture { guard tapOK() else { return }; Sfx.play("select"); onSettle(i) } }
                     })
                     .allowsHitTesting(di <= 2)
                     .modifier(CoverFX(p: CGFloat(i) - pos, xs: xs, sc: sc, u: g.u, r: r))
@@ -653,7 +659,7 @@ private struct Coverflow: View {
                 .frame(width: g.x(ms), height: g.x(ms))
                 .clipShape(RoundedRectangle(cornerRadius: g.x(g.phone ? 17 : 20)))
                 .contentShape(Rectangle())
-                .onTapGesture { onCenterTap() }
+                .onTapGesture { if tapOK() { onCenterTap() } }
                 .opacity(showVid ? 1 : 0)
                 .animation(showVid ? .easeIn(duration: 0.5) : nil, value: showVid)
                 .allowsHitTesting(showVid)
@@ -679,6 +685,7 @@ private struct Coverflow: View {
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 12, coordinateSpace: .local)
                 .onChanged { v in
+                    lastDrag = Date()   // the finger moved: when it lifts, this was a swipe, not a tap on the photo
                     if !dragging {
                         guard abs(v.translation.width) > abs(v.translation.height) else { return }
                         dragging = true; dragStart = pos; dragBase = Int(pos.rounded())
@@ -687,6 +694,7 @@ private struct Coverflow: View {
                     onDragPos(min(max(dragStart - v.translation.width / slotPx, CGFloat(dragBase) - 1), CGFloat(dragBase) + 1))
                 }
                 .onEnded { v in
+                    lastDrag = Date()
                     guard dragging else { return }
                     dragging = false
                     /* one card per swipe, like flipping pages: a short flick or a quarter-card drag moves exactly one */

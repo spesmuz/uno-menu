@@ -25,7 +25,8 @@ struct DishDetail: View {
         let p = th.p
         let pad = g.x(g.phone ? 16 : (g.portrait ? 26 : 30))
         ZStack(alignment: .topTrailing) {
-            ZStack { Color.black; p.detailBg }.ignoresSafeArea()     // solid: nothing of the menu shows through
+            /* solid: nothing of the menu shows through. New Year: the same winter sky as the menu, dimmed a little so the text reads */
+            ZStack { Color.black; if p.id == "yangiyil" { ThemeBackdrop(moving: true); Color.black.opacity(0.30) } else { p.detailBg } }.ignoresSafeArea()
             /* as on the web: a square photo / video, and under it (beside it on a wide screen) the details in a glass card that scrolls */
             Group {
                 if !g.portrait {
