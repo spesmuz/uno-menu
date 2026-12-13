@@ -7636,7 +7636,7 @@ Att.staffHTML=function(){
   } else h+='<div class="a-row" style="margin-bottom:12px"><button class="btn gold" data-att="newStaff">'+ICON.plus+' Xodim qo\'shish</button></div>'+Att.msg("staff");
   if(!Att.staff.length) return h+'<p class="help">Hali xodim yo\'q.</p>';
   h+='<p class="help" style="margin:0 0 8px">Xodimni bosing — tahrirlash, ishdan bo\'shatish va uning ma\'lumotlari ochiladi.</p>';
-  h+=Att.teamBar()+'<div style="overflow-x:auto"><table class="aitab"><thead><tr><th>Xodim</th><th>PIN</th><th>Smena</th><th>Ish kunlari</th><th>Holat</th><th></th></tr></thead><tbody>'+
+  h+=Att.teamBar()+'<style>@media (max-width:640px){.stftab th:nth-child(n+4),.stftab tr[data-att="card"]>td:nth-child(n+4){display:none}.stftab td,.stftab th{padding-left:6px;padding-right:6px}.stftab tr[data-att="card"]>td:first-child b{white-space:nowrap}.stftab{width:100%}.stftab #attInl>td>div{width:100%!important}}</style><div style="overflow-x:auto"><table class="aitab stftab"><thead><tr><th>Xodim</th><th>PIN</th><th>Smena</th><th>Ish kunlari</th><th>Holat</th><th></th></tr></thead><tbody>'+
     Att.group(Att.staff.filter(Att.teamOk),function(s){ return s; }).map(function(gr){ return '<tr><td colspan="6" style="color:var(--gold2);font-weight:800;padding-top:14px">'+esc(gr.team)+' <small style="color:var(--muted);font-weight:600">('+gr.items.length+')</small></td></tr>'+gr.items.slice().sort(function(a,b){ return (b.active?1:0)-(a.active?1:0); }).map(function(s){ return '<tr data-att="card" data-id="'+s.id+'" style="cursor:pointer;'+(s.active?'':'opacity:.5;')+(Att.card===s.id?'background:rgba(232,176,75,.12);':'')+'"><td><b>'+esc(s.name)+'</b><br><small style="color:var(--muted)">'+esc(s.role||"")+(s.active?'':' · <span style="color:#FF8A80">ishdan bo\'shatilgan</span>')+'</small></td><td>'+esc(s.pin)+'</td><td>'+String(s.shift_start).slice(0,5)+'–'+String(s.shift_end).slice(0,5)+'</td><td>'+(s.days||[]).slice().sort().map(function(d){ return ATT_DN[d-1]; }).join(" ")+'</td><td>'+(s.active?'Faol':'Faol emas')+'</td><td><button class="btn sm" data-att="editStaff" data-id="'+s.id+'">Tahrirlash</button></td></tr>'+
         (e&&e.id===s.id ? Att.inlineRow(Att.editHTML()) : (!e&&Att.card===s.id ? Att.inlineRow(Att.cardHTML()) : '')); }).join(""); }).join("")+'</tbody></table></div>'+
     '<p class="help" style="margin-top:10px">Har bir xodimga PIN-kodini shaxsan ayting. Xodim eshikdagi telefonda kodini tersa, kelgan yoki ketgan vaqti surati bilan yoziladi: birinchi terganda «keldi», keyingisida «ketdi».</p>';
@@ -7898,6 +7898,11 @@ Att.timeVal=function(id){ var h=$(id+"H"), m=$(id+"M"); return h&&m?h.value+":"+
 Att.change=function(e){ if(e.target.id==="stPin"){ e.target.value=e.target.value.replace(/\D/g,"").slice(0,4); } };
 Att.genPin=function(){ var used={}; (Att.staff||[]).forEach(function(s){ if(s.active && (!Att.edit||s.id!==Att.edit.id)) used[s.pin]=1; }); for(var i=0;i<200;i++){ var p=String(Math.floor(1000+Math.random()*9000)); if(!used[p] && !/^(\d)\1{3}$/.test(p) && "0123456789".indexOf(p)<0) return p; } return ""; };
 /* bring the card / editor that opened under the tapped name into view — the page stays where it was */
+/* bosilgan qator ekranda o'z joyida qolsin (yuqoridagi karta yopilganda sakramasin) */
+Att.keep=function(id,fn){ var q='tr[data-att="card"][data-id="'+id+'"]', r0=Att.el&&Att.el.querySelector(q), y0=r0?r0.getBoundingClientRect().top:null; fn();
+  if(y0===null) return; var r1=Att.el.querySelector(q); if(!r1) return; var d=r1.getBoundingClientRect().top-y0; if(Math.abs(d)<2) return;
+  var p=r1.parentElement; while(p&&p!==document.body){ var cs=getComputedStyle(p); if(/(auto|scroll)/.test(cs.overflowY)&&p.scrollHeight>p.clientHeight+2) break; p=p.parentElement; }
+  if(!p||p===document.body) p=document.scrollingElement||document.documentElement; p.scrollTop+=d; };
 Att.showInl=function(){ var r=$("attInl"); if(!r) return; try{ var t=r.getBoundingClientRect(); if(t.top<70 || t.bottom>innerHeight-90) r.scrollIntoView({block:t.height>innerHeight-160?"start":"center",behavior:"smooth"}); }catch(_){} };
 Att.readEdit=function(){ var e=Att.edit; if(!e) return; e.name=$("stName").value; e.role=$("stRole").value; e.team=$("stTeam").value; e.pin=$("stPin").value; e.shift_start=Att.timeVal("stStart"); e.shift_end=Att.timeVal("stEnd"); e.active=$("stActive").checked; };
 Att.click=async function(ev){
@@ -7957,9 +7962,9 @@ Att.click=async function(ev){
     if(a==="delRow"){ if(Att.confirmRow!==Number(id)){ Att.confirmRow=Number(id); Att.render(); setTimeout(function(){ Att.confirmRow=null; Att.render(); },4000); return; }
       Att.confirmRow=null; await Att.q(S.sb.from("uno_att").delete().eq("id",id)); await Att.load("today"); return; }
     if(a==="newStaff"){ Att.edit={name:"",role:"",team:Att.fTeam&&Att.fTeam!=="Jamoasiz"?Att.fTeam:"",pin:"",shift_start:"10:00",shift_end:"23:00",days:[1,2,3,4,5,6,7],active:true}; Att.edit.pin=Att.genPin(); Att.msgs.staff=null; Att.render(); var n=$("stName"); if(n) n.focus(); return; }
-    if(a==="editStaff"){ Att.card=null; Att.info=null; var s0=Att.staff.find(function(s){ return s.id===id; }); Att.edit=Object.assign({},s0,{days:(s0.days||[]).slice()}); Att.confirmDel=false; Att.msgs.staff=null; Att.render(); Att.showInl(); return; }
+    if(a==="editStaff"){ Att.card=null; Att.info=null; var s0=Att.staff.find(function(s){ return s.id===id; }); Att.edit=Object.assign({},s0,{days:(s0.days||[]).slice()}); Att.confirmDel=false; Att.msgs.staff=null; Att.keep(id,Att.render); Att.showInl(); return; }
     if(a==="cancelStaff"){ Att.edit=null; Att.msgs.staff=null; Att.render(); return; }
-    if(a==="card"){ Att.card=Att.card===id?null:id; Att.info=null; Att.confirmFire=null; Att.msgs.card=null; Att.render(); if(Att.card) Att.showInl(); return; }
+    if(a==="card"){ Att.card=Att.card===id?null:id; Att.info=null; Att.confirmFire=null; Att.msgs.card=null; Att.keep(id,Att.render); if(Att.card) Att.showInl(); return; }
     if(a==="cardClose"){ Att.card=null; Att.info=null; Att.confirmFire=null; Att.render(); return; }
     if(a==="staffInfo"){ if(Att.info&&Att.info.id===id){ Att.info=null; Att.render(); } else await Att.loadInfo(id); return; }
     if(a==="fireStaff"){ if(Att.confirmFire!==id){ Att.confirmFire=id; Att.render(); setTimeout(function(){ if(Att.confirmFire===id){ Att.confirmFire=null; Att.render(); } },4000); return; }
@@ -8151,7 +8156,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v260";
+var APP_V="uno-v261";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
