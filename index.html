@@ -5319,24 +5319,32 @@ async function aiLookup(img, hint, signal){
     'Reply with ONLY this JSON, no other text: {"kind":"drink|dish","name":"Uzbek Latin name — keep brand names as on the label","name_ru":"","name_en":"","desc":"","desc_ru":"","desc_en":"","facts":"","facts_ru":"","facts_en":"","volume":"e.g. 0,75 l","abv":"","kcal":0,"protein":0,"fat":0,"carbs":0,"cat_id":"","sub_id":"","new_sub":"","confidence":"high|medium|low"}';
   var part=await S.sample.toPart(img), r=null, srcs=[], web=false, errs=[];
   /* Google Search grounding: the admin's usual model first, then Gemini 2.5 Flash (its free tier includes search) */
-  var models=[null,"gemini-2.5-flash","gemini-flash-latest"], quota=false;
-  /* the key's plan has no search quota (free tier): don't spend 3 slow requests on it again for 6 hours */
+  var quota=false, facts="";
+  /* the key's plan has no search quota (free tier): don't spend slow requests on it again for 6 hours */
   var offT=0; try{ offT=+localStorage.getItem("uno_ground_off")||0; }catch(_){}
-  if(!hint.force && Date.now()-offT<6*3600e3){ models=[]; quota=true; errs.push("Google qidiruvi kvotasi yo'q"); }
-  for(var mi=0; mi<models.length && !web; mi++){
+  if(!hint.force && Date.now()-offT<6*3600e3){ quota=true; errs.push("Google qidiruvi kvotasi yo'q"); }
+  /* step 1 — research in plain text: asked for JSON straight away the model tends to answer from memory and skip the search */
+  var ask=["Look at the photo and read the label. Identify the exact product"+(hint.name?" (the restaurant calls it: "+hint.name+")":"")+". Then search Google for this exact product and report its real facts: producer, country and region, grape / style, vintage on the label, alcohol % (as printed by the producer), bottle volume, sweetness, taste and aroma notes, recommended food pairings. Write the facts as a short English list and say which sites they come from.",
+           "Search the web now (Google Search) for the product shown on this label and list its verified facts — producer, region, grape / style, alcohol %, volume, taste notes, food pairings — with the sites they come from. Do not answer from memory."];
+  for(var ai=0; ai<ask.length && !web && !quota; ai++){
     try{
-      var js=await S.sample.call({contents:[{role:"user",parts:[{text:prompt},part]}],tools:[{google_search:{}}],generationConfig:{temperature:0.2}},{signal:signal, timeout:90000, model:models[mi]||undefined});
+      var js=await S.sample.call({contents:[{role:"user",parts:[{text:ask[ai]},part]}],tools:[{google_search:{}}],generationConfig:{temperature:0.3}},{signal:signal, timeout:90000});
       var cand=js.candidates&&js.candidates[0], txt=cand&&cand.content&&cand.content.parts?cand.content.parts.map(function(p){ return p.thought?"":(p.text||""); }).join(""):"";
       var gm=cand&&cand.groundingMetadata, s2=[];
       (gm&&gm.groundingChunks||[]).forEach(function(c){ if(c.web&&c.web.uri&&s2.length<5) s2.push({t:c.web.title||c.web.uri,u:c.web.uri}); });
       var searched=s2.length>0 || !!(gm&&(gm.webSearchQueries||[]).length);
-      var rr=idParse(txt);
-      if(rr && (searched || !r)){ r=rr; srcs=s2; web=searched; }
-      if(!searched) errs.push((js._model||models[mi]||"?")+": qidirmadi");
+      if(searched){ web=true; srcs=s2; facts=txt.trim(); }
+      else errs.push((js._model||"?")+": qidirmadi");
     }catch(e){ if(e&&(e.code==="cancelled"||e.code==="bad_key"||e.code==="session"||e.code==="no_key"||e.code==="no_sql")) throw e;
       var em=String((e&&(e.msg||e.code||e.message))||e);
       if(e&&e.code==="rate_limited" || /RESOURCE_EXHAUSTED|quota|billing/i.test(em)){ quota=true; try{ localStorage.setItem("uno_ground_off",String(Date.now())); }catch(_){} errs=["Google qidiruvi kvotasi yo'q"]; break; }
-      errs.push((models[mi]||"asosiy")+": "+em.slice(0,90)); }
+      errs.push(em.slice(0,90)); }
+  }
+  if(web){ try{ localStorage.removeItem("uno_ground_off"); }catch(_){} }
+  /* step 2 — the menu card, built from the facts found on the internet */
+  if(facts){
+    try{ r=await S.sample.json(prompt.replace("USE GOOGLE SEARCH to check","Use the VERIFIED FACTS below (found with Google Search just now) for")+"\n\nVERIFIED FACTS FROM THE INTERNET (trust these over your memory):\n"+facts.slice(0,4000),{signal:signal, images:[img], modelTier:"default"}); }
+    catch(e){ if(e&&e.code==="cancelled") throw e; r=null; }
   }
   /* no web search at all: answer from the photo and the model's own knowledge */
   if(!r){ r=await S.sample.json(prompt.replace("USE GOOGLE SEARCH to check","Use what you know to state"),{signal:signal, images:[img], modelTier:"default"}); }
@@ -8007,7 +8015,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v252";
+var APP_V="uno-v253";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
