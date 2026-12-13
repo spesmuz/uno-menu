@@ -7964,7 +7964,13 @@ Att.click=async function(ev){
     if(a==="newStaff"){ Att.edit={name:"",role:"",team:Att.fTeam&&Att.fTeam!=="Jamoasiz"?Att.fTeam:"",pin:"",shift_start:"10:00",shift_end:"23:00",days:[1,2,3,4,5,6,7],active:true}; Att.edit.pin=Att.genPin(); Att.msgs.staff=null; Att.render(); var n=$("stName"); if(n) n.focus(); return; }
     if(a==="editStaff"){ Att.card=null; Att.info=null; var s0=Att.staff.find(function(s){ return s.id===id; }); Att.edit=Object.assign({},s0,{days:(s0.days||[]).slice()}); Att.confirmDel=false; Att.msgs.staff=null; Att.keep(id,Att.render); Att.showInl(); return; }
     if(a==="cancelStaff"){ Att.edit=null; Att.msgs.staff=null; Att.render(); return; }
-    if(a==="card"){ Att.card=Att.card===id?null:id; Att.info=null; Att.confirmFire=null; Att.msgs.card=null; Att.keep(id,Att.render); if(Att.card) Att.showInl(); return; }
+    if(a==="card"){
+      if(Att.edit){ /* tahrirlash ochiq: boshqa ismga o'tish — tahrirlashni yopib, o'sha xodim kartasini ochamiz */
+        if(Att.edit.id===id) return;
+        try{ Att.readEdit(); var e0=Att.edit, o0=e0.id?Att.staff.find(function(x){ return x.id===e0.id; }):null, dirty=!o0||["name","role","team","pin","active"].some(function(k){ return String(e0[k]==null?"":e0[k])!==String(o0[k]==null?"":o0[k]); })||String(e0.shift_start).slice(0,5)!==String(o0.shift_start).slice(0,5)||String(e0.shift_end).slice(0,5)!==String(o0.shift_end).slice(0,5)||(e0.days||[]).slice().sort().join()!==(o0.days||[]).slice().sort().join();
+          if(dirty && (!e0.id ? (e0.name||"").trim() : true) && !confirm("«"+(e0.name||"Xodim")+"» uchun o'zgarishlar saqlanmagan. Ularni bekor qilib, boshqa xodimga o'tilsinmi?")) return; }catch(_){}
+        Att.edit=null; Att.confirmDel=false; Att.msgs.staff=null; Att.card=null; }
+      Att.card=Att.card===id?null:id; Att.info=null; Att.confirmFire=null; Att.msgs.card=null; Att.keep(id,Att.render); if(Att.card) Att.showInl(); return; }
     if(a==="cardClose"){ Att.card=null; Att.info=null; Att.confirmFire=null; Att.render(); return; }
     if(a==="staffInfo"){ if(Att.info&&Att.info.id===id){ Att.info=null; Att.render(); } else await Att.loadInfo(id); return; }
     if(a==="fireStaff"){ if(Att.confirmFire!==id){ Att.confirmFire=id; Att.render(); setTimeout(function(){ if(Att.confirmFire===id){ Att.confirmFire=null; Att.render(); } },4000); return; }
@@ -8156,7 +8162,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v261";
+var APP_V="uno-v262";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
