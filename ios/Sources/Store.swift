@@ -159,6 +159,13 @@ enum Prefs {
 struct Cat: Identifiable, Equatable {
     let id: String, label: String, labelRu: String, labelEn: String
     var subs: [Sub] = []
+    var alcoFlag: Bool? = nil
+    /* in the «Alco» menu, not the food one: the admin's tick (Kategoriyalar), otherwise guessed from the name as on the web */
+    var alco: Bool {
+        if let f = alcoFlag { return f }
+        let t = [id, label, labelRu, labelEn].joined(separator: " ").lowercased()
+        return t.range(of: "spirt|alkogol|alcohol|алкогол|спирт|vino|wine|вин|pivo|beer|пив|viski|whisk|виск|konyak|cognac|коньяк|aroq|vodka|водк|likyor|liqueur|ликёр|ликер", options: .regularExpression) != nil
+    }
     func name(_ l: String) -> String { l == "ru" ? labelRu.or(label) : l == "en" ? labelEn.or(label) : label }
     /* where a dish stands among the sub-sections: their order, a dish with none goes last (as on the web) */
     func subIdx(_ sub: String) -> Int { if subs.isEmpty { return 0 }; return subs.firstIndex { $0.id == sub && !sub.isEmpty } ?? 999 }
@@ -194,7 +201,8 @@ struct Settings {
         (raw.a("cats") ?? []).compactMap { c in
             let id = c.s("id"), l = c.s("label")
             let subs: [Sub] = (c.a("subs") ?? []).compactMap { x in x.s("id").blank || x.s("label").blank ? nil : Sub(id: x.s("id"), label: x.s("label"), labelRu: x.s("label_ru"), labelEn: x.s("label_en")) }
-            return id.blank || l.blank ? nil : Cat(id: id, label: l, labelRu: c.s("label_ru"), labelEn: c.s("label_en"), subs: subs)
+            let af: Bool? = (c["alco"] as? Bool) ?? (c["alco"] as? NSNumber)?.boolValue
+            return id.blank || l.blank ? nil : Cat(id: id, label: l, labelRu: c.s("label_ru"), labelEn: c.s("label_en"), subs: subs, alcoFlag: af)
         }
     }
     /* service charge %, 15 when not set (as on the web) */

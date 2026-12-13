@@ -108,12 +108,20 @@ private struct MenuStage: View {
     @State private var query = ""
     @State private var detail: Int? = nil
     @State private var cartOpen = false
+    @State private var alcoOn = false
 
     private var cats: [Cat] { repo.settings.cats }
-    private var dishes: [Dish] { let c = cats; return repo.ordered(repo.dishes, c).filter { d in c.contains { $0.id == d.cat } } }
+    /* every dish on the menu (the cart, the bill and the calls count all of them) … */
+    private var allDishes: [Dish] { let c = cats; return repo.ordered(repo.dishes, c).filter { d in c.contains { $0.id == d.cat } } }
+    private var hasAlco: Bool { let c = cats; return allDishes.contains { d in c.first { $0.id == d.cat }?.alco == true } }
+    private var alco: Bool { alcoOn && hasAlco }
+    /* … and the ones on screen: the food menu, or the «Alco» menu (button under the categories) */
+    private var dishes: [Dish] { let c = cats, a = alco; return allDishes.filter { d in c.first { $0.id == d.cat }?.alco == a } }
 
     var body: some View {
         let list = dishes
+        let every = allDishes
+        let showAlco = hasAlco
         let n = list.count
         let ci = Int(pos.rounded())
         let center: Dish? = n == 0 ? nil : list[((ci % n) + n) % n]
@@ -128,18 +136,29 @@ private struct MenuStage: View {
             ThemeBackdrop(moving: nav.tab == 0 && detail == nil && !cartOpen)
             VStack(spacing: g.x(g.phone ? 10 : 14)) {
                 MenuHeader(settings: repo.settings, seq: seq, curCat: center?.cat, island: island, searchOpen: $searchOpen, query: $query,
-                           count: cart.count(list), sum: cart.subtotal(list), canCall: canCall, waiterPending: st.calls["waiter"] != nil,
+                           count: cart.count(every), sum: cart.subtotal(every), canCall: canCall, waiterPending: st.calls["waiter"] != nil,
                            onCat: { pickCat($0, list) },
-                           onWaiter: { st.send("waiter", table: table, all: list, service: repo.settings.service, lang: l) },
+                           onWaiter: { st.send("waiter", table: table, all: every, service: repo.settings.service, lang: l) },
                            onCart: { Sfx.play("tick"); cartOpen = true })
                     /* phone on its side: logo in the top-left corner, search and cart in the top-right, the sections get the room between */
                     .padding(.horizontal, g.kind == .phoneL ? -max(0, Geo.windowSafe.left + g.x(14) - 22) : 0)
                 /* sub-sections of the current category (Viskilar, Pivalar…): a second row; tapping one jumps to its first dish */
                 let curCatObj = cats.first { $0.id == center?.cat }
                 let subsNow = (curCatObj?.subs ?? []).filter { s in list.contains { $0.cat == curCatObj?.id && $0.sub == s.id } }
-                if !searchOpen && !subsNow.isEmpty {
-                    SubTabs(subs: subsNow, cur: center?.sub) { sid in
-                        if let i = list.firstIndex(where: { $0.cat == curCatObj?.id && $0.sub == sid }) { Sfx.play("tick"); let cur = Int(pos.rounded()); goTo(cur - mod(cur, n) + i) }
+                if !searchOpen && (!subsNow.isEmpty || showAlco) {
+                    HStack(spacing: g.x(8)) {
+                        ZStack {
+                            if !subsNow.isEmpty {
+                                SubTabs(subs: subsNow, cur: center?.sub) { sid in
+                                    if let i = list.firstIndex(where: { $0.cat == curCatObj?.id && $0.sub == sid }) { Sfx.play("tick"); let cur = Int(pos.rounded()); goTo(cur - mod(cur, n) + i) }
+                                }
+                            }
+                        }.frame(maxWidth: .infinity)
+                        if showAlco {
+                            AlcoBtn(on: alco) {
+                                Sfx.play("tick"); detail = nil; alcoOn = !alco; pos = 0
+                            }
+                        }
                     }
                 }
                 if searchOpen && !query.blank {
@@ -192,7 +211,7 @@ private struct MenuStage: View {
                     .transition(.opacity).zIndex(450)
             }
             if cartOpen {
-                CartDrawer(dishes: list, settings: repo.settings, st: st, table: table, canCall: canCall, bottomInset: bottomInset) { cartOpen = false }
+                CartDrawer(dishes: every, settings: repo.settings, st: st, table: table, canCall: canCall, bottomInset: bottomInset) { cartOpen = false }
                     .transition(.move(edge: .trailing).combined(with: .opacity)).zIndex(500)
             }
             if let t = st.toast {
@@ -205,6 +224,10 @@ private struct MenuStage: View {
         .onChange(of: nav.goDish) { id in
             guard let id = id else { return }
             nav.goDish = nil
+            /* the dish lives in the other menu (a drink while the food is shown, or the other way round): switch first */
+            if !dishes.contains(where: { $0.id == id }), let d = allDishes.first(where: { $0.id == id }), let c = cats.first(where: { $0.id == d.cat }), c.alco != alco {
+                alcoOn = c.alco; pos = 0
+            }
             let list = dishes, n = list.count
             guard n > 0, let gi = list.firstIndex(where: { $0.id == id }) else { return }
             searchOpen = false; query = ""; cartOpen = false; detail = nil
@@ -454,6 +477,28 @@ private struct CatTabs: View {
             .onChange(of: cur) { c in if let c = c { withAnimation(.easeOut(duration: 0.3)) { sp.scrollTo(c, anchor: .center) } } }
             .onAppear { if let c = cur { sp.scrollTo(c, anchor: .center) } }
         }
+    }
+}
+
+/* «Alco»: switches the guest menu between food and alcoholic drinks; lit (with ✕) while the Alco menu is open */
+private struct AlcoBtn: View {
+    let on: Bool
+    let onTap: () -> Void
+    @Environment(\.geo) private var g
+    @ObservedObject private var th = Th.shared
+    var body: some View {
+        let p = th.p
+        Button(action: onTap) {
+            HStack(spacing: g.x(6)) {
+                Text("🍷").font(.system(size: g.x(g.phone ? 13 : 14)))
+                Text("Alco").font(.manr(g.x(g.phone ? 13 : 14), .extrabold)).foregroundColor(on ? p.onText : p.gold).lineLimit(1)
+                if on { Text("✕").font(.system(size: g.x(g.phone ? 11 : 12), weight: .bold)).foregroundColor(p.onText.opacity(0.75)) }
+            }
+            .padding(.horizontal, g.x(g.phone ? 14 : 16)).frame(height: g.x(g.phone ? 32 : 34))
+            .background(Capsule().fill(on ? AnyShapeStyle(LinearGradient(colors: [p.onTop, p.onBot], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(p.chip)))
+            .overlay(Capsule().strokeBorder(on ? Color.clear : p.gold.opacity(0.55), lineWidth: 1))
+        }
+        .buttonStyle(PlainTap())
     }
 }
 

@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -83,7 +84,13 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     val all by Repo.dishes.collectAsState()
     val loaded by Repo.loaded.collectAsState()
     val cats = settings.cats
-    val dishes = remember(all, cats) { Repo.ordered(all, cats).filter { d -> cats.any { it.id == d.cat } } }
+    // every dish on the menu (the cart, the bill and the calls count all of them) …
+    val allDishes = remember(all, cats) { Repo.ordered(all, cats).filter { d -> cats.any { it.id == d.cat } } }
+    // … and the ones on screen: the food menu, or the «Alco» menu (button under the categories)
+    val hasAlco = remember(allDishes, cats) { allDishes.any { d -> cats.firstOrNull { it.id == d.cat }?.alco == true } }
+    var alcoOn by rememberSaveable { mutableStateOf(false) }
+    val alco = alcoOn && hasAlco
+    val dishes = remember(allDishes, cats, alco) { allDishes.filter { d -> cats.firstOrNull { it.id == d.cat }?.alco == alco } }
     val seq = remember(dishes, cats) { cats.filter { c -> dishes.any { it.cat == c.id } } }
     val scope = rememberCoroutineScope()
     val st = remember { MenuState(scope) }
@@ -117,10 +124,17 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     }
     fun openDetail(i: Int) { detail = i; dishes.getOrNull(i.mod(n))?.let { st.opened(it.id) } }
     /* a dish picked in the AI chat: bring it to the middle and open it */
-    LaunchedEffect(AppNav.goDish) {
+    LaunchedEffect(AppNav.goDish, alco) {
         val id = AppNav.goDish ?: return@LaunchedEffect
+        val gi = dishes.indexOfFirst { it.id == id }
+        if (gi < 0) {
+            // the dish lives in the other menu (a drink while the food is shown, or the other way round): switch, then come back here
+            val d = allDishes.firstOrNull { it.id == id }
+            if (d != null && cats.firstOrNull { it.id == d.cat }?.alco != alco) { alcoOn = !alco; return@LaunchedEffect }
+            AppNav.goDish = null; return@LaunchedEffect
+        }
         AppNav.goDish = null
-        val gi = dishes.indexOfFirst { it.id == id }; if (gi < 0 || n == 0) return@LaunchedEffect
+        if (n == 0) return@LaunchedEffect
         searchOpen = false; query = ""; cartOpen = false; detail = null
         val cur = pos.value.roundToInt(); val target = cur - cur.mod(n) + gi
         pos.snapTo(target.toFloat()); delay(250); openDetail(target)
@@ -131,15 +145,24 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     Box(Modifier.fillMaxSize()) {
         ThemeBackdrop(moving0 = AppNav.tab == 0 && detail == null && !cartOpen)
         Column(Modifier.fillMaxSize().padding(pad).padding(bottom = bottomPad), verticalArrangement = Arrangement.spacedBy((if (g.phone) 10 else 14).u())) {
-            Header(settings, seq, center?.cat, searchOpen, query, { query = it }, st.count(dishes), st.subtotal(dishes), canCall, st.calls["waiter"] != null,
+            Header(settings, seq, center?.cat, searchOpen, query, { query = it }, st.count(allDishes), st.subtotal(allDishes), canCall, st.calls["waiter"] != null,
                 onCat = ::pickCat, onSearch = { searchOpen = true; query = "" }, onSearchClose = { searchOpen = false; query = "" },
-                onWaiter = { st.send("waiter", table, dishes, settings.service, l) }, onCart = { Sfx.play("tick"); cartOpen = true }, onAdmin = onAdmin)
+                onWaiter = { st.send("waiter", table, allDishes, settings.service, l) }, onCart = { Sfx.play("tick"); cartOpen = true }, onAdmin = onAdmin)
             // sub-sections of the current category (Viskilar, Pivalar…): a second row; tapping one jumps to its first dish
             val curCatObj = cats.firstOrNull { it.id == center?.cat }
             val subsNow = remember(curCatObj, dishes) { curCatObj?.subs?.filter { s -> dishes.any { it.cat == curCatObj.id && it.sub == s.id } } ?: emptyList() }
-            if (!searchOpen && subsNow.isNotEmpty()) SubTabs(subsNow, center?.sub) { sid ->
-                val i = dishes.indexOfFirst { it.cat == curCatObj?.id && it.sub == sid }
-                if (i >= 0 && n > 0) { Sfx.play("tick"); val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + i) }
+            if (!searchOpen && (subsNow.isNotEmpty() || hasAlco)) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.u())) {
+                Box(Modifier.weight(1f)) {
+                    if (subsNow.isNotEmpty()) SubTabs(subsNow, center?.sub) { sid ->
+                        val i = dishes.indexOfFirst { it.cat == curCatObj?.id && it.sub == sid }
+                        if (i >= 0 && n > 0) { Sfx.play("tick"); val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + i) }
+                    }
+                }
+                if (hasAlco) AlcoBtn(alco) {
+                    Sfx.play("tick"); detail = null; alcoOn = !alco
+                    scope.launch { pos.snapTo(0f) }
+                }
             }
             if (searchOpen && query.isNotBlank()) {
                 Results(dishes, query, st) { d -> Sfx.play("dish"); searchOpen = false; query = ""; val i = dishes.indexOf(d); if (i >= 0) { goTo(i, false); openDetail(i) } }
@@ -165,7 +188,7 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
                 Sfx.play("select"); val ni = di + dir; detail = ni; goTo(ni, false); dishes.getOrNull(ni.mod(n))?.let { st.opened(it.id) }
             }, insB = insB)
         }
-        if (cartOpen) CartDrawer(dishes, settings, st, table, canCall, kiosk, insB, onClose = { cartOpen = false })
+        if (cartOpen) CartDrawer(allDishes, settings, st, table, canCall, kiosk, insB, onClose = { cartOpen = false })
         st.toast?.let { Toast(it, Modifier.align(Alignment.TopCenter).padding(top = 100.u())) }
     }
     BackHandler(detail != null || cartOpen || searchOpen) {
@@ -287,6 +310,21 @@ private fun CatTabs(seq: List<Cat>, cur: String?, onPick: (String) -> Unit, modi
                     fontSize = (if (g.phone) 11 else 12).fu(), letterSpacing = .06.em, maxLines = 1)
             }
         }
+    }
+}
+
+/** «Alco»: switches the guest menu between food and alcoholic drinks; lit (with ✕) while the Alco menu is open */
+@Composable
+private fun AlcoBtn(on: Boolean, onClick: () -> Unit) {
+    val g = LocalGeo.current
+    Row(Modifier.height((if (g.phone) 32 else 36).u()).clip(RoundedCornerShape(50))
+        .background(if (on) Brush.verticalGradient(listOf(Th.p.onTop, Th.p.onBot)) else SolidColor(C.chip))
+        .border(1.dp, if (on) Color.Transparent else C.gold.copy(alpha = .55f), RoundedCornerShape(50))
+        .clickable { onClick() }.padding(horizontal = (if (g.phone) 14 else 16).u()),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.u())) {
+        Text("🍷", fontSize = (if (g.phone) 13.0 else 14.0).fu())
+        Text("Alco", color = if (on) Th.p.onText else C.gold, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (g.phone) 13.0 else 14.0).fu(), maxLines = 1)
+        if (on) Text("✕", color = Th.p.onText.copy(alpha = .75f), fontSize = (if (g.phone) 11.0 else 12.0).fu())
     }
 }
 
