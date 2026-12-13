@@ -128,16 +128,19 @@ private struct MenuStage: View {
         let canCall = !table.isEmpty && repo.settings.callsOn
         let l = lang.lang
         let p = th.p
-        let seq = cats.filter { c in list.contains { $0.cat == c.id } }
+        let a = alco
+        /* Alco menu: the tabs are the sub-sections themselves (Vinolar, Viskilar…), not «Spirtli ichimliklar» */
+        let keyOf: (Dish) -> String = { d in tabKey(d, a) }
+        let seq = tabCats(list, a)
         let island = g.kind == .phone && Geo.windowSafe.top >= 54          // Dynamic Island: the header row sits beside it
         let pad = g.phone ? EdgeInsets(top: island ? -(Geo.windowSafe.top - 9.5) : (g.kind == .phone && Geo.windowSafe.top > 30 ? -6 : g.x(12)), leading: g.x(14), bottom: 0, trailing: g.x(14)) : EdgeInsets(top: g.x(22), leading: g.x(32), bottom: 0, trailing: g.x(32))
         let bottomPad = g.x(g.kind == .phoneL ? 26 : (g.phone ? 54 : 66)) + bottomInset   // on its side the card takes the room down to the dots
         ZStack {
             ThemeBackdrop(moving: nav.tab == 0 && detail == nil && !cartOpen)
             VStack(spacing: g.x(g.phone ? 10 : 14)) {
-                MenuHeader(settings: repo.settings, seq: seq, curCat: center?.cat, island: island, searchOpen: $searchOpen, query: $query,
+                MenuHeader(settings: repo.settings, seq: seq, curCat: center.map(keyOf), island: island, searchOpen: $searchOpen, query: $query,
                            count: cart.count(every), sum: cart.subtotal(every), canCall: canCall, waiterPending: st.calls["waiter"] != nil,
-                           onCat: { pickCat($0, list) },
+                           onCat: { k in pickTab(k, list, a) },
                            onWaiter: { st.send("waiter", table: table, all: every, service: repo.settings.service, lang: l) },
                            onCart: { Sfx.play("tick"); cartOpen = true })
                     /* phone on its side: logo in the top-left corner, search and cart in the top-right, the sections get the room between */
@@ -145,10 +148,10 @@ private struct MenuStage: View {
                 /* sub-sections of the current category (Viskilar, Pivalar…): a second row; tapping one jumps to its first dish */
                 let curCatObj = cats.first { $0.id == center?.cat }
                 let subsNow = (curCatObj?.subs ?? []).filter { s in list.contains { $0.cat == curCatObj?.id && $0.sub == s.id } }
-                if !searchOpen && (!subsNow.isEmpty || showAlco) {
+                if !searchOpen && ((!subsNow.isEmpty && !a) || showAlco) {
                     HStack(spacing: g.x(8)) {
                         ZStack {
-                            if !subsNow.isEmpty {
+                            if !subsNow.isEmpty && !a {
                                 SubTabs(subs: subsNow, cur: center?.sub) { sid in
                                     if let i = list.firstIndex(where: { $0.cat == curCatObj?.id && $0.sub == sid }) { Sfx.play("tick"); let cur = Int(pos.rounded()); goTo(cur - mod(cur, n) + i) }
                                 }
@@ -182,7 +185,7 @@ private struct MenuStage: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
             if n > 0 && !(searchOpen && !query.blank), let c = center {
-                let inCat = list.filter { $0.cat == c.cat }
+                let inCat = list.filter { keyOf($0) == keyOf(c) }
                 let idx = inCat.firstIndex { $0.id == c.id } ?? 0
                 if inCat.count > 1 {
                     Dots(count: inCat.count, cur: idx) { k in
@@ -250,6 +253,30 @@ private struct MenuStage: View {
         if animate { withAnimation(.interpolatingSpring(stiffness: 260, damping: 25)) { pos = CGFloat(i) } }
         else { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { pos = CGFloat(i) } }
         DispatchQueue.main.asyncAfter(deadline: .now() + (animate ? 0.55 : 0.05)) { if tok == moveTok { moving = false } }
+    }
+    /* "cat::sub" — one sub-section of a drinks category; "cat::" — its drinks with no sub-section; otherwise the category id */
+    private func tabKey(_ d: Dish, _ a: Bool) -> String {
+        guard a, let c = cats.first(where: { $0.id == d.cat }) else { return d.cat }
+        let used = c.subs.filter { s in dishes.contains { $0.cat == c.id && $0.sub == s.id } }
+        if used.isEmpty { return d.cat }
+        return used.contains(where: { $0.id == d.sub }) ? d.cat + "::" + d.sub : d.cat + "::"
+    }
+    private func tabCats(_ list: [Dish], _ a: Bool) -> [Cat] {
+        if !a { return cats.filter { c in list.contains { $0.cat == c.id } } }
+        var seen = Set<String>(), out: [Cat] = []
+        for d in list {
+            let k = tabKey(d, a); if seen.contains(k) { continue }; seen.insert(k)
+            guard let c = cats.first(where: { $0.id == d.cat }) else { continue }
+            let parts = k.components(separatedBy: "::")
+            if parts.count == 2, !parts[1].isEmpty, let s = c.subs.first(where: { $0.id == parts[1] }) {
+                out.append(Cat(id: k, label: s.label, labelRu: s.labelRu, labelEn: s.labelEn))
+            } else { out.append(Cat(id: k, label: c.label, labelRu: c.labelRu, labelEn: c.labelEn)) }
+        }
+        return out
+    }
+    private func pickTab(_ k: String, _ list: [Dish], _ a: Bool) {
+        guard let i = list.firstIndex(where: { tabKey($0, a) == k }) else { return }
+        Sfx.play("tick"); let cur = Int(pos.rounded()); goTo(cur - mod(cur, list.count) + i, animate: false)
     }
     private func pickCat(_ id: String, _ list: [Dish]) {
         guard let i = list.firstIndex(where: { $0.cat == id }) else { return }
@@ -728,7 +755,9 @@ private struct Coverflow: View {
             }
             .frame(width: gp.size.width, height: gp.size.height)
             .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 12, coordinateSpace: .local)
+            /* high priority: once the finger has moved 12 pt this is a swipe — it wins over the photo / add buttons under the finger
+               (as a plain .gesture the button took the touch and lifting the finger opened the dish) */
+            .highPriorityGesture(DragGesture(minimumDistance: 12, coordinateSpace: .local)
                 .onChanged { v in
                     lastDrag = Date()   // the finger moved: when it lifts, this was a swipe, not a tap on the photo
                     if !dragging {

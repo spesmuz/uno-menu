@@ -91,7 +91,21 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     var alcoOn by rememberSaveable { mutableStateOf(false) }
     val alco = alcoOn && hasAlco
     val dishes = remember(allDishes, cats, alco) { allDishes.filter { d -> cats.firstOrNull { it.id == d.cat }?.alco == alco } }
-    val seq = remember(dishes, cats) { cats.filter { c -> dishes.any { it.cat == c.id } } }
+    /* Alco menu: the tabs are the sub-sections themselves (Vinolar, Viskilar…), not «Spirtli ichimliklar».
+       Key "cat::sub" = one sub-section, "cat::" = that category's drinks with no sub-section, otherwise the category id */
+    val usedSubs = remember(dishes, cats, alco) { if (!alco) emptyMap() else cats.associate { c -> c.id to c.subs.filter { s -> dishes.any { it.cat == c.id && it.sub == s.id } } } }
+    fun keyOf(d: Dish): String {
+        val us = usedSubs[d.cat].orEmpty(); if (!alco || us.isEmpty()) return d.cat
+        return if (us.any { it.id == d.sub }) d.cat + "::" + d.sub else d.cat + "::"
+    }
+    val seq = remember(dishes, cats, alco) {
+        if (!alco) cats.filter { c -> dishes.any { it.cat == c.id } }
+        else dishes.map { keyOf(it) }.distinct().mapNotNull { k ->
+            val parts = k.split("::"); val c = cats.firstOrNull { it.id == parts[0] } ?: return@mapNotNull null
+            val s = if (parts.size == 2 && parts[1].isNotEmpty()) c.subs.firstOrNull { it.id == parts[1] } else null
+            if (s != null) Cat(k, s.label, s.labelRu, s.labelEn) else Cat(k, c.label, c.labelRu, c.labelEn)
+        }
+    }
     val scope = rememberCoroutineScope()
     val st = remember { MenuState(scope) }
     val pos = remember { Animatable(0f) }
@@ -119,7 +133,7 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
         try { if (animate) pos.animateTo(i.toFloat(), spring(.78f, 260f)) else pos.snapTo(i.toFloat()) } finally { AppLife.slides--; AppLife.swiping = false } } }
     fun step(dir: Int) { Sfx.play("swipe"); goTo(pos.value.roundToInt() + dir) }
     fun pickCat(id: String) {
-        val i = dishes.indexOfFirst { it.cat == id }; if (i < 0) return
+        val i = dishes.indexOfFirst { keyOf(it) == id }; if (i < 0) return
         Sfx.play("tick"); val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + i, animate = false)
     }
     fun openDetail(i: Int) { detail = i; dishes.getOrNull(i.mod(n))?.let { st.opened(it.id) } }
@@ -145,16 +159,16 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     Box(Modifier.fillMaxSize()) {
         ThemeBackdrop(moving0 = AppNav.tab == 0 && detail == null && !cartOpen)
         Column(Modifier.fillMaxSize().padding(pad).padding(bottom = bottomPad), verticalArrangement = Arrangement.spacedBy((if (g.phone) 10 else 14).u())) {
-            Header(settings, seq, center?.cat, searchOpen, query, { query = it }, st.count(allDishes), st.subtotal(allDishes), canCall, st.calls["waiter"] != null,
+            Header(settings, seq, center?.let { keyOf(it) }, searchOpen, query, { query = it }, st.count(allDishes), st.subtotal(allDishes), canCall, st.calls["waiter"] != null,
                 onCat = ::pickCat, onSearch = { searchOpen = true; query = "" }, onSearchClose = { searchOpen = false; query = "" },
                 onWaiter = { st.send("waiter", table, allDishes, settings.service, l) }, onCart = { Sfx.play("tick"); cartOpen = true }, onAdmin = onAdmin)
             // sub-sections of the current category (Viskilar, Pivalar…): a second row; tapping one jumps to its first dish
             val curCatObj = cats.firstOrNull { it.id == center?.cat }
             val subsNow = remember(curCatObj, dishes) { curCatObj?.subs?.filter { s -> dishes.any { it.cat == curCatObj.id && it.sub == s.id } } ?: emptyList() }
-            if (!searchOpen && (subsNow.isNotEmpty() || hasAlco)) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            if (!searchOpen && ((subsNow.isNotEmpty() && !alco) || hasAlco)) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.u())) {
                 Box(Modifier.weight(1f)) {
-                    if (subsNow.isNotEmpty()) SubTabs(subsNow, center?.sub) { sid ->
+                    if (subsNow.isNotEmpty() && !alco) SubTabs(subsNow, center?.sub) { sid ->
                         val i = dishes.indexOfFirst { it.cat == curCatObj?.id && it.sub == sid }
                         if (i >= 0 && n > 0) { Sfx.play("tick"); val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + i) }
                     }
@@ -175,7 +189,8 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
             }
         }
         if (n > 0 && !(searchOpen && query.isNotBlank())) {
-            val inCat = dishes.filter { it.cat == center?.cat }
+            val ck = center?.let { keyOf(it) }
+            val inCat = dishes.filter { keyOf(it) == ck }
             val idx = inCat.indexOfFirst { it.id == center?.id }
             if (inCat.size > 1) Dots(inCat.size, idx, Modifier.align(Alignment.BottomCenter).padding(bottom = (if (g.kind == Geo.Kind.PHONE_L) 4 else if (g.phone) 10 else 18).u() + insB).offset(y = if (g.kind == Geo.Kind.PHONE_L) 13.u() else 0.u())) { k ->
                 val gi = dishes.indexOf(inCat[k]); val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + gi)
