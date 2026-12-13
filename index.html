@@ -1695,6 +1695,9 @@ function dishesOf(cat){ var adm=S.view==="admin"; return S.dishes.filter(functio
 function subsOf(cid){ var c=cats().find(function(x){return x.id===cid;}); return (c&&Array.isArray(c.subs))?c.subs:[]; }
 function subIdx(d){ var ss=subsOf(d.cat); if(!ss.length) return 0; var i=d.sub?ss.findIndex(function(x){return x.id===d.sub;}):-1; return i<0?999:i; }
 function subOf(d){ return d&&d.sub ? subsOf(d.cat).find(function(x){return x.id===d.sub;})||null : null; }
+/* spirtli ichimliklar: no calories / nutrition / cooking time — the alcohol %, volume and grape matter there */
+function isAlcoholCat(cid){ var c=cats().find(function(x){ return x.id===cid; }); var t=((c&&[c.id,c.label,c.label_ru,c.label_en].join(" "))||String(cid||"")).toLowerCase();
+  return /spirt|alkogol|alcohol|алкогол|спирт|vino|wine|вин|pivo|beer|пив|viski|whisk|виск|konyak|cognac|коньяк|aroq|vodka|водк|likyor|liqueur|ликёр|ликер/.test(t); }
 function dCatL(d){ var x=subOf(d); return x?subName(x):catL(d.cat); }
 function subName(s){ return !s?"":((typeof S!=="undefined"&&S.lang&&S.lang!=="uz"&&s["label_"+S.lang])||s.label); }
 function slug(s){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,30) || ("k"+Date.now().toString(36)); }
@@ -4472,7 +4475,7 @@ function renderAdmin(){
   // dishes
   if(!ro && S.sample){
     if(S.aiOn===undefined && sessionOK()){ S.aiOn=null; S.sb.rpc("uno_ai_status").then(function(r){ S.aiOn=r.error?false:!!r.data; S.aiSql=!r.error; if(S.view==="admin") renderAdmin(); }); }
-    var withImg=S.dishes.filter(function(d){ return d.imgId; }).length;
+    var withImg=S.dishes.filter(function(d){ return d.imgId && !isAlcoholCat(d.cat); }).length;
     h+='<section class="a-sec"><h2>✨ Sun\'iy intellekt (AI): kaloriyani suratdan hisoblash</h2>'+
       (S.aiSql===false?'<div class="msg err">Avval ai.sql faylini Supabase SQL Editor\'da ishga tushiring.</div>':'')+
       (S.aiOn?'<div class="msg ok">AI ulangan. Taomga surat yuklaganingizda u suratni tahlil qilib, kaloriya, oqsil, yog\' va uglevodni o\'zi yozadi.</div>':
@@ -5364,7 +5367,7 @@ async function aiIdentify(){
     if(S.editing!==E) return;
     if(!r||!String(r.name||"").trim()){ box.innerHTML='<div class="msg err">AI suratdan aniqlay olmadi. Yorliq aniq ko\'rinadigan surat yuklang yoki nomini yozib qayta bosing.</div>'; return; }
     await idApply(E,r);
-    var done=["nomi (3 tilda)","tavsifi"]; if(r.facts) done.push("ma'lumotlari"); if(r.volume) done.push("hajmi"); if(aiNum(r.kcal)) done.push("kaloriyasi"); done.push("kategoriyasi");
+    var done=["nomi (3 tilda)","tavsifi"]; if(r.facts) done.push("ma'lumotlari"); if(r.volume) done.push("hajmi"); if(aiNum(r.kcal)&&!(r.kind==="drink"||isAlcoholCat(agCatId(r.cat_id)))) done.push("kaloriyasi"); done.push("kategoriyasi");
     var conf={high:"yuqori",medium:"o'rtacha",low:"past"}[r.confidence]||"";
     box.innerHTML='<div class="mbox" style="border-style:solid;border-color:rgba(232,176,75,.5)"><b style="font-size:15px">Aniqlandi: '+esc(String(r.name))+'</b>'+(conf?' <span class="tag" style="display:inline-block;width:auto;margin-left:6px">Ishonchlilik: '+esc(conf)+'</span>':'')+
       (r.facts?'<p class="help" style="margin-top:6px">'+esc(String(r.facts))+'</p>':'')+
@@ -5391,7 +5394,9 @@ async function idApply(E,r){
   set("edDesc",r.desc,160); set("edDesc_ru",r.desc_ru,160); set("edDesc_en",r.desc_en,160);
   set("edIngr",r.facts,400); set("edIngr_ru",r.facts_ru,400); set("edIngr_en",r.facts_en,400);
   if(r.volume && $("edWeight") && !$("edWeight").value.trim()) set("edWeight",r.volume,20);
-  if(aiNum(r.kcal)){ set("edKcal",aiNum(r.kcal)); set("edProt",aiNum(r.protein)); set("edFat",aiNum(r.fat)); set("edCarb",aiNum(r.carbs)); E.kcalEst=true; }
+  var drinkI=r.kind==="drink"||isAlcoholCat(agCatId(r.cat_id));
+  if(drinkI){ ["edKcal","edProt","edFat","edCarb","edTime"].forEach(function(id){ var el=$(id); if(el) el.value=""; }); E.kcalEst=false; }
+  else if(aiNum(r.kcal)){ set("edKcal",aiNum(r.kcal)); set("edProt",aiNum(r.protein)); set("edFat",aiNum(r.fat)); set("edCarb",aiNum(r.carbs)); E.kcalEst=true; }
   E.idSubNote="";
   var cid=agCatId(r.cat_id);
   if(cid && $("edCat")){ $("edCat").value=cid; var sid=agSubId(cid,r.sub_id)||agSubId(cid,r.new_sub);
@@ -5500,7 +5505,7 @@ function setAiBox(html){ S.aiBoxHTML=html; var b=$("aiBulkBox"); if(b) b.innerHT
 /* every dish with a photo: analyse the photo and save the numbers (manual numbers are kept) */
 async function aiAllPhotos(){
   var box=$("aiBulkBox"); if(!box) return;
-  var list=S.dishes.filter(function(d){ return d.imgId && !(d.kcal && !d.kcalEst); });
+  var list=S.dishes.filter(function(d){ return d.imgId && !(d.kcal && !d.kcalEst) && !isAlcoholCat(d.cat); });
   if(!list.length){ setAiBox('<div class="msg ok">Hisoblanadigan taom yo\'q.</div>'); return; }
   S.aiAllStop=false; var ok=0, fail=0, lastErr="";
   for(var i=0;i<list.length;i++){
@@ -5866,7 +5871,7 @@ async function handleFile(kind,file){
     if(kind==="img") E.imgId=r.id; else E.videoId=r.id;
     if(kind==="img") E.aiImg=body;
     /* a new item with no name yet: recognise it from the photo (name, facts from the internet, category); otherwise just the calories */
-    if(kind==="img" && S.sample && S.aiOn){ var noName=!($("edName")&&$("edName").value.trim()); if(noName) setTimeout(function(){ if(S.editing===E) aiIdentify(); },50); else { E.aiAuto=true; setTimeout(function(){ if(S.editing===E) aiEstimateOne(); },50); } }
+    if(kind==="img" && S.sample && S.aiOn){ var noName=!($("edName")&&$("edName").value.trim()); if(noName) setTimeout(function(){ if(S.editing===E) aiIdentify(); },50); else if(isAlcoholCat($("edCat")&&$("edCat").value)){} else { E.aiAuto=true; setTimeout(function(){ if(S.editing===E) aiEstimateOne(); },50); } }
   }catch(err){ msg(m,"Yuklab bo'lmadi: "+((err&&err.message)||"xatolik"),"err"); }
   E.uploadingImg=false; E.uploadingVid=false; updateEditorMedia();
 }
@@ -8015,7 +8020,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v255";
+var APP_V="uno-v256";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
@@ -8487,10 +8492,11 @@ async function agEnrich(c){
   put("desc",r.desc,160); put("desc_ru",r.desc_ru,160); put("desc_en",r.desc_en,160);
   put("ingr",r.facts,400); put("ingr_ru",r.facts_ru,400); put("ingr_en",r.facts_en,400);
   put("weight",r.volume,20);
-  if(aiNum(r.kcal)){ a.kcal=aiNum(r.kcal); a.prot=aiNum(r.protein); a.fat=aiNum(r.fat); a.carb=aiNum(r.carbs); }
-  var cid=agCatId(r.cat_id)||agCatId(a.cat); if(cid){ a.cat=cid; var sid=agSubId(cid,r.sub_id)||agSubId(cid,r.new_sub); if(sid) a.sub=sid; else if(String(r.new_sub||"").trim()&&subsOf(cid).length) a._newSub=String(r.new_sub).trim(); }
+  var cid=agCatId(r.cat_id)||agCatId(a.cat);
+  var drink=r.kind==="drink"||isAlcoholCat(cid);
+  if(drink){ ["kcal","prot","fat","carb","time"].forEach(function(k){ delete a[k]; }); }
+  else if(aiNum(r.kcal)){ a.kcal=aiNum(r.kcal); a.prot=aiNum(r.protein); a.fat=aiNum(r.fat); a.carb=aiNum(r.carbs); } if(cid){ a.cat=cid; var sid=agSubId(cid,r.sub_id)||agSubId(cid,r.new_sub); if(sid) a.sub=sid; else if(String(r.new_sub||"").trim()&&subsOf(cid).length) a._newSub=String(r.new_sub).trim(); }
   if(!a.photo) a.photo=at.id;
-  if(r.kind==="drink") delete a.time;   /* a bottle has no cooking time */
   c._src=L.srcs; c._web=L.web; c._why=L.why||""; c._conf=r.confidence||"";
 }
 function agCard(calls){
@@ -8826,6 +8832,7 @@ async function agRunWrite(c){ AG._wrote=true;
     AG_FIELDS.forEach(function(k){ data[k]=String(a[k]||"").trim(); });
     data.sub=agSubId(cat,a.sub); if(!data.sub && a._newSub){ try{ data.sub=await subEnsure(cat,a._newSub); }catch(_){} }
     AG_NUMS.forEach(function(k){ if(k!=="price") data[k]=Math.max(0,Math.round(Number(a[k])||0)); });
+    if(isAlcoholCat(cat)) ["time","kcal","prot","fat","carb"].forEach(function(k){ data[k]=0; });
     var pa=agAtt(a.photo), va=agAtt(a.video);
     if(va&&va.kind!=="video"){ pa=pa||va; va=null; }
     if(pa&&pa.kind==="video"&&!va) va=pa;
