@@ -119,19 +119,28 @@ private struct MenuStage: View {
     private var dishes: [Dish] { let c = cats, a = alco; return allDishes.filter { d in c.first { $0.id == d.cat }?.alco == a } }
 
     var body: some View {
-        let list = dishes
-        let every = allDishes
-        let showAlco = hasAlco
+        /* worked out ONCE per frame (the body runs ~60 times a second while a card slides):
+           the sort, the Alco split and the sub-section tabs used to be recomputed for every dish, so the Alco menu stuttered */
+        let cs = cats
+        let alcoIds = Set(cs.filter { $0.alco }.map { $0.id })
+        let every = repo.ordered(repo.dishes, cs).filter { d in cs.contains { $0.id == d.cat } }
+        let showAlco = every.contains { alcoIds.contains($0.cat) }
+        let a = alcoOn && showAlco
+        let list = every.filter { alcoIds.contains($0.cat) == a }
+        var used: [String: Set<String>] = [:]
+        if a { for c in cs where alcoIds.contains(c.id) {
+            let ids = Set(c.subs.map { $0.id }); let u = Set(list.filter { $0.cat == c.id && ids.contains($0.sub) }.map { $0.sub })
+            if !u.isEmpty { used[c.id] = u }
+        } }
         let n = list.count
         let ci = Int(pos.rounded())
         let center: Dish? = n == 0 ? nil : list[((ci % n) + n) % n]
         let canCall = !table.isEmpty && repo.settings.callsOn
         let l = lang.lang
         let p = th.p
-        let a = alco
         /* Alco menu: the tabs are the sub-sections themselves (Vinolar, Viskilar…), not «Spirtli ichimliklar» */
-        let keyOf: (Dish) -> String = { d in tabKey(d, a) }
-        let seq = tabCats(list, a)
+        let keyOf: (Dish) -> String = { d in Self.tabKey(d, used) }
+        let seq = tabCats(list, used)
         let island = g.kind == .phone && Geo.windowSafe.top >= 54          // Dynamic Island: the header row sits beside it
         let pad = g.phone ? EdgeInsets(top: island ? -(Geo.windowSafe.top - 9.5) : (g.kind == .phone && Geo.windowSafe.top > 30 ? -6 : g.x(12)), leading: g.x(14), bottom: 0, trailing: g.x(14)) : EdgeInsets(top: g.x(22), leading: g.x(32), bottom: 0, trailing: g.x(32))
         let bottomPad = g.x(g.kind == .phoneL ? 26 : (g.phone ? 54 : 66)) + bottomInset   // on its side the card takes the room down to the dots
@@ -140,7 +149,7 @@ private struct MenuStage: View {
             VStack(spacing: g.x(g.phone ? 10 : 14)) {
                 MenuHeader(settings: repo.settings, seq: seq, curCat: center.map(keyOf), island: island, searchOpen: $searchOpen, query: $query,
                            count: cart.count(every), sum: cart.subtotal(every), canCall: canCall, waiterPending: st.calls["waiter"] != nil,
-                           onCat: { k in pickTab(k, list, a) },
+                           onCat: { k in pickTab(k, list, used) },
                            onWaiter: { st.send("waiter", table: table, all: every, service: repo.settings.service, lang: l) },
                            onCart: { Sfx.play("tick"); cartOpen = true })
                     /* phone on its side: logo in the top-left corner, search and cart in the top-right, the sections get the room between */
@@ -158,8 +167,8 @@ private struct MenuStage: View {
                             }
                         }.frame(maxWidth: .infinity)
                         if showAlco {
-                            AlcoBtn(on: alco) {
-                                Sfx.play("tick"); detail = nil; alcoOn = !alco; pos = 0
+                            AlcoBtn(on: a) {
+                                Sfx.play("tick"); detail = nil; alcoOn = !a; pos = 0
                             }
                         }
                     }
@@ -255,17 +264,16 @@ private struct MenuStage: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + (animate ? 0.55 : 0.05)) { if tok == moveTok { moving = false } }
     }
     /* "cat::sub" — one sub-section of a drinks category; "cat::" — its drinks with no sub-section; otherwise the category id */
-    private func tabKey(_ d: Dish, _ a: Bool) -> String {
-        guard a, let c = cats.first(where: { $0.id == d.cat }) else { return d.cat }
-        let used = c.subs.filter { s in dishes.contains { $0.cat == c.id && $0.sub == s.id } }
-        if used.isEmpty { return d.cat }
-        return used.contains(where: { $0.id == d.sub }) ? d.cat + "::" + d.sub : d.cat + "::"
+    /* used: drinks category → the sub-sections that have drinks (empty outside the Alco menu) */
+    private static func tabKey(_ d: Dish, _ used: [String: Set<String>]) -> String {
+        guard let u = used[d.cat] else { return d.cat }
+        return u.contains(d.sub) ? d.cat + "::" + d.sub : d.cat + "::"
     }
-    private func tabCats(_ list: [Dish], _ a: Bool) -> [Cat] {
-        if !a { return cats.filter { c in list.contains { $0.cat == c.id } } }
+    private func tabCats(_ list: [Dish], _ used: [String: Set<String>]) -> [Cat] {
+        if used.isEmpty { var seen = Set<String>(); for d in list { seen.insert(d.cat) }; return cats.filter { seen.contains($0.id) } }
         var seen = Set<String>(), out: [Cat] = []
         for d in list {
-            let k = tabKey(d, a); if seen.contains(k) { continue }; seen.insert(k)
+            let k = Self.tabKey(d, used); if seen.contains(k) { continue }; seen.insert(k)
             guard let c = cats.first(where: { $0.id == d.cat }) else { continue }
             let parts = k.components(separatedBy: "::")
             if parts.count == 2, !parts[1].isEmpty, let s = c.subs.first(where: { $0.id == parts[1] }) {
@@ -274,8 +282,8 @@ private struct MenuStage: View {
         }
         return out
     }
-    private func pickTab(_ k: String, _ list: [Dish], _ a: Bool) {
-        guard let i = list.firstIndex(where: { tabKey($0, a) == k }) else { return }
+    private func pickTab(_ k: String, _ list: [Dish], _ used: [String: Set<String>]) {
+        guard let i = list.firstIndex(where: { Self.tabKey($0, used) == k }) else { return }
         Sfx.play("tick"); let cur = Int(pos.rounded()); goTo(cur - mod(cur, list.count) + i, animate: false)
     }
     private func pickCat(_ id: String, _ list: [Dish]) {
