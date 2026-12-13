@@ -1698,7 +1698,11 @@ function vblob(id){ if(!id) return blob(id); if(APPLE_HQ&&!LIGHT_MEDIA&&VOPT[id+
 function blob(id){ if(!id) return ""; if(VOPT[id]) return VOPT[id]; if(/^(https?:|data:|blob:)/.test(id)||id.indexOf("/")>=0) return id; return SB_URL+"/storage/v1/object/public/"+SB_BUCKET+"/"+encodeURIComponent(id); }
 function cats(){ return (S.settings.cats||[]).slice(); }
 function catLabel(id){ var c=cats().find(function(x){return x.id===id;}); return c?c.label:""; }
-function dishesOf(cat){ var adm=S.view==="admin"; return S.dishes.filter(function(d){return d.cat===cat && (adm||!d.stop);}).sort(function(a,b){return subIdx(a)-subIdx(b) || (a.order||0)-(b.order||0) || String(a.name).localeCompare(String(b.name));}); }
+function dishesOf(cat){
+  /* Alco menu tab keys: "cat::sub" = one sub-section of a category, "cat::" = its dishes with no sub-section */
+  if(String(cat).indexOf("::")>0){ var kk=String(cat).split("::"), base=dishesOf(kk[0]), ss=subsOf(kk[0]);
+    return base.filter(function(d){ return kk[1] ? d.sub===kk[1] : !ss.some(function(x){ return x.id===d.sub; }); }); }
+  var adm=S.view==="admin"; return S.dishes.filter(function(d){return d.cat===cat && (adm||!d.stop);}).sort(function(a,b){return subIdx(a)-subIdx(b) || (a.order||0)-(b.order||0) || String(a.name).localeCompare(String(b.name));}); }
 /* sub-sections inside a category (e.g. «Spirtli ichimliklar» → Viskilar, Pivalar, Vinolar): cat.subs=[{id,label,label_ru,label_en}], dish.sub=id.
    Dishes follow the order of the sub-sections; a dish with none goes last. */
 function subsOf(cid){ var c=cats().find(function(x){return x.id===cid;}); return (c&&Array.isArray(c.subs))?c.subs:[]; }
@@ -2622,7 +2626,7 @@ function setLang(l){
 $("langs").addEventListener("click",function(e){ var b=e.target.closest("[data-lang]"); if(b) setLang(b.dataset.lang); });
 
 function renderTabs(){
-  var tb=$("tabs"), ids=menuCats().map(function(c){ return c.id; }), key=ids.map(function(id){ return id+"="+catL(id); }).join("|");
+  var tb=$("tabs"), ids=tabKeys(), key=ids.map(function(id){ return id+"="+tabL(id); }).join("|");
   if(tb._key===key && tb.children.length===ids.length){
     /* same row: just move the highlight (crossing into the next category happens mid-swipe, so keep it light) */
     ids.forEach(function(id,i){ var b=tb.children[i], on=String(id===S.cat); if(b.getAttribute("aria-pressed")!==on) b.setAttribute("aria-pressed",on); });
@@ -2630,10 +2634,10 @@ function renderTabs(){
     return;
   }
   tb._key=key; tb.innerHTML="";
-  menuCats().forEach(function(c){
-    var b=document.createElement("button"); b.className="tab"; b.textContent=catL(c.id);
-    b.setAttribute("aria-pressed", String(c.id===S.cat));
-    b.onclick=function(){ if(S.cat!==c.id){ SFX.tick(); S.cat=c.id; S.idx=0; prevOff={}; renderTabs(); buildSlides(); } };
+  ids.forEach(function(cid){
+    var b=document.createElement("button"); b.className="tab"; b.textContent=tabL(cid);
+    b.setAttribute("aria-pressed", String(cid===S.cat));
+    b.onclick=function(){ if(S.cat!==cid){ SFX.tick(); S.cat=cid; S.idx=0; prevOff={}; renderTabs(); buildSlides(); } };
     tb.appendChild(b);
   });
   fitTabs();
@@ -2697,9 +2701,9 @@ var tabsHint=(function(){
 })();
 function pickDefaultCat(){
   if(S.alco && !hasAlco()) S.alco=false;
-  var cs=menuCats();
+  var cs=tabKeys();
   if(!cs.length){ S.cat=null; return; }
-  if(!S.cat || !cs.some(function(c){return c.id===S.cat;})) { S.cat=cs[0].id; S.idx=0; }
+  if(!S.cat || cs.indexOf(S.cat)<0) { S.cat=cs[0]; S.idx=0; }
 }
 function mediaThumb(d){
   if(d.imgId) return '<img class="thumb" data-fit alt="" src="'+blob(d.imgId)+'">';
@@ -2799,7 +2803,7 @@ function buildGhosts(used){
 }
 function renderSubs(){
   var el=$("subTabs"); if(!el) return;
-  var list=curList||[], used=S.cat?subsOf(S.cat).filter(function(x){ return list.some(function(d){ return d.sub===x.id; }); }):[];
+  var list=curList||[], used=(S.cat&&!S.alco)?subsOf(S.cat).filter(function(x){ return list.some(function(d){ return d.sub===x.id; }); }):[];
   var hide=!used.length || $("tabs").classList.contains("hidden");
   var key=S.cat+"|"+S.lang+"|"+used.map(function(x){ return x.id+":"+subName(x); }).join(",");
   if(el._key!==key){ el._key=key; el.innerHTML=used.map(function(x){ return '<button type="button" data-sub="'+esc(x.id)+'" aria-pressed="false">'+esc(subName(x))+'</button>'; }).join(""); }
@@ -2819,7 +2823,22 @@ function renderDots(){
 /* the guest menu shows either the food or the Alco menu (the «Alco» button under the categories switches) */
 function menuCats(){ return cats().filter(function(c){ return dishesOf(c.id).length && isAlcoholCat(c.id)===!!S.alco; }); }
 function hasAlco(){ return cats().some(function(c){ return isAlcoholCat(c.id) && dishesOf(c.id).length; }); }
-function catSeq(){ return menuCats().map(function(c){ return c.id; }); }
+/* the tabs over the guest menu: food categories — or, in the Alco menu, the sub-sections themselves (Vinolar, Viskilar, Aroqlar…)
+   in place of «Spirtli ichimliklar»; a drink category without sub-sections stays one tab */
+function tabKeys(){
+  var out=[];
+  menuCats().forEach(function(c){
+    if(!S.alco){ out.push(c.id); return; }
+    var list=dishesOf(c.id), ss=subsOf(c.id).filter(function(x){ return list.some(function(d){ return d.sub===x.id; }); });
+    if(!ss.length){ out.push(c.id); return; }
+    ss.forEach(function(x){ out.push(c.id+"::"+x.id); });
+    if(dishesOf(c.id+"::").length) out.push(c.id+"::");
+  });
+  return out;
+}
+function tabL(k){ k=String(k); if(k.indexOf("::")<0) return catL(k); var kk=k.split("::"); if(!kk[1]) return catL(kk[0]); var x=subsOf(kk[0]).find(function(z){ return z.id===kk[1]; }); return x?subName(x):catL(kk[0]); }
+function keyFor(d){ if(!S.alco) return d.cat; var ks=tabKeys(); for(var i=0;i<ks.length;i++){ if(dishesOf(ks[i]).some(function(x){ return x.id===d.id; })) return ks[i]; } return d.cat; }
+function catSeq(){ return tabKeys(); }
 /* with several categories the row does not wrap: after the last dish comes the next category */
 function offOf(i,multi){ var n=curList.length; if(multi===undefined) multi=catSeq().length>1; if(multi) return i-S.idx; var o=((i-S.idx)%n+n)%n; if(o>n/2) o-=n; return o; }
 function layout(initial){
@@ -4061,7 +4080,7 @@ function gaiGoDish(id){
   var d=S.dishes.find(function(x){ return x.id===id; }); if(!d) return;
   gaiShow(false); if(S.detail) try{ closeDetail(); }catch(_){}
   try{ setSearch(false); }catch(_){}
-  S.alco=isAlcoholCat(d.cat); S.cat=d.cat; renderTabs(); buildSlides();
+  S.alco=isAlcoholCat(d.cat); S.cat=keyFor(d); renderTabs(); buildSlides();
   var i=curList.findIndex(function(x){ return x.id===d.id; });
   if(i>=0){ S.idx=i; layout(); try{ SFX.dish(); }catch(_){}
     setTimeout(function(){ var el=slideNodes[i]; if(el){ el.classList.add("gai-hl"); setTimeout(function(){ el.classList.remove("gai-hl"); },3400); } },350); }
@@ -4121,7 +4140,7 @@ $("results").addEventListener("click",function(e){
   var a=e.target.closest("[data-act]"); if(a){ changeCart(a.dataset.id, a.dataset.act==="inc"?1:-1); return; }
   var o=e.target.closest("[data-open]"); if(o){
     var d=S.dishes.find(function(x){return x.id===o.dataset.open;}); if(!d) return;
-    S.alco=isAlcoholCat(d.cat); S.cat=d.cat; setSearch(false); renderTabs(); buildSlides();
+    S.alco=isAlcoholCat(d.cat); S.cat=keyFor(d); setSearch(false); renderTabs(); buildSlides();
     var i=curList.findIndex(function(x){return x.id===d.id;}); if(i>=0){ S.idx=i; layout(); SFX.dish(); openDetail(d.id); }
   }
 });
@@ -8044,7 +8063,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v257";
+var APP_V="uno-v258";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
