@@ -127,11 +127,7 @@ private struct MenuStage: View {
         let showAlco = every.contains { alcoIds.contains($0.cat) }
         let a = alcoOn && showAlco
         let list = every.filter { alcoIds.contains($0.cat) == a }
-        var used: [String: Set<String>] = [:]
-        if a { for c in cs where alcoIds.contains(c.id) {
-            let ids = Set(c.subs.map { $0.id }); let u = Set(list.filter { $0.cat == c.id && ids.contains($0.sub) }.map { $0.sub })
-            if !u.isEmpty { used[c.id] = u }
-        } }
+        let used = a ? Self.usedSubs(cs, alcoIds, list) : [:]
         let n = list.count
         let ci = Int(pos.rounded())
         let center: Dish? = n == 0 ? nil : list[((ci % n) + n) % n]
@@ -264,6 +260,14 @@ private struct MenuStage: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + (animate ? 0.55 : 0.05)) { if tok == moveTok { moving = false } }
     }
     /* "cat::sub" — one sub-section of a drinks category; "cat::" — its drinks with no sub-section; otherwise the category id */
+    private static func usedSubs(_ cs: [Cat], _ alcoIds: Set<String>, _ list: [Dish]) -> [String: Set<String>] {
+        var used: [String: Set<String>] = [:]
+        for c in cs where alcoIds.contains(c.id) {
+            let ids = Set(c.subs.map { $0.id }); let u = Set(list.filter { $0.cat == c.id && ids.contains($0.sub) }.map { $0.sub })
+            if !u.isEmpty { used[c.id] = u }
+        }
+        return used
+    }
     /* used: drinks category → the sub-sections that have drinks (empty outside the Alco menu) */
     private static func tabKey(_ d: Dish, _ used: [String: Set<String>]) -> String {
         guard let u = used[d.cat] else { return d.cat }
