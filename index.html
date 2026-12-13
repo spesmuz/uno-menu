@@ -8015,7 +8015,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v254";
+var APP_V="uno-v255";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
@@ -8490,6 +8490,7 @@ async function agEnrich(c){
   if(aiNum(r.kcal)){ a.kcal=aiNum(r.kcal); a.prot=aiNum(r.protein); a.fat=aiNum(r.fat); a.carb=aiNum(r.carbs); }
   var cid=agCatId(r.cat_id)||agCatId(a.cat); if(cid){ a.cat=cid; var sid=agSubId(cid,r.sub_id)||agSubId(cid,r.new_sub); if(sid) a.sub=sid; else if(String(r.new_sub||"").trim()&&subsOf(cid).length) a._newSub=String(r.new_sub).trim(); }
   if(!a.photo) a.photo=at.id;
+  if(r.kind==="drink") delete a.time;   /* a bottle has no cooking time */
   c._src=L.srcs; c._web=L.web; c._why=L.why||""; c._conf=r.confidence||"";
 }
 function agCard(calls){
