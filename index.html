@@ -5832,7 +5832,8 @@ function renderEditor(){
     '</div>'+
     '<div id="edMsg"></div>'+
     '<label class="ed-live"><span><b>Menyuda ko\'rinadi</b><small>O\'chirsangiz taom stop-listga tushadi: mehmonlar menyusida vaqtincha ko\'rinmaydi</small></span><input type="checkbox" id="edLive" '+(E.stop?'':'checked')+'><i></i></label>'+
-    '<div class="a-row" style="justify-content:flex-end"><button type="button" class="btn" data-e="close">Bekor qilish</button><button type="submit" class="btn gold" id="edSave">Saqlash</button></div>'+
+    '<div id="edDel"></div>'+
+    '<div class="a-row" style="justify-content:flex-end">'+(E.id&&S.canEdit?'<button type="button" class="btn danger" data-e="delAsk" style="margin-right:auto">O\'chirish</button>':'')+'<button type="button" class="btn" data-e="close">Bekor qilish</button><button type="submit" class="btn gold" id="edSave">Saqlash</button></div>'+
   '</form></div>';
   updateEditorMedia();
   edSubFill(E.sub||""); $("edCat").addEventListener("change",function(){ edSubFill(""); });
@@ -5851,6 +5852,20 @@ function renderEditor(){
     if(lt){ host.querySelectorAll("[data-lt]").forEach(function(x){ x.setAttribute("aria-selected",String(x===lt)); }); host.querySelectorAll("[data-ls]").forEach(function(x){ x.classList.toggle("hidden", x.dataset.ls!==lt.dataset.lt); }); return; }
     var b=e.target.closest("[data-e]"); if(!b) return;
     if(b.dataset.e==="close") closeEditor();
+    /* delete the dish right from its editor: asks once, then removes it with its photo and video */
+    if(b.dataset.e==="delAsk"){ var dw=$("edDel"); if(dw){ dw.innerHTML='<div class="msg err" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">«'+esc(E.name||"Taom")+'» menyudan butunlay o\'chirilsinmi? Rasm va videosi ham o\'chadi, qaytarib bo\'lmaydi.<span style="flex:1"></span><button type="button" class="btn sm" data-e="delNo">Yo\'q</button><button type="button" class="btn sm danger" data-e="delYes">Ha, o\'chirish</button></div>'; dw.scrollIntoView({block:"center",behavior:"smooth"}); } }
+    if(b.dataset.e==="delNo"){ var dw2=$("edDel"); if(dw2) dw2.innerHTML=""; }
+    if(b.dataset.e==="delYes" && E.id){
+      b.disabled=true;
+      (async function(){
+        try{
+          var d0=S.dishes.find(function(x){ return x.id===E.id; });
+          await S.db.doc("dishes/"+E.id).delete();
+          if(S.assets&&d0){ [d0.imgId,d0.videoId].forEach(function(a){ if(a) S.assets.delete(a).catch(function(){}); }); }
+          closeEditor();
+        }catch(err){ b.disabled=false; var dw3=$("edDel"); if(dw3) dw3.innerHTML='<div class="msg err">O\'chirib bo\'lmadi: '+esc(String(err&&err.message||err))+'</div>'; }
+      })();
+    }
     if(b.dataset.lt!==undefined){}
     if(b.dataset.e==="rmImg"){ S.editing.imgId=""; updateEditorMedia(); }
     if(b.dataset.e==="rmVid"){ S.editing.videoId=""; updateEditorMedia(); }
@@ -8063,7 +8078,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v258";
+var APP_V="uno-v259";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
