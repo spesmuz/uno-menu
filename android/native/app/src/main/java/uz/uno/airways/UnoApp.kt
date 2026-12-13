@@ -12,7 +12,7 @@ import uz.uno.airways.data.Repo
 class UnoApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
-        Prefs.init(this)
+        Prefs.init(this); uz.uno.airways.device.Bright.init()
         Repo.init(this)
     }
 

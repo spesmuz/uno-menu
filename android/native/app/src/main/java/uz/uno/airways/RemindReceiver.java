@@ -45,6 +45,12 @@ public class RemindReceiver extends BroadcastReceiver {
   @Override public void onReceive(Context c, Intent i) {
     String a = i.getAction();
     if (ACT.equals(a)) { String id = i.getStringExtra("id"); if (id != null) show(c, id); return; }
+    if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) {
+      // updated by itself (device/Updater.kt): a restaurant tablet or staff phone opens the app again at once
+      SharedPreferences u = c.getSharedPreferences("uno", Context.MODE_PRIVATE);
+      if (u.getBoolean("kiosk", false) || !u.getString("table", "").isEmpty() || !u.getString("deviceMode", "").isEmpty())
+        try { c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { }
+    }
     if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) {
       long now = System.currentTimeMillis();
       for (Map.Entry<String, ?> e : prefs(c).getAll().entrySet()) {

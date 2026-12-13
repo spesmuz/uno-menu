@@ -43,6 +43,11 @@ object Prefs {
     var deviceMode: String get() = s("deviceMode"); set(v) { p.edit().apply { if (v.isBlank()) remove("deviceMode") else putString("deviceMode", v) }.commit() }
     var kiosk: Boolean get() = p.getBoolean("kiosk", false); set(v) = p.edit().putBoolean("kiosk", v).commit().let { }
     var awake: Boolean get() = p.getBoolean("awake", false); set(v) = p.edit().putBoolean("awake", v).apply()
+    /** tablet screen brightness for this app's window: -1 = the system's own setting */
+    var bright: Float get() = p.getFloat("bright", -1f); set(v) = p.edit().putFloat("bright", v).apply()
+    /** self-update (sideloaded APK): last check, and «Keyinroq» on the install question */
+    var updChecked: Long get() = p.getLong("updChecked", 0L); set(v) = p.edit().putLong("updChecked", v).apply()
+    var updSnooze: Long get() = p.getLong("updSnooze", 0L); set(v) = p.edit().putLong("updSnooze", v).apply()
     var exitPin: String get() = s("exit_pin", "0000"); set(v) = p.edit().putString("exit_pin", v).commit().let { }
 
     /* cart: dish id -> qty */

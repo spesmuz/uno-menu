@@ -407,9 +407,11 @@ class WebActivity : Activity() {
     override fun onWindowFocusChanged(f: Boolean) { super.onWindowFocusChanged(f); if (f) { immersive(); Kiosk.pin(this, force = true) } }
     override fun onResume() {
         super.onResume(); web.onResume(); web.resumeTimers(); Kiosk.screenOn(this); immersive(); Kiosk.pin(this)
+        uz.uno.airways.device.Bright.apply(this); uz.uno.airways.device.Updater.resumed(this)
         if (Kiosk.on()) { h.removeCallbacks(pinLater); h.postDelayed(pinLater, 700); if (Kiosk.repin) { h.postDelayed(pinLater, 1800); Kiosk.repin = false } }
     }
-    override fun onPause() { web.onPause(); if (!Kiosk.on() && !Prefs.awake) web.pauseTimers(); super.onPause() }
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent?): Boolean { uz.uno.airways.device.Updater.touched(); return super.dispatchTouchEvent(ev) }
+    override fun onPause() { uz.uno.airways.device.Updater.paused(this); web.onPause(); if (!Kiosk.on() && !Prefs.awake) web.pauseTimers(); super.onPause() }
     override fun onDestroy() { try { Kiosk.alarm(this, false) } catch (_: Exception) {}; try { web.destroy() } catch (_: Exception) {}; super.onDestroy() }
 
     @Deprecated("Deprecated in Java")

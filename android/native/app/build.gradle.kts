@@ -8,6 +8,8 @@ plugins {
 val run = (System.getenv("VERSION") ?: "1").toIntOrNull() ?: 1
 val site = (System.getenv("SITE_URL") ?: "https://spesmuz.github.io/uno-menu/").lowercase()
 val appId = System.getenv("APP_ID")?.takeIf { it.isNotBlank() } ?: "uz.uno.airways"
+/* the APK from GitHub (not the Play Market build) updates itself: it alone gets the install permission */
+val sideload = System.getenv("APP_ID").isNullOrBlank() && gradle.startParameter.taskNames.none { it.contains("bundle", ignoreCase = true) }
 
 /* Firebase push: values from app/google-services.json (not a secret). No file → push stays on the 15-minute check only. */
 val fcm: Map<String, String> = run {
@@ -38,6 +40,7 @@ android {
         versionCode = 2000 + run
         versionName = "2.$run"
         buildConfigField("String", "SITE_URL", "\"$site\"")
+        buildConfigField("boolean", "SIDELOAD", sideload.toString())
         buildConfigField("String", "SB_URL", "\"https://eaxavnixuqgwashplnhz.supabase.co\"")
         buildConfigField("String", "SB_KEY", "\"sb_publishable_gILXDU_L8vepyEbsF87Tcg_hYyMpril\"")
         buildConfigField("String", "FCM_APP", "\"${fcm["APP"] ?: ""}\"")
@@ -65,6 +68,7 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     sourceSets["main"].res.srcDirs("src/main/res", "../../res")
+    if (sideload) sourceSets["release"].manifest.srcFile("src/sideload/AndroidManifest.xml")
     lint { checkReleaseBuilds = false; abortOnError = false }
 }
 

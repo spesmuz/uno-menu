@@ -64,8 +64,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          # version.json: the installed app reads it to update itself (android/native/.../device/Updater.kt)
+          printf '{"run":%s,"sha256":"%s","size":%s}\n' "${{ github.run_number }}" "$(sha256sum UNO-Airways.apk | cut -d' ' -f1)" "$(stat -c%s UNO-Airways.apk)" > version.json
+          cat version.json
           gh release delete apk-native --yes --cleanup-tag || true
-          gh release create apk-native UNO-Airways.apk \
+          gh release create apk-native UNO-Airways.apk version.json \
             --title "UNO Airways — Kotlin (#${{ github.run_number }})" \
             --notes "Native Kotlin + Jetpack Compose app. Installs over the old UNO Airways app." \
             --target "${{ github.sha }}" --latest=false

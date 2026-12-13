@@ -125,7 +125,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onPause() { super.onPause(); AppLife.resumed = false }
+    override fun onPause() { super.onPause(); AppLife.resumed = false; uz.uno.airways.device.Updater.paused(this) }
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent?): Boolean { uz.uno.airways.device.Updater.touched(); return super.dispatchTouchEvent(ev) }
     override fun onDestroy() { try { unregisterReceiver(screen) } catch (_: Exception) {}; super.onDestroy() }
 
     /** restaurant tablets: 60 Hz is plenty for a menu; a 90/120 Hz screen makes a modest GPU draw 1.5–2× the frames */
@@ -143,6 +144,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         AppLife.resumed = true
         prefer60()
+        uz.uno.airways.device.Bright.apply(this)
+        uz.uno.airways.device.Updater.resumed(this)
         kioskState.value = Prefs.kiosk; tableState.value = Prefs.table
         if (lang.lang != Prefs.lang) lang.lang = Prefs.lang
         lifecycleScope.launch { try { Repo.refreshSettings() } catch (_: Exception) {} }

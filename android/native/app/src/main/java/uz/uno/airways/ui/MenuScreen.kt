@@ -89,7 +89,8 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     // … and the ones on screen: the food menu, or the «Alco» menu (button under the categories)
     val hasAlco = remember(allDishes, cats) { allDishes.any { d -> cats.firstOrNull { it.id == d.cat }?.alco == true } }
     var alcoOn by rememberSaveable { mutableStateOf(false) }
-    val floatAlco = LocalGeo.current.kind == Geo.Kind.PHONE_L
+    // on its side (phone or tablet) «Alco» floats under the header instead of taking a row, so the card keeps its height
+    val floatAlco = LocalGeo.current.kind == Geo.Kind.PHONE_L || LocalGeo.current.kind == Geo.Kind.LAND
     val alco = alcoOn && hasAlco
     val dishes = remember(allDishes, cats, alco) { allDishes.filter { d -> cats.firstOrNull { it.id == d.cat }?.alco == alco } }
     /* Alco menu: the tabs are the sub-sections themselves (Vinolar, Viskilar…), not «Spirtli ichimliklar».
@@ -156,7 +157,7 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     }
 
     val pad = if (g.phone) PaddingValues(start = 14.u(), end = 14.u(), top = 12.u()) else PaddingValues(start = 32.u(), end = 32.u(), top = 22.u())
-    val bottomPad = (if (g.kind == Geo.Kind.PHONE_L) 22 else if (g.phone) 54 else 66).u() + insB   // on its side the card takes the room down to the dots
+    val bottomPad = (if (g.kind == Geo.Kind.PHONE_L) 22 else if (g.kind == Geo.Kind.LAND) 34 else if (g.phone) 54 else 66).u() + insB   // on its side the card takes the room down to the dots
     Box(Modifier.fillMaxSize()) {
         ThemeBackdrop(moving0 = AppNav.tab == 0 && detail == null && !cartOpen)
         Column(Modifier.fillMaxSize().padding(pad).padding(bottom = bottomPad), verticalArrangement = Arrangement.spacedBy((if (g.phone) 10 else 14).u())) {
@@ -193,16 +194,21 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
             val ck = center?.let { keyOf(it) }
             val inCat = dishes.filter { keyOf(it) == ck }
             val idx = inCat.indexOfFirst { it.id == center?.id }
-            if (inCat.size > 1) Dots(inCat.size, idx, Modifier.align(Alignment.BottomCenter).padding(bottom = (if (g.kind == Geo.Kind.PHONE_L) 4 else if (g.phone) 10 else 18).u() + insB).offset(y = if (g.kind == Geo.Kind.PHONE_L) 13.u() else 0.u())) { k ->
+            if (inCat.size > 1) Dots(inCat.size, idx, Modifier.align(Alignment.BottomCenter).padding(bottom = (if (g.kind == Geo.Kind.PHONE_L) 4 else if (g.kind == Geo.Kind.LAND) 8 else if (g.phone) 10 else 18).u() + insB).offset(y = if (g.kind == Geo.Kind.PHONE_L) 13.u() else 0.u())) { k ->
                 val gi = dishes.indexOf(inCat[k]); val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + gi)
             }
         }
         // phone on its side: «Alco» floats in its place under the header instead of taking a row, so the card keeps its height
-        if (floatAlco && hasAlco && !searchOpen) Box(Modifier.align(Alignment.TopEnd).padding(pad).padding(top = 68.u())) {
+        if (floatAlco && hasAlco && !searchOpen) Box(Modifier.align(Alignment.TopEnd).padding(pad).padding(top = (if (g.phone) 68 else 72).u())) {
             AlcoBtn(alco) { Sfx.play("tick"); detail = null; alcoOn = !alco; scope.launch { pos.snapTo(0f) } }
         }
         AiFab(Modifier.align(Alignment.BottomStart).padding(start = (if (g.phone) 12 else 32).u(), bottom = (if (g.phone) 6 else 17).u() + insB), onAi)
-        Langs(lang, Modifier.align(Alignment.BottomEnd).padding(end = (if (g.phone) 12 else 32).u(), bottom = (if (g.phone) 10 else 17).u() + insB))
+        // tablet mode: ☀ brightness next to the languages
+        Row(Modifier.align(Alignment.BottomEnd).padding(end = (if (g.phone) 12 else 32).u(), bottom = (if (g.phone) 10 else 17).u() + insB),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.u())) {
+            if (Repo.tabletMode) BrightBtn()
+            Langs(lang, Modifier)
+        }
         detail?.let { di ->
             DishDetail(dishes, di, settings, st, kiosk || table.isNotBlank(), onClose = { detail = null }, onStep = { dir ->
                 Sfx.play("select"); val ni = di + dir; detail = ni; goTo(ni, false); dishes.getOrNull(ni.mod(n))?.let { st.opened(it.id) }
