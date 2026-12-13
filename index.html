@@ -8015,7 +8015,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v253";
+var APP_V="uno-v254";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
@@ -8420,7 +8420,7 @@ function agTrim(h){
 function agFR(call, response){ var fr={name:call.name, response:response}; if(call.id) fr.id=call.id; return {functionResponse:fr}; }
 /* clean copy of the history for the API (drops private fields like _pv) */
 function agClean(h){
-  var c=JSON.parse(JSON.stringify(h,function(k,v){ return k==="_pv"?undefined:v; }));
+  var c=JSON.parse(JSON.stringify(h,function(k,v){ return (k.charAt(0)==="_")?undefined:v; }));
   /* repair anything the API would refuse: a tool call with no tool result right after it, a result with no call before it,
      two turns of the same side in a row, or a chat that does not start with the admin */
   var out=[];
