@@ -159,6 +159,8 @@ private struct MenuStage: View {
                 let subsNow = (curCatObj?.subs ?? []).filter { s in list.contains { $0.cat == curCatObj?.id && $0.sub == s.id } }
                 if !searchOpen && ((!subsNow.isEmpty && !a) || (anyMode && !floatAlco)) {
                     HStack(spacing: g.x(8)) {
+                        // «Ichimliklar» on the left, «Alco» stays on the right
+                        if showDrink && !floatAlco { ModeBtns(drink: true, alco: false, mode: m, onPick: pick) }
                         ZStack {
                             if !subsNow.isEmpty && !a {
                                 SubTabs(subs: subsNow, cur: center?.sub) { sid in
@@ -166,7 +168,7 @@ private struct MenuStage: View {
                                 }
                             }
                         }.frame(maxWidth: .infinity)
-                        if anyMode && !floatAlco { ModeBtns(drink: showDrink, alco: showAlco, mode: m, onPick: pick) }
+                        if showAlco && !floatAlco { ModeBtns(drink: false, alco: true, mode: m, onPick: pick) }
                     }
                 }
                 if searchOpen && !query.blank {
@@ -188,9 +190,14 @@ private struct MenuStage: View {
             }
             /* phone on its side: the screen is low, so «Alco» floats in its place under the header instead of taking a row —
                the card keeps that height and stays as big as it was before the button came */
+            .overlay(alignment: .topLeading) {
+                if floatAlco && showDrink && !searchOpen {
+                    ModeBtns(drink: true, alco: false, mode: m, onPick: pick).padding(.top, g.x(60) + g.x(8))
+                }
+            }
             .overlay(alignment: .topTrailing) {
-                if floatAlco && anyMode && !searchOpen {
-                    ModeBtns(drink: showDrink, alco: showAlco, mode: m, onPick: pick).padding(.top, g.x(60) + g.x(8))
+                if floatAlco && showAlco && !searchOpen {
+                    ModeBtns(drink: false, alco: true, mode: m, onPick: pick).padding(.top, g.x(60) + g.x(8))
                 }
             }
             .padding(pad).padding(.bottom, bottomPad)
@@ -554,7 +561,7 @@ private struct AlcoBtn: View {
         Button(action: onTap) {
             HStack(spacing: g.x(6)) {
                 Text(icon).font(.system(size: g.x(g.phone ? 13 : 14)))
-                Text(label).font(.manr(g.x(g.phone ? 13 : 14), .extrabold)).foregroundColor(on ? p.onText : p.gold).lineLimit(1)
+                Text(label).font(.manr(g.x(g.phone ? 13 : 14), .extrabold)).foregroundColor(on ? p.onText : p.gold).lineLimit(1).fixedSize()
                 if on { Text("✕").font(.system(size: g.x(g.phone ? 11 : 12), weight: .bold)).foregroundColor(p.onText.opacity(0.75)) }
             }
             .padding(.horizontal, g.x(g.phone ? 14 : 16)).frame(height: g.x(g.phone ? 32 : 34))

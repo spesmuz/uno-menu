@@ -56,6 +56,7 @@ input,select,textarea{font-family:inherit}
 .subtabs button[aria-pressed="true"]{background:var(--gold);color:#15120C;border-color:transparent}
 @keyframes subIn{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
 #stage:not(.portrait).has-subs #carousel,#stage:not(.portrait).has-alco #carousel{padding-top:36px}
+.alcobtn.drinkbtn{position:absolute;left:max(12px,2%);top:calc(100% + 8px);z-index:300;white-space:nowrap}
 .modebtns{position:absolute;right:max(12px,2%);top:calc(100% + 8px);z-index:300;display:flex;gap:8px;pointer-events:none}.modebtns>*{pointer-events:auto}
 .alcobtn{position:relative;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 15px;border-radius:17px;border:1px solid rgba(232,176,75,.55);background:rgba(16,17,21,.78);color:var(--gold);font-family:inherit;font-size:13px;font-weight:800;letter-spacing:.04em;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer;transition:background .3s,color .3s,transform .15s}
 .alcobtn:active{transform:scale(.95)}
@@ -63,7 +64,7 @@ input,select,textarea{font-family:inherit}
 .alcobtn[aria-pressed="true"]{background:var(--gold);color:#15120C;border-color:transparent}
 .alcobtn[aria-pressed="true"] i{display:inline}
 #stage.has-alco .subtabs{left:max(12px,2%);transform:none;max-width:calc(100% - 140px);animation:none}
-#stage.has-two .subtabs{max-width:calc(100% - 290px)}
+#stage.has-two .subtabs{left:50%;transform:translateX(-50%);max-width:calc(100% - 330px)}
 #stage.phone .subtabs button{height:30px;padding:0 13px;font-size:12px}
 .tabs.tight .tab{padding:0 9px;font-size:11px;letter-spacing:.04em}
 .tabs.tighter .tab{padding:0 7px;font-size:10.5px;letter-spacing:.02em}
@@ -1631,7 +1632,7 @@ h2.wsec{margin-top:22px}
       <div class="tabs-wrap">
         <nav class="tabs noscroll" id="tabs" aria-label="Kategoriyalar"></nav>
         <div class="subtabs noscroll hidden" id="subTabs" role="group" aria-label="Bo'limlar"></div>
-        <div class="modebtns"><button type="button" class="alcobtn hidden" id="drinkBtn" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1.5 13.2a1 1 0 0 1-1 .8H8.5a1 1 0 0 1-1-.8z"/><path d="M6.6 12h10.8"/><path d="M13 7l2-4 3 .5"/></svg><span>Ichimliklar</span><i aria-hidden="true">✕</i></button><button type="button" class="alcobtn hidden" id="alcoBtn" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l-.6 5.2A3.4 3.4 0 0 1 12 11.3a3.4 3.4 0 0 1-3.4-3.1z"/><path d="M12 11.3V20"/><path d="M8.5 20.5h7"/></svg><span>Alco</span><i aria-hidden="true">✕</i></button></div>
+        <button type="button" class="alcobtn drinkbtn hidden" id="drinkBtn" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1.5 13.2a1 1 0 0 1-1 .8H8.5a1 1 0 0 1-1-.8z"/><path d="M6.6 12h10.8"/><path d="M13 7l2-4 3 .5"/></svg><span>Ichimliklar</span><i aria-hidden="true">✕</i></button><div class="modebtns"><button type="button" class="alcobtn hidden" id="alcoBtn" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l-.6 5.2A3.4 3.4 0 0 1 12 11.3a3.4 3.4 0 0 1-3.4-3.1z"/><path d="M12 11.3V20"/><path d="M8.5 20.5h7"/></svg><span>Alco</span><i aria-hidden="true">✕</i></button></div>
         <label class="search-box hidden" id="searchBox"><span class="sr" id="searchLbl">Taom qidirish</span><input type="search" id="searchInput" placeholder="Taom nomi yoki tarkibi…"><button class="icon-btn" style="width:36px;height:36px;border:0;background:#26282F" id="searchClose" aria-label="Qidiruvni yopish"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></label>
       </div>
       <button class="icon-btn" id="searchBtn" aria-label="Qidirish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
@@ -2821,7 +2822,7 @@ function renderSubs(){
   var tabsOn=!$("tabs").classList.contains("hidden"), ab=$("alcoBtn"), db=$("drinkBtn"), showA=hasAlco()&&tabsOn, showD=hasDrink()&&tabsOn;
   if(ab){ ab.classList.toggle("hidden",!showA); ab.setAttribute("aria-pressed",String(!!S.alco)); }
   if(db){ db.classList.toggle("hidden",!showD); db.setAttribute("aria-pressed",String(!!S.drk)); var dl=db.querySelector("span"), tx={uz:"Ichimliklar",ru:"Напитки",en:"Drinks"}[S.lang]||"Ichimliklar"; if(dl&&dl.textContent!==tx) dl.textContent=tx; }
-  if(st){ st.classList.toggle("has-alco",showA||showD); st.classList.toggle("has-two",showA&&showD); }
+  if(st){ st.classList.toggle("has-alco",showA||showD); st.classList.toggle("has-two",showD); }
   subMark();
 }
 function subMark(){
@@ -8185,7 +8186,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v263";
+var APP_V="uno-v264";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };

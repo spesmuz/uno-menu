@@ -174,13 +174,15 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
             val subsNow = remember(curCatObj, dishes) { curCatObj?.subs?.filter { s -> dishes.any { it.cat == curCatObj.id && it.sub == s.id } } ?: emptyList() }
             if (!searchOpen && ((subsNow.isNotEmpty() && !alco) || (anyMode && !floatAlco))) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.u())) {
+                // «Ichimliklar» on the left, «Alco» stays on the right
+                if (hasDrink && !floatAlco) ModeBtn(mode, "drink") { m -> Sfx.play("tick"); detail = null; modeOn = if (mode == m) "" else m; scope.launch { pos.snapTo(0f) } }
                 Box(Modifier.weight(1f)) {
                     if (subsNow.isNotEmpty() && !alco) SubTabs(subsNow, center?.sub) { sid ->
                         val i = dishes.indexOfFirst { it.cat == curCatObj?.id && it.sub == sid }
                         if (i >= 0 && n > 0) { Sfx.play("tick"); val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + i) }
                     }
                 }
-                if (anyMode && !floatAlco) ModeBtns(hasDrink, hasAlco, mode) { m ->
+                if (hasAlco && !floatAlco) ModeBtn(mode, "alco") { m ->
                     Sfx.play("tick"); detail = null; modeOn = if (mode == m) "" else m
                     scope.launch { pos.snapTo(0f) }
                 }
@@ -204,8 +206,11 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
             }
         }
         // phone on its side: «Alco» floats in its place under the header instead of taking a row, so the card keeps its height
-        if (floatAlco && anyMode && !searchOpen) Box(Modifier.align(Alignment.TopEnd).padding(pad).padding(top = (if (g.phone) 68 else 72).u())) {
-            ModeBtns(hasDrink, hasAlco, mode) { m -> Sfx.play("tick"); detail = null; modeOn = if (mode == m) "" else m; scope.launch { pos.snapTo(0f) } }
+        if (floatAlco && hasDrink && !searchOpen) Box(Modifier.align(Alignment.TopStart).padding(pad).padding(top = (if (g.phone) 68 else 72).u())) {
+            ModeBtn(mode, "drink") { m -> Sfx.play("tick"); detail = null; modeOn = if (mode == m) "" else m; scope.launch { pos.snapTo(0f) } }
+        }
+        if (floatAlco && hasAlco && !searchOpen) Box(Modifier.align(Alignment.TopEnd).padding(pad).padding(top = (if (g.phone) 68 else 72).u())) {
+            ModeBtn(mode, "alco") { m -> Sfx.play("tick"); detail = null; modeOn = if (mode == m) "" else m; scope.launch { pos.snapTo(0f) } }
         }
         AiFab(Modifier.align(Alignment.BottomStart).padding(start = (if (g.phone) 12 else 32).u(), bottom = (if (g.phone) 6 else 17).u() + insB), onAi)
         // tablet mode: ☀ brightness next to the languages
@@ -344,14 +349,12 @@ private fun CatTabs(seq: List<Cat>, cur: String?, onPick: (String) -> Unit, modi
     }
 }
 
-/** «Ichimliklar» and «Alco» side by side; each switches the guest menu to its drinks and back */
+/** «Ichimliklar» (left) or «Alco» (right): each switches the guest menu to its drinks and back */
 @Composable
-private fun ModeBtns(drink: Boolean, alco: Boolean, mode: String, onPick: (String) -> Unit) {
+private fun ModeBtn(mode: String, which: String, onPick: (String) -> Unit) {
     val l = LocalLang.current
-    Row(horizontalArrangement = Arrangement.spacedBy(8.u()), verticalAlignment = Alignment.CenterVertically) {
-        if (drink) AlcoBtn(mode == "drink", "🥤", when (l) { "ru" -> "Напитки"; "en" -> "Drinks"; else -> "Ichimliklar" }) { onPick("drink") }
-        if (alco) AlcoBtn(mode == "alco") { onPick("alco") }
-    }
+    if (which == "drink") AlcoBtn(mode == "drink", "🥤", when (l) { "ru" -> "Напитки"; "en" -> "Drinks"; else -> "Ichimliklar" }) { onPick("drink") }
+    else AlcoBtn(mode == "alco") { onPick("alco") }
 }
 
 /** «Alco» (or «Ichimliklar»): switches the guest menu between food and those drinks; lit (with ✕) while that menu is open */
@@ -364,7 +367,7 @@ private fun AlcoBtn(on: Boolean, icon: String = "🍷", label: String = "Alco", 
         .clickable { onClick() }.padding(horizontal = (if (g.phone) 14 else 16).u()),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.u())) {
         Text(icon, fontSize = (if (g.phone) 13.0 else 14.0).fu())
-        Text(label, color = if (on) Th.p.onText else C.gold, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (g.phone) 13.0 else 14.0).fu(), maxLines = 1)
+        Text(label, color = if (on) Th.p.onText else C.gold, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (g.phone) 13.0 else 14.0).fu(), maxLines = 1, softWrap = false)
         if (on) Text("✕", color = Th.p.onText.copy(alpha = .75f), fontSize = (if (g.phone) 11.0 else 12.0).fu())
     }
 }
