@@ -121,7 +121,7 @@ private struct MenuStage: View {
         /* worked out ONCE per frame (the body runs ~60 times a second while a card slides):
            the sort, the Alco split and the sub-section tabs used to be recomputed for every dish, so the Alco menu stuttered */
         let cs = cats
-        var kindOf: [String: String] = [:]; for c in cs { kindOf[c.id] = c.kind }
+        let kindOf: [String: String] = Dictionary(cs.map { ($0.id, $0.kind) }, uniquingKeysWith: { x, _ in x })
         let every = repo.ordered(repo.dishes, cs).filter { d in kindOf[d.cat] != nil }
         let showAlco = every.contains { kindOf[$0.cat] == "alco" }
         let showDrink = every.contains { kindOf[$0.cat] == "drink" }
