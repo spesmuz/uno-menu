@@ -1,0 +1,68 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project UNOAirways.xcodeproj -scheme UNOAirways -destination id=6FD57681-7F37-4D5C-A775-3586DD2CBB88 -derivedDataPath ../build "-only-testing:UNOAirwaysUITests/DemoTests/testDemo"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  GoogleAppMeasurement: https://github.com/google/GoogleAppMeasurement.git @ 11.15.0
+  GTMSessionFetcher: https://github.com/google/gtm-session-fetcher.git @ 4.5.0
+  GoogleDataTransport: https://github.com/google/GoogleDataTransport.git @ 10.1.1
+  Promises: https://github.com/google/promises.git @ 2.4.1
+  Firebase: https://github.com/firebase/firebase-ios-sdk @ 11.15.0
+  GoogleAdsOnDeviceConversion: https://github.com/googleads/google-ads-on-device-conversion-ios-sdk @ 2.3.0
+  InteropForGoogle: https://github.com/google/interop-ios-for-google-sdks.git @ 101.0.0
+  leveldb: https://github.com/firebase/leveldb.git @ 1.22.5
+  GoogleUtilities: https://github.com/google/GoogleUtilities.git @ 8.1.6
+  nanopb: https://github.com/firebase/nanopb.git @ 2.30910.1
+  AppCheck: https://github.com/google/app-check.git @ 11.3.2
+  gRPC: https://github.com/google/grpc-binary.git @ 1.69.1
+  SwiftProtobuf: https://github.com/apple/swift-protobuf.git @ 1.43.0
+  abseil: https://github.com/google/abseil-cpp-binary.git @ 1.2024072200.0
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:6FD57681-7F37-4D5C-A775-3586DD2CBB88, OS:26.2, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:6FD57681-7F37-4D5C-A775-3586DD2CBB88, OS:26.2, name:iPhone 17 Pro Max }
+2026-12-14 18:28:19.225058+0000 UNOAirwaysUITests-Runner[56516:168585] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-14 18:28:27.577.
+Test Suite 'UNOAirwaysUITests.xctest' started at 2026-12-14 18:28:27.580.
+Test Suite 'DemoTests' started at 2026-12-14 18:28:27.581.
+Test Case '-[UNOAirwaysUITests.DemoTests testDemo]' started.
+    t =     0.00s Start Test at 2026-12-14 18:28:27.582
+    t =     1.38s Set Up
+    t =     1.39s Open uz.uno.airways
+    t =     1.39s     Launch uz.uno.airways
+    t =    16.81s         Setting up automation session
+    t =    19.43s         Wait for uz.uno.airways to idle
+    t =    36.32s Swipe left Target Application 'uz.uno.airways'
+    t =    36.32s     Wait for uz.uno.airways to idle
+    t =    36.32s     Find the Target Application 'uz.uno.airways'
+    t =    38.07s     Check for interrupting elements affecting "UNO Airways" Application
+    t =    38.16s         Wait for com.apple.springboard to idle
+    t =    38.65s     Found 1 interrupting element:
+    t =    38.65s         Find the "“UNO Airways” Would Like to Send You Notifications" Alert
+    t =    38.71s "“UNO Airways” Would Like to Send You Notifications" Alert from Application 'com.apple.springboard'
+    t =    38.71s     Invoking UI interruption monitors for "“UNO Airways” Would Like to Send You Notifications" Alert from Application 'com.apple.springboard'
+    t =    38.71s         Find the "“UNO Airways” Would Like to Send You Notifications" Alert
+    t =    38.86s         Checking existence of `Button (Elements matching predicate 'userTestingAttributes CONTAINS "cancel-button"')`
+    t =    38.91s         Get all elements bound by accessibility element for: Elements matching predicate 'userTestingAttributes CONTAINS "default-button"'
+    t =    39.04s         Checking existence of `"Allow" Button`
+    t =    39.10s Default interruption handler attempting to dismiss alert by tapping "Allow" Button.
+    t =    39.10s         Tap "Allow" Button
+    t =    39.10s             Wait for com.apple.springboard to idle
+    t =    39.10s             Find the "Allow" Button
+    t =    39.22s             Check for interrupting elements affecting "Allow" Button
+    t =    39.48s             Synthesize event
+    t =    40.21s             Wait for com.apple.springboard to idle
+    t =    41.42s         Waiting 1.0s for Alert to not exist
+    t =    42.52s             Checking existence of `Alert`
+    t =    42.60s         Verifying handling...
+    t =    47.43s Confirmed successful handling of interrupting element
+    t =    47.43s     Synthesize event
+    t =    49.19s     Wait for uz.uno.airways to idle
+    t =    54.30s Swipe left Target Application 'uz.uno.airways'
+    t =    54.31s     Wait for uz.uno.airways to idle
+    t =    54.36s     Find the Target Application 'uz.uno.airways'
+    t =    55.61s     Check for interrupting elements affecting "UNO Airways" Application
+    t =    56.12s     Synthesize event
