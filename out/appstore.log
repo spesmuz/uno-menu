@@ -1,0 +1,16 @@
+OK   app UNO Airways Restaurante (6837930683), primary locale ru
+OK   content rights
+FAIL category — PATCH /v1/appInfos/d7684f71-7b66-4fee-9c51-481ae4da1e08 -> 409: A relationship value is not acceptable for the current resource state.: 
+FAIL app info (subtitle, privacy policy URL) — PATCH /v1/appInfoLocalizations/9f1d93ba-840b-4309-9e7e-1250b946d787 -> 409: There is a problem with the request entity: The field 'subtitle' can not be modified in the current state. | There is a problem with the request entity: The field 'privacyPolicyUrl' can not be modified in the current state.
+FAIL age rating — PATCH /v1/ageRatingDeclarations/d7684f71-7b66-4fee-9c51-481ae4da1e08 -> 409: The request cannot be fulfilled because of the state of another resource.: This age rating declaration is not editable. Is the corresponding AppInfos editable?
+OK   price (free) — free
+OK   availability (all countries) — already set
+     versions: 1.3.3=READY_FOR_DISTRIBUTION, 1.3.2=READY_FOR_DISTRIBUTION, 1.3.1=READY_FOR_DISTRIBUTION, 1.3.0=READY_FOR_DISTRIBUTION, 1.2.7=READY_FOR_DISTRIBUTION, 1.2.6=READY_FOR_DISTRIBUTION
+OK   version 1.3.4 created (784e83ca-29ec-48bf-9d60-ae67f7c89ba1)
+OK   description, keywords, URLs — en-US, ru
+OK   screenshots en-US — no files
+OK   screenshots ru — 5 screenshots
+OK   attach build — build 86
+OK   App Review contact & notes
+     submission new; items: 
+OK   submit for review — SUBMITTED — waiting for review
