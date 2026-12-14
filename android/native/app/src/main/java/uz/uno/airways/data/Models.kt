@@ -9,14 +9,20 @@ fun JSONObject.loc(field: String, lang: String): String {
     return optString(field + "_" + lang, "").ifBlank { base }
 }
 
-data class Cat(val id: String, val label: String, val labelRu: String, val labelEn: String, val subs: List<Sub> = emptyList(), val alcoFlag: Boolean? = null) {
+data class Cat(val id: String, val label: String, val labelRu: String, val labelEn: String, val subs: List<Sub> = emptyList(), val alcoFlag: Boolean? = null, val drinkFlag: Boolean? = null) {
     /** in the «Alco» menu, not the food one: the admin's tick (Kategoriyalar), otherwise guessed from the name as on the web */
     val alco: Boolean get() = alcoFlag ?: ALCO_RX.containsMatchIn(listOf(id, label, labelRu, labelEn).joinToString(" ").lowercase())
+    /** in the «Ichimliklar» menu (alcohol-free drinks): the admin's 🥤 tick, otherwise guessed from the name as on the web */
+    val drink: Boolean get() = !alco && (drinkFlag ?: listOf(id, label, labelRu, labelEn).joinToString(" ").lowercase().split(Regex("[^a-zа-яёʻʼ'’`]+")).any { w ->
+        w.isNotEmpty() && DRINK_W.any { p -> if (p.length <= 3) w == p else w.startsWith(p) } })
+    /** which guest menu it belongs to: "" food, "alco", "drink" */
+    val kind: String get() = if (alco) "alco" else if (drink) "drink" else ""
     fun name(lang: String) = when (lang) { "ru" -> labelRu.ifBlank { label }; "en" -> labelEn.ifBlank { label }; else -> label }
     /** where a dish stands among the sub-sections: their order, a dish with none goes last (as on the web) */
     fun subIdx(sub: String): Int { if (subs.isEmpty()) return 0; val i = if (sub.isBlank()) -1 else subs.indexOfFirst { it.id == sub }; return if (i < 0) 999 else i }
 }
 
+val DRINK_W = listOf("ichimlik","napit","напит","drink","beverage","sharbat","juice","сок","sok","soklar","choy","tea","teas","чай","kofe","qahva","coffee","кофе","lemonad","limonad","лимонад","mojito","мохито","smuzi","smoothie","смузи","milkshake","shake","kokteyl","cocktail","коктейл","suv","suvlar","water","вода","воды","kompot","компот","mors","морс","fresh","фреш","cola","kola","кола","gazli","refresh","освеж","tonik","tonic","energetik")
 val ALCO_RX = Regex("spirt|alkogol|alcohol|алкогол|спирт|vino|wine|вин|pivo|beer|пив|viski|whisk|виск|konyak|cognac|коньяк|aroq|vodka|водк|likyor|liqueur|ликёр|ликер")
 
 /** a sub-section inside a category, e.g. «Spirtli ichimliklar» → Viskilar, Pivalar (admin panel → Kategoriyalar) */
@@ -57,7 +63,8 @@ data class Settings(val raw: JSONObject) {
             val subs = if (sa == null) emptyList() else (0 until sa.length()).mapNotNull { j -> sa.optJSONObject(j)?.let { x ->
                 if (x.optString("id").isBlank() || x.optString("label").isBlank()) null else Sub(x.optString("id"), x.optString("label"), x.optString("label_ru"), x.optString("label_en")) } }
             val af = if (c.has("alco") && !c.isNull("alco")) c.optBoolean("alco") else null
-            if (id.isBlank() || l.isBlank()) null else Cat(id, l, c.optString("label_ru"), c.optString("label_en"), subs, af)
+            val df = if (c.has("drink") && !c.isNull("drink")) c.optBoolean("drink") else null
+            if (id.isBlank() || l.isBlank()) null else Cat(id, l, c.optString("label_ru"), c.optString("label_en"), subs, af, df)
         }
     }
     /** service charge %, 15 when not set (as on the web) */

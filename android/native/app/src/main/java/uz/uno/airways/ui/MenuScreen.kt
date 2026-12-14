@@ -88,19 +88,23 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     val allDishes = remember(all, cats) { Repo.ordered(all, cats).filter { d -> cats.any { it.id == d.cat } } }
     // … and the ones on screen: the food menu, or the «Alco» menu (button under the categories)
     val hasAlco = remember(allDishes, cats) { allDishes.any { d -> cats.firstOrNull { it.id == d.cat }?.alco == true } }
-    var alcoOn by rememberSaveable { mutableStateOf(false) }
+    val hasDrink = remember(allDishes, cats) { allDishes.any { d -> cats.firstOrNull { it.id == d.cat }?.drink == true } }
+    // "" = the food menu, "alco" = «Alco», "drink" = «Ichimliklar» (two buttons under the categories)
+    var modeOn by rememberSaveable { mutableStateOf("") }
     // on its side (phone or tablet) «Alco» floats under the header instead of taking a row, so the card keeps its height
     val floatAlco = LocalGeo.current.kind == Geo.Kind.PHONE_L || LocalGeo.current.kind == Geo.Kind.LAND
-    val alco = alcoOn && hasAlco
-    val dishes = remember(allDishes, cats, alco) { allDishes.filter { d -> cats.firstOrNull { it.id == d.cat }?.alco == alco } }
+    val mode = when (modeOn) { "alco" -> if (hasAlco) "alco" else ""; "drink" -> if (hasDrink) "drink" else ""; else -> "" }
+    val alco = mode.isNotEmpty()   // a drinks menu (Alco or Ichimliklar): the tabs are the sub-sections
+    val dishes = remember(allDishes, cats, mode) { allDishes.filter { d -> (cats.firstOrNull { it.id == d.cat }?.kind ?: "") == mode } }
+    val anyMode = hasAlco || hasDrink
     /* Alco menu: the tabs are the sub-sections themselves (Vinolar, Viskilar…), not «Spirtli ichimliklar».
        Key "cat::sub" = one sub-section, "cat::" = that category's drinks with no sub-section, otherwise the category id */
-    val usedSubs = remember(dishes, cats, alco) { if (!alco) emptyMap() else cats.associate { c -> c.id to c.subs.filter { s -> dishes.any { it.cat == c.id && it.sub == s.id } } } }
+    val usedSubs = remember(dishes, cats, mode) { if (!alco) emptyMap() else cats.associate { c -> c.id to c.subs.filter { s -> dishes.any { it.cat == c.id && it.sub == s.id } } } }
     fun keyOf(d: Dish): String {
         val us = usedSubs[d.cat].orEmpty(); if (!alco || us.isEmpty()) return d.cat
         return if (us.any { it.id == d.sub }) d.cat + "::" + d.sub else d.cat + "::"
     }
-    val seq = remember(dishes, cats, alco) {
+    val seq = remember(dishes, cats, mode) {
         if (!alco) cats.filter { c -> dishes.any { it.cat == c.id } }
         else dishes.map { keyOf(it) }.distinct().mapNotNull { k ->
             val parts = k.split("::"); val c = cats.firstOrNull { it.id == parts[0] } ?: return@mapNotNull null
@@ -140,13 +144,14 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
     }
     fun openDetail(i: Int) { detail = i; dishes.getOrNull(i.mod(n))?.let { st.opened(it.id) } }
     /* a dish picked in the AI chat: bring it to the middle and open it */
-    LaunchedEffect(AppNav.goDish, alco) {
+    LaunchedEffect(AppNav.goDish, mode) {
         val id = AppNav.goDish ?: return@LaunchedEffect
         val gi = dishes.indexOfFirst { it.id == id }
         if (gi < 0) {
             // the dish lives in the other menu (a drink while the food is shown, or the other way round): switch, then come back here
             val d = allDishes.firstOrNull { it.id == id }
-            if (d != null && cats.firstOrNull { it.id == d.cat }?.alco != alco) { alcoOn = !alco; return@LaunchedEffect }
+            val k = d?.let { x -> cats.firstOrNull { it.id == x.cat }?.kind } ?: ""
+            if (d != null && k != mode) { modeOn = k; return@LaunchedEffect }
             AppNav.goDish = null; return@LaunchedEffect
         }
         AppNav.goDish = null
@@ -167,7 +172,7 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
             // sub-sections of the current category (Viskilar, Pivalar…): a second row; tapping one jumps to its first dish
             val curCatObj = cats.firstOrNull { it.id == center?.cat }
             val subsNow = remember(curCatObj, dishes) { curCatObj?.subs?.filter { s -> dishes.any { it.cat == curCatObj.id && it.sub == s.id } } ?: emptyList() }
-            if (!searchOpen && ((subsNow.isNotEmpty() && !alco) || (hasAlco && !floatAlco))) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            if (!searchOpen && ((subsNow.isNotEmpty() && !alco) || (anyMode && !floatAlco))) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.u())) {
                 Box(Modifier.weight(1f)) {
                     if (subsNow.isNotEmpty() && !alco) SubTabs(subsNow, center?.sub) { sid ->
@@ -175,8 +180,8 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
                         if (i >= 0 && n > 0) { Sfx.play("tick"); val cur = pos.value.roundToInt(); goTo(cur - cur.mod(n) + i) }
                     }
                 }
-                if (hasAlco && !floatAlco) AlcoBtn(alco) {
-                    Sfx.play("tick"); detail = null; alcoOn = !alco
+                if (anyMode && !floatAlco) ModeBtns(hasDrink, hasAlco, mode) { m ->
+                    Sfx.play("tick"); detail = null; modeOn = if (mode == m) "" else m
                     scope.launch { pos.snapTo(0f) }
                 }
             }
@@ -199,8 +204,8 @@ private fun MenuStage(lang: LangState, table: String, kiosk: Boolean, insB: Dp, 
             }
         }
         // phone on its side: «Alco» floats in its place under the header instead of taking a row, so the card keeps its height
-        if (floatAlco && hasAlco && !searchOpen) Box(Modifier.align(Alignment.TopEnd).padding(pad).padding(top = (if (g.phone) 68 else 72).u())) {
-            AlcoBtn(alco) { Sfx.play("tick"); detail = null; alcoOn = !alco; scope.launch { pos.snapTo(0f) } }
+        if (floatAlco && anyMode && !searchOpen) Box(Modifier.align(Alignment.TopEnd).padding(pad).padding(top = (if (g.phone) 68 else 72).u())) {
+            ModeBtns(hasDrink, hasAlco, mode) { m -> Sfx.play("tick"); detail = null; modeOn = if (mode == m) "" else m; scope.launch { pos.snapTo(0f) } }
         }
         AiFab(Modifier.align(Alignment.BottomStart).padding(start = (if (g.phone) 12 else 32).u(), bottom = (if (g.phone) 6 else 17).u() + insB), onAi)
         // tablet mode: ☀ brightness next to the languages
@@ -339,17 +344,27 @@ private fun CatTabs(seq: List<Cat>, cur: String?, onPick: (String) -> Unit, modi
     }
 }
 
-/** «Alco»: switches the guest menu between food and alcoholic drinks; lit (with ✕) while the Alco menu is open */
+/** «Ichimliklar» and «Alco» side by side; each switches the guest menu to its drinks and back */
 @Composable
-private fun AlcoBtn(on: Boolean, onClick: () -> Unit) {
+private fun ModeBtns(drink: Boolean, alco: Boolean, mode: String, onPick: (String) -> Unit) {
+    val l = LocalLang.current
+    Row(horizontalArrangement = Arrangement.spacedBy(8.u()), verticalAlignment = Alignment.CenterVertically) {
+        if (drink) AlcoBtn(mode == "drink", "🥤", when (l) { "ru" -> "Напитки"; "en" -> "Drinks"; else -> "Ichimliklar" }) { onPick("drink") }
+        if (alco) AlcoBtn(mode == "alco") { onPick("alco") }
+    }
+}
+
+/** «Alco» (or «Ichimliklar»): switches the guest menu between food and those drinks; lit (with ✕) while that menu is open */
+@Composable
+private fun AlcoBtn(on: Boolean, icon: String = "🍷", label: String = "Alco", onClick: () -> Unit) {
     val g = LocalGeo.current
     Row(Modifier.height((if (g.phone) 32 else 36).u()).clip(RoundedCornerShape(50))
         .background(if (on) Brush.verticalGradient(listOf(Th.p.onTop, Th.p.onBot)) else SolidColor(C.chip))
         .border(1.dp, if (on) Color.Transparent else C.gold.copy(alpha = .55f), RoundedCornerShape(50))
         .clickable { onClick() }.padding(horizontal = (if (g.phone) 14 else 16).u()),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.u())) {
-        Text("🍷", fontSize = (if (g.phone) 13.0 else 14.0).fu())
-        Text("Alco", color = if (on) Th.p.onText else C.gold, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (g.phone) 13.0 else 14.0).fu(), maxLines = 1)
+        Text(icon, fontSize = (if (g.phone) 13.0 else 14.0).fu())
+        Text(label, color = if (on) Th.p.onText else C.gold, fontFamily = Manr, fontWeight = FontWeight.ExtraBold, fontSize = (if (g.phone) 13.0 else 14.0).fu(), maxLines = 1)
         if (on) Text("✕", color = Th.p.onText.copy(alpha = .75f), fontSize = (if (g.phone) 11.0 else 12.0).fu())
     }
 }

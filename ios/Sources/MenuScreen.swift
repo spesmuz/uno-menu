@@ -108,26 +108,29 @@ private struct MenuStage: View {
     @State private var query = ""
     @State private var detail: Int? = nil
     @State private var cartOpen = false
-    @State private var alcoOn = false
+    @State private var modeOn = ""      // "" food, "alco" = «Alco», "drink" = «Ichimliklar»
 
     private var cats: [Cat] { repo.settings.cats }
     /* every dish on the menu (the cart, the bill and the calls count all of them) … */
     private var allDishes: [Dish] { let c = cats; return repo.ordered(repo.dishes, c).filter { d in c.contains { $0.id == d.cat } } }
-    private var hasAlco: Bool { let c = cats; return allDishes.contains { d in c.first { $0.id == d.cat }?.alco == true } }
-    private var alco: Bool { alcoOn && hasAlco }
-    /* … and the ones on screen: the food menu, or the «Alco» menu (button under the categories) */
-    private var dishes: [Dish] { let c = cats, a = alco; return allDishes.filter { d in c.first { $0.id == d.cat }?.alco == a } }
+    private var mode: String { let c = cats, all = allDishes; return modeOn.isEmpty ? "" : (all.contains { d in c.first { $0.id == d.cat }?.kind == modeOn } ? modeOn : "") }
+    /* … and the ones on screen: the food menu, or the «Ichimliklar» / «Alco» menu (buttons under the categories) */
+    private var dishes: [Dish] { let c = cats, m = mode; return allDishes.filter { d in (c.first { $0.id == d.cat }?.kind ?? "") == m } }
 
     var body: some View {
         /* worked out ONCE per frame (the body runs ~60 times a second while a card slides):
            the sort, the Alco split and the sub-section tabs used to be recomputed for every dish, so the Alco menu stuttered */
         let cs = cats
-        let alcoIds = Set(cs.filter { $0.alco }.map { $0.id })
-        let every = repo.ordered(repo.dishes, cs).filter { d in cs.contains { $0.id == d.cat } }
-        let showAlco = every.contains { alcoIds.contains($0.cat) }
-        let a = alcoOn && showAlco
-        let list = every.filter { alcoIds.contains($0.cat) == a }
-        let used = a ? Self.usedSubs(cs, alcoIds, list) : [:]
+        var kindOf: [String: String] = [:]; for c in cs { kindOf[c.id] = c.kind }
+        let every = repo.ordered(repo.dishes, cs).filter { d in kindOf[d.cat] != nil }
+        let showAlco = every.contains { kindOf[$0.cat] == "alco" }
+        let showDrink = every.contains { kindOf[$0.cat] == "drink" }
+        let m = (modeOn == "alco" && showAlco) || (modeOn == "drink" && showDrink) ? modeOn : ""
+        let a = !m.isEmpty
+        let list = every.filter { (kindOf[$0.cat] ?? "") == m }
+        let used = a ? Self.usedSubs(cs, Set(cs.filter { kindOf[$0.id] == m }.map { $0.id }), list) : [:]
+        let anyMode = showAlco || showDrink
+        let pick: (String) -> Void = { k in Sfx.play("tick"); detail = nil; modeOn = (m == k ? "" : k); pos = 0 }
         let floatAlco = g.kind == .phoneL
         let n = list.count
         let ci = Int(pos.rounded())
@@ -154,7 +157,7 @@ private struct MenuStage: View {
                 /* sub-sections of the current category (Viskilar, Pivalar…): a second row; tapping one jumps to its first dish */
                 let curCatObj = cats.first { $0.id == center?.cat }
                 let subsNow = (curCatObj?.subs ?? []).filter { s in list.contains { $0.cat == curCatObj?.id && $0.sub == s.id } }
-                if !searchOpen && ((!subsNow.isEmpty && !a) || (showAlco && !floatAlco)) {
+                if !searchOpen && ((!subsNow.isEmpty && !a) || (anyMode && !floatAlco)) {
                     HStack(spacing: g.x(8)) {
                         ZStack {
                             if !subsNow.isEmpty && !a {
@@ -163,11 +166,7 @@ private struct MenuStage: View {
                                 }
                             }
                         }.frame(maxWidth: .infinity)
-                        if showAlco && !floatAlco {
-                            AlcoBtn(on: a) {
-                                Sfx.play("tick"); detail = nil; alcoOn = !a; pos = 0
-                            }
-                        }
+                        if anyMode && !floatAlco { ModeBtns(drink: showDrink, alco: showAlco, mode: m, onPick: pick) }
                     }
                 }
                 if searchOpen && !query.blank {
@@ -190,8 +189,8 @@ private struct MenuStage: View {
             /* phone on its side: the screen is low, so «Alco» floats in its place under the header instead of taking a row —
                the card keeps that height and stays as big as it was before the button came */
             .overlay(alignment: .topTrailing) {
-                if floatAlco && showAlco && !searchOpen {
-                    AlcoBtn(on: a) { Sfx.play("tick"); detail = nil; alcoOn = !a; pos = 0 }.padding(.top, g.x(60) + g.x(8))
+                if floatAlco && anyMode && !searchOpen {
+                    ModeBtns(drink: showDrink, alco: showAlco, mode: m, onPick: pick).padding(.top, g.x(60) + g.x(8))
                 }
             }
             .padding(pad).padding(.bottom, bottomPad)
@@ -241,8 +240,8 @@ private struct MenuStage: View {
             guard let id = id else { return }
             nav.goDish = nil
             /* the dish lives in the other menu (a drink while the food is shown, or the other way round): switch first */
-            if !dishes.contains(where: { $0.id == id }), let d = allDishes.first(where: { $0.id == id }), let c = cats.first(where: { $0.id == d.cat }), c.alco != alco {
-                alcoOn = c.alco; pos = 0
+            if !dishes.contains(where: { $0.id == id }), let d = allDishes.first(where: { $0.id == id }), let c = cats.first(where: { $0.id == d.cat }), c.kind != mode {
+                modeOn = c.kind; pos = 0
             }
             let list = dishes, n = list.count
             guard n > 0, let gi = list.firstIndex(where: { $0.id == id }) else { return }
@@ -527,9 +526,26 @@ private struct CatTabs: View {
     }
 }
 
-/* «Alco»: switches the guest menu between food and alcoholic drinks; lit (with ✕) while the Alco menu is open */
+/* «Ichimliklar» and «Alco» side by side; each switches the guest menu to its drinks and back */
+private struct ModeBtns: View {
+    let drink: Bool, alco: Bool, mode: String
+    let onPick: (String) -> Void
+    @Environment(\.geo) private var g
+    @ObservedObject private var lang = LangStore.shared
+    var body: some View {
+        let l = lang.lang
+        HStack(spacing: g.x(8)) {
+            if drink { AlcoBtn(on: mode == "drink", icon: "🥤", label: l == "ru" ? "Напитки" : (l == "en" ? "Drinks" : "Ichimliklar")) { onPick("drink") } }
+            if alco { AlcoBtn(on: mode == "alco") { onPick("alco") } }
+        }
+    }
+}
+
+/* «Alco» (or «Ichimliklar»): switches the guest menu between food and those drinks; lit (with ✕) while that menu is open */
 private struct AlcoBtn: View {
     let on: Bool
+    var icon = "🍷"
+    var label = "Alco"
     let onTap: () -> Void
     @Environment(\.geo) private var g
     @ObservedObject private var th = Th.shared
@@ -537,8 +553,8 @@ private struct AlcoBtn: View {
         let p = th.p
         Button(action: onTap) {
             HStack(spacing: g.x(6)) {
-                Text("🍷").font(.system(size: g.x(g.phone ? 13 : 14)))
-                Text("Alco").font(.manr(g.x(g.phone ? 13 : 14), .extrabold)).foregroundColor(on ? p.onText : p.gold).lineLimit(1)
+                Text(icon).font(.system(size: g.x(g.phone ? 13 : 14)))
+                Text(label).font(.manr(g.x(g.phone ? 13 : 14), .extrabold)).foregroundColor(on ? p.onText : p.gold).lineLimit(1)
                 if on { Text("✕").font(.system(size: g.x(g.phone ? 11 : 12), weight: .bold)).foregroundColor(p.onText.opacity(0.75)) }
             }
             .padding(.horizontal, g.x(g.phone ? 14 : 16)).frame(height: g.x(g.phone ? 32 : 34))

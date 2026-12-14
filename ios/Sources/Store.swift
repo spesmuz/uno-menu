@@ -160,12 +160,24 @@ struct Cat: Identifiable, Equatable {
     let id: String, label: String, labelRu: String, labelEn: String
     var subs: [Sub] = []
     var alcoFlag: Bool? = nil
+    var drinkFlag: Bool? = nil
     /* in the «Alco» menu, not the food one: the admin's tick (Kategoriyalar), otherwise guessed from the name as on the web */
     var alco: Bool {
         if let f = alcoFlag { return f }
         let t = [id, label, labelRu, labelEn].joined(separator: " ").lowercased()
         return t.range(of: "spirt|alkogol|alcohol|алкогол|спирт|vino|wine|вин|pivo|beer|пив|viski|whisk|виск|konyak|cognac|коньяк|aroq|vodka|водк|likyor|liqueur|ликёр|ликер", options: .regularExpression) != nil
     }
+    /* in the «Ichimliklar» menu (alcohol-free drinks): the admin's 🥤 tick, otherwise guessed from the name as on the web */
+    var drink: Bool {
+        if alco { return false }
+        if let f = drinkFlag { return f }
+        let t = [id, label, labelRu, labelEn].joined(separator: " ").lowercased()
+        let words = t.components(separatedBy: CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzабвгдеёжзийклмнопрстуфхцчшщъыьэюяʻʼ'’`").inverted)
+        return words.contains { w in !w.isEmpty && Cat.drinkWords.contains { p in p.count <= 3 ? w == p : w.hasPrefix(p) } }
+    }
+    static let drinkWords = ["ichimlik","napit","напит","drink","beverage","sharbat","juice","сок","sok","soklar","choy","tea","teas","чай","kofe","qahva","coffee","кофе","lemonad","limonad","лимонад","mojito","мохито","smuzi","smoothie","смузи","milkshake","shake","kokteyl","cocktail","коктейл","suv","suvlar","water","вода","воды","kompot","компот","mors","морс","fresh","фреш","cola","kola","кола","gazli","refresh","освеж","tonik","tonic","energetik"]
+    /* which guest menu it belongs to: "" food, "alco", "drink" */
+    var kind: String { alco ? "alco" : (drink ? "drink" : "") }
     func name(_ l: String) -> String { l == "ru" ? labelRu.or(label) : l == "en" ? labelEn.or(label) : label }
     /* where a dish stands among the sub-sections: their order, a dish with none goes last (as on the web) */
     func subIdx(_ sub: String) -> Int { if subs.isEmpty { return 0 }; return subs.firstIndex { $0.id == sub && !sub.isEmpty } ?? 999 }
@@ -202,7 +214,8 @@ struct Settings {
             let id = c.s("id"), l = c.s("label")
             let subs: [Sub] = (c.a("subs") ?? []).compactMap { x in x.s("id").blank || x.s("label").blank ? nil : Sub(id: x.s("id"), label: x.s("label"), labelRu: x.s("label_ru"), labelEn: x.s("label_en")) }
             let af: Bool? = (c["alco"] as? Bool) ?? (c["alco"] as? NSNumber)?.boolValue
-            return id.blank || l.blank ? nil : Cat(id: id, label: l, labelRu: c.s("label_ru"), labelEn: c.s("label_en"), subs: subs, alcoFlag: af)
+            let df: Bool? = (c["drink"] as? Bool) ?? (c["drink"] as? NSNumber)?.boolValue
+            return id.blank || l.blank ? nil : Cat(id: id, label: l, labelRu: c.s("label_ru"), labelEn: c.s("label_en"), subs: subs, alcoFlag: af, drinkFlag: df)
         }
     }
     /* service charge %, 15 when not set (as on the web) */
