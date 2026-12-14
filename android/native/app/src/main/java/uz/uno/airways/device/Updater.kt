@@ -62,6 +62,8 @@ object Updater {
     fun resumed(a: Activity) {
         if (!enabled()) return
         cur = a; h.removeCallbacks(loop); h.postDelayed(loop, 5 * 60_000L)
+        // back from Android's «allow» / «install» window: lock the tablet again
+        if (Kiosk.awayUntil != 0L) { Kiosk.awayUntil = 0L; if (Kiosk.on()) h.postDelayed({ cur?.let { Kiosk.pin(it, force = true) } }, 600) }
         // the update is installed: drop the old file
         if (readyRun in 1..myRun()) readyRun = 0
         // started again with an APK already downloaded: look at it now instead of in 3 hours
@@ -129,13 +131,20 @@ object Updater {
                 .setMessage(msg)
                 .setPositiveButton(if (needAllow) "Ruxsat berish" else "O'rnatish") { _, _ ->
                     asking = null
-                    if (needAllow) try { a.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.packageName))) } catch (_: Exception) {}
+                    if (needAllow) { unpin(a); try { a.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.packageName))) } catch (_: Exception) { Kiosk.awayUntil = 0L } }
                     else install(a)
                 }
                 .setNegativeButton("Keyinroq") { _, _ -> asking = null; Prefs.updSnooze = System.currentTimeMillis() + 6 * 3600_000L }
                 .setOnCancelListener { asking = null; Prefs.updSnooze = System.currentTimeMillis() + 3600_000L }
                 .create().also { it.setOwnerActivity(a); it.show() }
         } catch (_: Exception) { asking = null }
+    }
+
+    /** screen pinning blocks other apps' windows (Settings, the installer): unpin for a few minutes, re-pinned on return */
+    private fun unpin(a: Activity) {
+        if (!Kiosk.on() || Kiosk.owner(a)) return
+        Kiosk.awayUntil = System.currentTimeMillis() + 5 * 60_000L
+        try { a.stopLockTask() } catch (_: Exception) {}
     }
 
     private fun install(a: Activity) {
@@ -145,6 +154,8 @@ object Updater {
             val p = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
             p.setAppPackageName(a.packageName)
             if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            // a screen-pinned tablet (not device owner) would block Android's install window
+            if (!Kiosk.owner(a)) unpin(a)
             val id = pi.createSession(p)
             pi.openSession(id).use { s ->
                 f.inputStream().use { inp -> s.openWrite("uno.apk", 0, f.length()).use { out -> inp.copyTo(out, 64 * 1024); s.fsync(out) } }
@@ -152,8 +163,7 @@ object Updater {
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
                 s.commit(PendingIntent.getBroadcast(a, 7301, i, flags).intentSender)
             }
-            // a screen-pinned tablet (not device owner) would hide Android's install window
-            if (Kiosk.on() && !Kiosk.owner(a)) { Kiosk.repin = true; try { a.stopLockTask() } catch (_: Exception) {} }
+
         } catch (e: Exception) {
             try { Toast.makeText(a, "Yangilanmadi: " + (e.message ?: ""), Toast.LENGTH_LONG).show() } catch (_: Exception) {}
         }

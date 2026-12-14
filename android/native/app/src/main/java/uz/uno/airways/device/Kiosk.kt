@@ -27,6 +27,8 @@ object Kiosk {
     var exiting = false
     private var lastPin = 0L
     var repin = false
+    /** the app's own update: Android's «allow this source» / «install» windows are open, so the screen is not re-pinned meanwhile */
+    @Volatile var awayUntil = 0L
 
     private fun dpm(c: Context) = c.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
     private fun admin(c: Context) = ComponentName(c, AdminReceiver::class.java)
@@ -64,6 +66,7 @@ object Kiosk {
     fun pin(a: Activity, force: Boolean = false) {
         if (exiting || !on()) return
         val now = System.currentTimeMillis()
+        if (now < awayUntil) return
         if (!force && now - lastPin < 4000) return
         lastPin = now
         try {
