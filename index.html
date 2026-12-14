@@ -56,12 +56,14 @@ input,select,textarea{font-family:inherit}
 .subtabs button[aria-pressed="true"]{background:var(--gold);color:#15120C;border-color:transparent}
 @keyframes subIn{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
 #stage:not(.portrait).has-subs #carousel,#stage:not(.portrait).has-alco #carousel{padding-top:36px}
-.alcobtn{position:absolute;right:max(12px,2%);top:calc(100% + 8px);z-index:300;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 15px;border-radius:17px;border:1px solid rgba(232,176,75,.55);background:rgba(16,17,21,.78);color:var(--gold);font-family:inherit;font-size:13px;font-weight:800;letter-spacing:.04em;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer;transition:background .3s,color .3s,transform .15s}
+.modebtns{position:absolute;right:max(12px,2%);top:calc(100% + 8px);z-index:300;display:flex;gap:8px;pointer-events:none}.modebtns>*{pointer-events:auto}
+.alcobtn{position:relative;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 15px;border-radius:17px;border:1px solid rgba(232,176,75,.55);background:rgba(16,17,21,.78);color:var(--gold);font-family:inherit;font-size:13px;font-weight:800;letter-spacing:.04em;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer;transition:background .3s,color .3s,transform .15s}
 .alcobtn:active{transform:scale(.95)}
 .alcobtn i{display:none;font-style:normal;font-size:11px;opacity:.75}
 .alcobtn[aria-pressed="true"]{background:var(--gold);color:#15120C;border-color:transparent}
 .alcobtn[aria-pressed="true"] i{display:inline}
 #stage.has-alco .subtabs{left:max(12px,2%);transform:none;max-width:calc(100% - 140px);animation:none}
+#stage.has-two .subtabs{max-width:calc(100% - 290px)}
 #stage.phone .subtabs button{height:30px;padding:0 13px;font-size:12px}
 .tabs.tight .tab{padding:0 9px;font-size:11px;letter-spacing:.04em}
 .tabs.tighter .tab{padding:0 7px;font-size:10.5px;letter-spacing:.02em}
@@ -1629,7 +1631,7 @@ h2.wsec{margin-top:22px}
       <div class="tabs-wrap">
         <nav class="tabs noscroll" id="tabs" aria-label="Kategoriyalar"></nav>
         <div class="subtabs noscroll hidden" id="subTabs" role="group" aria-label="Bo'limlar"></div>
-        <button type="button" class="alcobtn hidden" id="alcoBtn" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l-.6 5.2A3.4 3.4 0 0 1 12 11.3a3.4 3.4 0 0 1-3.4-3.1z"/><path d="M12 11.3V20"/><path d="M8.5 20.5h7"/></svg><span>Alco</span><i aria-hidden="true">✕</i></button>
+        <div class="modebtns"><button type="button" class="alcobtn hidden" id="drinkBtn" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1.5 13.2a1 1 0 0 1-1 .8H8.5a1 1 0 0 1-1-.8z"/><path d="M6.6 12h10.8"/><path d="M13 7l2-4 3 .5"/></svg><span>Ichimliklar</span><i aria-hidden="true">✕</i></button><button type="button" class="alcobtn hidden" id="alcoBtn" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l-.6 5.2A3.4 3.4 0 0 1 12 11.3a3.4 3.4 0 0 1-3.4-3.1z"/><path d="M12 11.3V20"/><path d="M8.5 20.5h7"/></svg><span>Alco</span><i aria-hidden="true">✕</i></button></div>
         <label class="search-box hidden" id="searchBox"><span class="sr" id="searchLbl">Taom qidirish</span><input type="search" id="searchInput" placeholder="Taom nomi yoki tarkibi…"><button class="icon-btn" style="width:36px;height:36px;border:0;background:#26282F" id="searchClose" aria-label="Qidiruvni yopish"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></label>
       </div>
       <button class="icon-btn" id="searchBtn" aria-label="Qidirish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
@@ -1711,6 +1713,13 @@ function subOf(d){ return d&&d.sub ? subsOf(d.cat).find(function(x){return x.id=
 /* spirtli ichimliklar: no calories / nutrition / cooking time — the alcohol %, volume and grape matter there */
 function isAlcoholCat(cid){ var c=cats().find(function(x){ return x.id===cid; }); if(c&&typeof c.alco==="boolean") return c.alco; var t=((c&&[c.id,c.label,c.label_ru,c.label_en].join(" "))||String(cid||"")).toLowerCase();
   return /spirt|alkogol|alcohol|алкогол|спирт|vino|wine|вин|pivo|beer|пив|viski|whisk|виск|konyak|cognac|коньяк|aroq|vodka|водк|likyor|liqueur|ликёр|ликер/.test(t); }
+/* the «Ichimliklar» menu (alcohol-free drinks): its own button next to «Alco»; the admin's 🥤 tick wins over the name check */
+var DRINK_W=["ichimlik","napit","напит","drink","beverage","sharbat","juice","сок","sok","soklar","choy","tea","teas","чай","kofe","qahva","coffee","кофе","lemonad","limonad","лимонад","mojito","мохито","smuzi","smoothie","смузи","milkshake","shake","kokteyl","cocktail","коктейл","suv","suvlar","water","вода","воды","kompot","компот","mors","морс","fresh","фреш","cola","kola","кола","gazli","refresh","освеж","tonik","tonic","energetik"];
+function isDrinkCat(cid){ if(isAlcoholCat(cid)) return false; var c=cats().find(function(x){ return x.id===cid; }); if(c&&typeof c.drink==="boolean") return c.drink;
+  var ws=((c&&[c.id,c.label,c.label_ru,c.label_en].join(" "))||String(cid||"")).toLowerCase().split(/[^a-zа-яёʻʼ'’`]+/);
+  return ws.some(function(w){ return w && DRINK_W.some(function(p){ return p.length<=3 ? w===p : w.indexOf(p)===0; }); }); }
+function catKind(cid){ return isAlcoholCat(cid)?"alco":(isDrinkCat(cid)?"drink":""); }
+function curMode(){ return S.alco?"alco":(S.drk?"drink":""); }
 function dCatL(d){ var x=subOf(d); return x?subName(x):catL(d.cat); }
 function subName(s){ return !s?"":((typeof S!=="undefined"&&S.lang&&S.lang!=="uz"&&s["label_"+S.lang])||s.label); }
 function slug(s){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,30) || ("k"+Date.now().toString(36)); }
@@ -2701,6 +2710,7 @@ var tabsHint=(function(){
 })();
 function pickDefaultCat(){
   if(S.alco && !hasAlco()) S.alco=false;
+  if(S.drk && !hasDrink()) S.drk=false;
   var cs=tabKeys();
   if(!cs.length){ S.cat=null; return; }
   if(!S.cat || cs.indexOf(S.cat)<0) { S.cat=cs[0]; S.idx=0; }
@@ -2803,12 +2813,15 @@ function buildGhosts(used){
 }
 function renderSubs(){
   var el=$("subTabs"); if(!el) return;
-  var list=curList||[], used=(S.cat&&!S.alco)?subsOf(S.cat).filter(function(x){ return list.some(function(d){ return d.sub===x.id; }); }):[];
+  var list=curList||[], used=(S.cat&&!curMode())?subsOf(S.cat).filter(function(x){ return list.some(function(d){ return d.sub===x.id; }); }):[];
   var hide=!used.length || $("tabs").classList.contains("hidden");
   var key=S.cat+"|"+S.lang+"|"+used.map(function(x){ return x.id+":"+subName(x); }).join(",");
   if(el._key!==key){ el._key=key; el.innerHTML=used.map(function(x){ return '<button type="button" data-sub="'+esc(x.id)+'" aria-pressed="false">'+esc(subName(x))+'</button>'; }).join(""); }
   el.classList.toggle("hidden",hide); var st=$("stage"); if(st) st.classList.toggle("has-subs",!hide);
-  var ab=$("alcoBtn"); if(ab){ var showA=hasAlco() && !$("tabs").classList.contains("hidden"); ab.classList.toggle("hidden",!showA); ab.setAttribute("aria-pressed",String(!!S.alco)); if(st) st.classList.toggle("has-alco",showA); }
+  var tabsOn=!$("tabs").classList.contains("hidden"), ab=$("alcoBtn"), db=$("drinkBtn"), showA=hasAlco()&&tabsOn, showD=hasDrink()&&tabsOn;
+  if(ab){ ab.classList.toggle("hidden",!showA); ab.setAttribute("aria-pressed",String(!!S.alco)); }
+  if(db){ db.classList.toggle("hidden",!showD); db.setAttribute("aria-pressed",String(!!S.drk)); var dl=db.querySelector("span"), tx={uz:"Ichimliklar",ru:"Напитки",en:"Drinks"}[S.lang]||"Ichimliklar"; if(dl&&dl.textContent!==tx) dl.textContent=tx; }
+  if(st){ st.classList.toggle("has-alco",showA||showD); st.classList.toggle("has-two",showA&&showD); }
   subMark();
 }
 function subMark(){
@@ -2821,14 +2834,15 @@ function renderDots(){
   $("dots").innerHTML = curList.length>1 ? h : "";
 }
 /* the guest menu shows either the food or the Alco menu (the «Alco» button under the categories switches) */
-function menuCats(){ return cats().filter(function(c){ return dishesOf(c.id).length && isAlcoholCat(c.id)===!!S.alco; }); }
+function menuCats(){ var m=curMode(); return cats().filter(function(c){ return dishesOf(c.id).length && catKind(c.id)===m; }); }
 function hasAlco(){ return cats().some(function(c){ return isAlcoholCat(c.id) && dishesOf(c.id).length; }); }
+function hasDrink(){ return cats().some(function(c){ return isDrinkCat(c.id) && dishesOf(c.id).length; }); }
 /* the tabs over the guest menu: food categories — or, in the Alco menu, the sub-sections themselves (Vinolar, Viskilar, Aroqlar…)
    in place of «Spirtli ichimliklar»; a drink category without sub-sections stays one tab */
 function tabKeys(){
   var out=[];
   menuCats().forEach(function(c){
-    if(!S.alco){ out.push(c.id); return; }
+    if(!curMode()){ out.push(c.id); return; }
     var list=dishesOf(c.id), ss=subsOf(c.id).filter(function(x){ return list.some(function(d){ return d.sub===x.id; }); });
     if(!ss.length){ out.push(c.id); return; }
     ss.forEach(function(x){ out.push(c.id+"::"+x.id); });
@@ -2837,7 +2851,7 @@ function tabKeys(){
   return out;
 }
 function tabL(k){ k=String(k); if(k.indexOf("::")<0) return catL(k); var kk=k.split("::"); if(!kk[1]) return catL(kk[0]); var x=subsOf(kk[0]).find(function(z){ return z.id===kk[1]; }); return x?subName(x):catL(kk[0]); }
-function keyFor(d){ if(!S.alco) return d.cat; var ks=tabKeys(); for(var i=0;i<ks.length;i++){ if(dishesOf(ks[i]).some(function(x){ return x.id===d.id; })) return ks[i]; } return d.cat; }
+function keyFor(d){ if(!curMode()) return d.cat; var ks=tabKeys(); for(var i=0;i<ks.length;i++){ if(dishesOf(ks[i]).some(function(x){ return x.id===d.id; })) return ks[i]; } return d.cat; }
 function catSeq(){ return tabKeys(); }
 /* with several categories the row does not wrap: after the last dish comes the next category */
 function offOf(i,multi){ var n=curList.length; if(multi===undefined) multi=catSeq().length>1; if(multi) return i-S.idx; var o=((i-S.idx)%n+n)%n; if(o>n/2) o-=n; return o; }
@@ -3130,7 +3144,11 @@ $("prevBtn").onclick=function(){ SFX.swipe(); go(S.idx-1); };
 $("nextBtn").onclick=function(){ SFX.swipe(); go(S.idx+1); };
 $("dots").addEventListener("click",function(e){ var b=e.target.closest("[data-dot]"); if(b) go(+b.dataset.dot); });
 $("alcoBtn").addEventListener("click",function(){
-  S.alco=!S.alco; try{ SFX.tick(); }catch(_){}
+  S.alco=!S.alco; S.drk=false; try{ SFX.tick(); }catch(_){}
+  S.cat=null; S.idx=0; prevOff={}; pickDefaultCat(); renderTabs(); buildSlides();
+});
+$("drinkBtn").addEventListener("click",function(){
+  S.drk=!S.drk; S.alco=false; try{ SFX.tick(); }catch(_){}
   S.cat=null; S.idx=0; prevOff={}; pickDefaultCat(); renderTabs(); buildSlides();
 });
 $("subTabs").addEventListener("click",function(e){ var b=e.target.closest("[data-sub]"); if(!b) return; var i=curList.findIndex(function(d){ return d.sub===b.dataset.sub; }); if(i>=0&&i!==S.idx){ try{ SFX.tick(); }catch(_){} go(i); } });
@@ -4080,7 +4098,7 @@ function gaiGoDish(id){
   var d=S.dishes.find(function(x){ return x.id===id; }); if(!d) return;
   gaiShow(false); if(S.detail) try{ closeDetail(); }catch(_){}
   try{ setSearch(false); }catch(_){}
-  S.alco=isAlcoholCat(d.cat); S.cat=keyFor(d); renderTabs(); buildSlides();
+  S.alco=isAlcoholCat(d.cat); S.drk=!S.alco&&isDrinkCat(d.cat); S.cat=keyFor(d); renderTabs(); buildSlides();
   var i=curList.findIndex(function(x){ return x.id===d.id; });
   if(i>=0){ S.idx=i; layout(); try{ SFX.dish(); }catch(_){}
     setTimeout(function(){ var el=slideNodes[i]; if(el){ el.classList.add("gai-hl"); setTimeout(function(){ el.classList.remove("gai-hl"); },3400); } },350); }
@@ -4140,7 +4158,7 @@ $("results").addEventListener("click",function(e){
   var a=e.target.closest("[data-act]"); if(a){ changeCart(a.dataset.id, a.dataset.act==="inc"?1:-1); return; }
   var o=e.target.closest("[data-open]"); if(o){
     var d=S.dishes.find(function(x){return x.id===o.dataset.open;}); if(!d) return;
-    S.alco=isAlcoholCat(d.cat); S.cat=keyFor(d); setSearch(false); renderTabs(); buildSlides();
+    S.alco=isAlcoholCat(d.cat); S.drk=!S.alco&&isDrinkCat(d.cat); S.cat=keyFor(d); setSearch(false); renderTabs(); buildSlides();
     var i=curList.findIndex(function(x){return x.id===d.id;}); if(i>=0){ S.idx=i; layout(); SFX.dish(); openDetail(d.id); }
   }
 });
@@ -4503,7 +4521,7 @@ function renderAdmin(){
     /* sub-sections of this category: Viskilar, Pivalar… (guests get a second row of buttons) */
     var ss=c.subs||[];
     if(ss.length||!ro) h+='<div class="subrows">'+
-      (ro?'':'<label class="alcochk"><input type="checkbox" data-a="catAlco" data-c="'+esc(c.id)+'"'+(isAlcoholCat(c.id)?' checked':'')+'> 🍷 Alco menyusida — mehmonlar uni «Alco» tugmasi orqali ko\'radi, asosiy menyuda chiqmaydi</label>')+ss.map(function(x,j){ var n=S.dishes.filter(function(d){ return d.cat===c.id&&d.sub===x.id; }).length;
+      (ro?'':'<label class="alcochk"><input type="checkbox" data-a="catAlco" data-c="'+esc(c.id)+'"'+(isAlcoholCat(c.id)?' checked':'')+'> 🍷 Alco menyusida — mehmonlar uni «Alco» tugmasi orqali ko\'radi, asosiy menyuda chiqmaydi</label>'+(isAlcoholCat(c.id)?'':'<label class="alcochk"><input type="checkbox" data-a="catDrink" data-c="'+esc(c.id)+'"'+(isDrinkCat(c.id)?' checked':'')+'> 🥤 Ichimliklar menyusida — mehmonlar uni «Ichimliklar» tugmasi orqali ko\'radi, asosiy menyuda chiqmaydi</label>'))+ss.map(function(x,j){ var n=S.dishes.filter(function(d){ return d.cat===c.id&&d.sub===x.id; }).length;
       return '<div class="catrow sub"><input data-sl="'+esc(c.id)+'" data-sid="'+esc(x.id)+'" data-l="uz" value="'+esc(x.label)+'" placeholder="O\'zbekcha" aria-label="Ichki bo\'lim nomi" '+(ro?"disabled":"")+'><input data-sl="'+esc(c.id)+'" data-sid="'+esc(x.id)+'" data-l="ru" value="'+esc(x.label_ru||"")+'" placeholder="Русский" '+(ro?"disabled":"")+'><input data-sl="'+esc(c.id)+'" data-sid="'+esc(x.id)+'" data-l="en" value="'+esc(x.label_en||"")+'" placeholder="English" '+(ro?"disabled":"")+'>'+
         (ro?'<span></span><span></span>':'<button class="btn sm" data-a="subUp" data-c="'+esc(c.id)+'" data-i="'+j+'" aria-label="Yuqoriga" '+(j===0?"disabled":"")+'>'+ICON.up+'</button><button class="btn sm danger" data-a="subDel" data-c="'+esc(c.id)+'" data-id="'+esc(x.id)+'" aria-label="O\'chirish" title="'+n+' ta taom">'+ICON.x+'</button>')+'</div>'; }).join("")+
       (ro?'':'<div class="catrow sub add"><input id="newSub_'+esc(c.id)+'" maxlength="30" placeholder="+ «'+esc(c.label)+'» ichida bo\'lim, masalan: Viskilar"><button class="btn sm" data-a="addSub" data-c="'+esc(c.id)+'">'+ICON.plus+' Bo\'lim</button></div>')+'</div>';
@@ -5115,6 +5133,11 @@ A.addEventListener("click", async function(e){
         if(c.subs) o.subs=c.subs.map(function(x){ return Object.assign({},x,{label:sv(x,"uz")||x.label,label_ru:sv(x,"ru"),label_en:sv(x,"en")}); });
         return o; });
       await saveSettings({cats:cs2}); msg($("catMsg"),"Kategoriyalar saqlandi.","ok");
+    }
+    else if(act==="catDrink"){
+      var csD=cats().map(function(c){ return Object.assign({},c); }), cd=csD.find(function(c){ return c.id===b.dataset.c; }); if(!cd) return;
+      cd.drink=!!b.checked; await saveSettings({cats:csD});
+      msg($("catMsg"),"«"+cd.label+"» "+(cd.drink?"Ichimliklar menyusiga o'tdi.":"asosiy menyuga qaytdi."),"ok");
     }
     else if(act==="catAlco"){
       var csA=cats().map(function(c){ return Object.assign({},c); }), ca=csA.find(function(c){ return c.id===b.dataset.c; }); if(!ca) return;
@@ -8162,7 +8185,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v262";
+var APP_V="uno-v263";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
