@@ -1,0 +1,12 @@
+name: DNS check (read-only)
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for h in unoairways.com www.unoairways.com pult.unoairways.com; do echo "== $h"; dig +short A $h; dig +short CNAME $h; dig +short AAAA $h; done
+          echo "== NS"; dig +short NS unoairways.com
+          echo "== whois"; whois unoairways.com 2>/dev/null | grep -i -m5 "registrar:\|expir\|creation" || true
+          curl -sSI -m 15 https://unoairways.com | head -5 || true
+          curl -sSI -m 15 https://www.unoairways.com | head -5 || true
