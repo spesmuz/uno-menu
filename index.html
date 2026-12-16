@@ -4426,7 +4426,7 @@ function renderAdmin(){
   var ro=!S.canEdit||!S.db;
   var h='<div class="a-top"><h1>Admin panel</h1><span class="tag ok">'+S.dishes.length+' ta taom</span><span class="sp"></span><div class="adm-lang" data-notr role="group" aria-label="Til / Язык / Language">'+["uz","ru","en"].map(function(l){ return '<button type="button" data-alang="'+l+'" class="'+(ATR.lang===l?'on':'')+'">'+l.toUpperCase()+'</button>'; }).join("")+'</div><a class="btn" href="#menyu">Menyuni ko\'rish</a>'+(ro?'':'<button class="btn gold" data-a="new">'+ICON.plus+' Yangi taom</button><button class="btn" data-a="logout">Chiqish</button>')+(!ro&&window.UnoKiosk?'<button class="btn danger" data-a="exitApp">Ilovadan chiqish</button>':'')+'</div><div class="a-wrap">';
   var n=adminNotice(); if(n) h+=n;
-  if(S.dbError) h+='<div class="msg err">Bazaga ulanib bo\'lmadi: '+esc(S.dbError)+'</div>';
+  if(S.dbError) h+='<div class="msg err dberr">Internet yoki baza bilan aloqa yo\'q — qayta urinilmoqda… ('+esc(S.dbError)+')</div>';
   if(!S.loadedDishes) h+='<div class="msg">Yuklanmoqda…</div><div class="progress"><i></i></div>';
   // settings
   var thNow=(S.settings&&S.settings.theme)||"classic";
@@ -8200,7 +8200,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v266";
+var APP_V="uno-v267";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
@@ -9095,8 +9095,12 @@ async function init(){
   applyStatic(); fit(); route(); buildSlides();
   var note=$("statusNote");
   var timer=setTimeout(function(){ if(!S.loadedDishes){ note.textContent="Menyu hali yuklanmadi. Internet aloqasini tekshiring."; if(S.view==="admin") renderAdmin(); } },10000);
-  window.addEventListener("uno-db-error",function(e){ S.dbError=String(e.detail||""); if(!S.dishes||!S.dishes.length) note.textContent="Bazaga ulanib bo'lmadi: "+S.dbError; if(S.view==="admin") renderAdmin(); });
-  window.addEventListener("uno-db-ok",function(){ if(S.dbError){ S.dbError=""; note.textContent=""; } });
+  /* a single dropped request (phone waking up, a moment without internet) is retried quietly; the warning shows only
+     when the base stays unreachable, and disappears by itself as soon as it answers again */
+  var dbFails=0;
+  window.addEventListener("uno-db-error",function(e){ dbFails++; var noData=!S.dishes||!S.dishes.length; if(dbFails<3 && !noData) return;
+    S.dbError=String(e.detail||""); if(noData) note.textContent="Bazaga ulanib bo'lmadi: "+S.dbError; if(S.view==="admin") renderAdmin(); });
+  window.addEventListener("uno-db-ok",function(){ dbFails=0; if(S.dbError){ S.dbError=""; note.textContent=""; if(S.view==="admin") document.querySelectorAll(".msg.err.dberr").forEach(function(x){ x.remove(); }); } });
   await loadSupabase(navigator.onLine===false?1500:6000);
   var be=null; try{ if(window.supabase) be=makeBackend(); }catch(e){ console.error(e); }
   /* started offline: reload once the internet is back so live updates and admin work again */
