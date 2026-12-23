@@ -8204,7 +8204,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v268";
+var APP_V="uno-v269";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
@@ -8515,7 +8515,7 @@ function agSendText(){
   inp.value=""; inp.style.height="auto"; agSend({text:txt});
 }
 async function agSend(m){
-  AG._nudged=false; AG._wrote=false;
+  AG._nudged=false; AG._wrote=false; AG._voiceNudged=false;
   if(AG.busy) return;
   var newAtts=AG.atts.filter(function(x){ return !x.sent; });
   /* user bubble */
@@ -8567,6 +8567,10 @@ async function agLoop(){
     if(mt){ txt=txt.slice(mt[0].length).trim(); if(AG._ub){ var v=AG._ub.querySelector(".ag-voice"); if(v) v.insertAdjacentHTML("afterend",'<div class="ag-tr">«'+esc(mt[1])+'»</div>'); }
       if(AG._voiceTurn>=0&&AG.hist[AG._voiceTurn]) AG.hist[AG._voiceTurn].parts=AG.hist[AG._voiceTurn].parts.map(function(p){ return p.inline_data&&/audio/.test(p.inline_data.mime_type)?{text:"(voice message transcript: «"+mt[1]+"»)"}:p; }); AG._voiceTurn=-1; }
     agTyping(false);
+    /* only the voice transcript came back (no answer, no tool): ask the model to actually answer the voice request */
+    if(!calls.length && !txt && !AG._voiceNudged){ AG._voiceNudged=true;
+      AG.hist.push({role:"user",parts:[{text:"(system) You only wrote the transcript of the voice message. Now do what the admin asked in it: call the right tool or answer in full."}]});
+      agTyping(true); continue; }
     /* the model said it did something (or promised a list) without a tool / without the data: make it actually do it, once */
     if(!calls.length && !AG._nudged && txt){
       var claims=/(qildim|chiqdim|taqsimladim|taqsimlab|yubordim|o'chirdim|qo'shdim|o'zgartirdim|saqladim|ochildi|bajarildi|tayyor)\b/i.test(txt) && !AG._wrote;
