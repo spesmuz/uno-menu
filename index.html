@@ -4463,7 +4463,7 @@ function renderAdmin(){
      (waiterMode()
        ?'<div class="msg ok">Bu qurilma — <b>ofitsiant telefoni</b>'+(function(){ try{ var n=localStorage.getItem("uno_waiter_name"); return n?' ('+esc(n)+')':''; }catch(_){ return ""; } })()+'. Ilova ochilganda menyu emas, ofitsiant ekrani (PIN-kod va bugungi stollar) chiqadi. Admin panelga qaytish: ofitsiant ekranidagi logotipni 3 soniya bosib turing yoki 7 marta bosing.</div>'+
         '<div class="a-row" style="margin-top:10px"><a class="btn gold" href="'+esc(base)+'ofitsiant.html">Ofitsiant ekranini ochish</a>'+(window.UnoKiosk&&UnoKiosk.setKiosk?'<button class="btn" data-a="'+(kioskOnNow()?'waiterKioskOff">🔓 Qulfni ochish':'waiterKiosk">🔒 Telefonni shu ekranga qulflash')+'</button>':'')+'<button class="btn danger" data-a="waiterOff">Menyu rejimiga qaytarish</button></div>'
-       :'<p class="help">Ofitsiantning telefonida shu admin panelga kiring, ofitsiantni tanlang va tugmani bosing. Telefon shu ofitsiantga bog\'lanadi va faqat ofitsiant ekranini ochadigan bo\'ladi: har kuni rotatsiyadagi stollari (18:00 da davomat bo\'yicha yangilangani ham) o\'zi ko\'rinadi, o\'sha stollardan chaqiruv kelsa telefon qabul qilinmaguncha jiringlab, titrab turadi. PIN-kod terish shart emas.</p>'+
+       :'<p class="help">Ofitsiantning telefonida shu admin panelga kiring, ofitsiantni tanlang va tugmani bosing. Telefon shu ofitsiantga bog\'lanadi va faqat ofitsiant ekranini ochadigan bo\'ladi: rotatsiyadagi stollari har kuni soat 18:00 dan keyin (davomat bo\'yicha) o\'zi ko\'rinadi, ungacha yashirin turadi, o\'sha stollardan chaqiruv kelsa telefon qabul qilinmaguncha jiringlab, titrab turadi. PIN-kod terish shart emas.</p>'+
         '<div class="a-row" style="margin-top:10px"><label class="fld" style="max-width:280px"><span>Ofitsiant</span><select id="waiterSel">'+waiterOpts("waiter")+'</select></label><button class="btn gold" data-a="waiterOn">Shu telefonni ofitsiant telefoni qilish</button></div>'+
         '<div class="a-row" style="margin-top:8px"><a class="btn" target="_blank" rel="noopener" href="'+esc(base)+'ofitsiant.html">Ofitsiant ekranini ko\'rish</a></div>')+
      '<h3 style="font-size:15px;margin:22px 0 6px">🧹 Tozalik xodimasi telefoni</h3>'+
@@ -8204,7 +8204,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v269";
+var APP_V="uno-v270";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };

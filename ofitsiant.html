@@ -391,6 +391,7 @@ try { if (/Android/i.test(navigator.userAgent || "")) document.documentElement.c
 
   /* ---- today's tables from the rotation ---- */
   function mineHTML(me) {
+    if (me && me.hidden) return '<div class="mine"><small>Bugungi stollarim</small><div class="note">Bugungi rotatsiya soat ' + esc(me.show_at || "18:00") + ' da ko\'rinadi.</div></div>';
     if (!me || me.unmapped) return '<div class="mine"><small>Bugungi stollarim</small><div class="warn">Siz bugungi rotatsiyada topilmadingiz. Admin panel → Rotatsiya bo\'limida ismingiz xodimlar ro\'yxatiga bog\'langanini tekshirsin. Hozircha barcha chaqiruvlar sizga ham keladi.</div></div>';
     var t = me.tables || "", chips = t.split(",").map(function (x) { x = x.trim(); return x ? "<b>" + esc(x) + "</b>" : ""; }).join("");
     return '<div class="mine"><small>Bugungi stollarim</small><div class="z">' + esc(me.zone || "") + ' · ' + esc(me.group || "") + '</div>' +
@@ -401,6 +402,7 @@ try { if (/Android/i.test(navigator.userAgent || "")) document.documentElement.c
   /* the rotation changed (e.g. at 18:00 after attendance): tell the waiter once */
   var changedAt = 0;
   function checkTables(me) {
+    if (me && me.hidden) { var op = document.getElementById("tpop"); if (op) op.remove(); popKey = ""; return; }
     var key = me && !me.unmapped ? (me.zone || "") + "|" + (me.present === false ? "absent" : me.tables || "") + "|" + data.day : "";
     var last = store("uno_waiter_tables");
     if (key && last && last !== key && last.split("|")[2] === String(data.day)) {
