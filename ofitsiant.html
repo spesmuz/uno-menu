@@ -174,6 +174,8 @@
   /* tozalik xodimasi / oshpaz telefoni: «Vazifalar» — kunlik ishlar sahifasi shu yerda */
   #taskBox { position: fixed; left: 0; right: 0; top: calc(63px + env(safe-area-inset-top)); bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 1; }
   #taskBox iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
+  #xrBox { position: fixed; left: 0; right: 0; top: calc(63px + env(safe-area-inset-top)); bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 1; }
+  #xrBox iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
   .tabs button { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 58px; border-radius: 18px; border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
   .tabs button i { font-style: normal; line-height: 0; }
   .tabs button svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
@@ -278,6 +280,7 @@
   </div>
   <div id="profBox" style="display:none"><div class="empty">Yuklanmoqda…</div></div>
   <div id="taskBox" style="display:none"></div>
+  <div id="xrBox" style="display:none"></div>
 </main>
 <nav class="tabs" id="tabs">
   <button type="button" class="on" data-tab="calls"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7V5M5.5 17a6.5 6.5 0 0 1 13 0"/><path d="M3 20h18"/></svg></i>Chaqiruvlar</button>
@@ -343,6 +346,8 @@ try { if (/Android/i.test(navigator.userAgent || "")) document.documentElement.c
     $("chatBox").style.display = on && tab === "chat" ? "block" : "none";
     $("profBox").style.display = on && tab === "prof" ? "block" : "none";
     $("taskBox").style.display = on && tab === "tasks" ? "block" : "none";
+    $("xrBox").style.display = on && tab === "xr" ? "block" : "none";
+    if (on && tab === "xr" && !$("xrBox").firstChild) $("xrBox").innerHTML = '<iframe src="xarajat.html?chef=1&embed=1" title="Xarajat"></iframe>';
     if (on && tab === "tasks" && !$("taskBox").firstChild) $("taskBox").innerHTML = '<iframe src="tozalik.html?embed=1" title="Vazifalar" allow="camera; autoplay"></iframe>';
     document.body.classList.toggle("in", on);
     if (on) requestAnimationFrame(function () { var i = document.querySelector("#tabs .ug-ind"); if (!i || i.style.opacity !== "1") ugInd(false); });
@@ -490,7 +495,7 @@ try { if (/Android/i.test(navigator.userAgent || "")) document.documentElement.c
 
   /* ===== pastki tugmalar ===== */
   /* 3-variant (glass): one «lens» slides under the active button of the side menu; the opened page slides in */
-  var UG_BOX = { calls: "appBox", chat: "chatBox", prof: "profBox", tasks: "taskBox" };
+  var UG_BOX = { calls: "appBox", chat: "chatBox", prof: "profBox", tasks: "taskBox", xr: "xrBox" };
   function ugInd(anim) {
     if (!document.documentElement.classList.contains("ug")) return;
     var nav = $("tabs"), ind = nav.querySelector(".ug-ind");
@@ -526,6 +531,26 @@ try { if (/Android/i.test(navigator.userAgent || "")) document.documentElement.c
     if (cb) { cb.dataset.tab = "tasks"; cb.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10M9 12h10M9 19h10"/><path d="M4 5l1 1 2-2M4 12l1 1 2-2M4 19l1 1 2-2"/></svg></i>Vazifalar'; }
     document.querySelector("header .t small").textContent = KIND === "chef" ? "Oshpaz" : "Tozalik xodimasi";
     document.title = KIND === "chef" ? "UNO Oshpaz" : "UNO Tozalik";
+    if (KIND === "chef") {
+      /* tasdiqlovchi oshpaz: xarajatchi yozgan mahsulotlarni tasdiqlaydi (xarajat.html?chef=1) */
+      var xb = document.createElement("button"); xb.type = "button"; xb.dataset.tab = "xr"; xb.style.display = "none";
+      xb.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></i>Xarajat<span class="bd" id="xrBd"></span>';
+      var mb2 = document.querySelector('#tabs [data-tab="chat"]'); $("tabs").insertBefore(xb, mb2);
+      var xrPoll = async function () {
+        if (!token()) return;
+        try {
+          var r = await fetch(SB_URL + "/rest/v1/rpc/uno_xr_chef", { method: "POST", headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_token: token(), p_action: "list", p: {} }), cache: "no-store" });
+          if (!r.ok) return; var d = await r.json(); if (!d || !d.approver) { xb.style.display = "none"; return; }
+          xb.style.display = ""; xrBadge(d.wait ? d.wait.length : 0);
+        } catch (_) {}
+      };
+      var xrLast = -1;
+      var xrBadge = function (n) { var bd = $("xrBd"); bd.textContent = n > 99 ? "99+" : String(n); bd.style.display = n > 0 ? "block" : "none";
+        if (xrLast >= 0 && n > xrLast && tab !== "xr") { try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (_) {} }
+        xrLast = n; };
+      window.addEventListener("message", function (e) { if (e.data && typeof e.data.unoXrWait === "number") xrBadge(e.data.unoXrWait); });
+      setTimeout(xrPoll, 1500); setInterval(xrPoll, 60000);
+    }
     if (KIND === "cleaner") { var mbt = document.querySelector('#tabs [data-tab="menu"]'); if (mbt) mbt.remove(); }   /* cleaning staff do not need the menu */
     $("soundBanner").style.display = "none";
   }
