@@ -346,7 +346,8 @@ function cRender(){
   if(!D){ a.innerHTML=h+'<div class="card">Yuklanmoqda…</div>'; return; }
   if(!D.approver){ a.innerHTML=h+'<div class="card hint">Xarajatlarni faqat tasdiqlovchi oshpaz ko\'radi (Admin panel → Xarajat → Tasdiqlovchi).</div>'; return; }
   var w=D.wait||[];
-  if(!w.length) h+='<div class="card okm" style="text-align:center;font-weight:700">Hamma xarajatlar tasdiqlangan ✅</div>';
+  if(!w.length){ h+='<div class="card okm" style="text-align:center;font-weight:700">Hamma xarajatlar tasdiqlangan ✅</div>';
+    if(D.unsent) h+='<button type="button" class="btn gold" data-c="send" style="width:100%;margin-bottom:12px"'+(C.busy?' disabled':'')+'>📤 Kassaga yuborish ('+D.unsent+' ta yangi tasdiqlangan)</button>'; }
   else {
     var days={}; w.forEach(function(x){ (days[x.day]=days[x.day]||[]).push(x); });
     var nsel=w.filter(function(x){ return C.sel[x.id]; }), selSum=nsel.reduce(function(s,x){ return s+(+x.total||0); },0);
@@ -359,10 +360,14 @@ function cRender(){
       h+='</div>';
     });
     if(C.rej) h+='<div class="card"><b>Qaytarish sababi</b><textarea id="rejNote" rows="2" style="width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1px solid var(--line);background:#111216" placeholder="Masalan: narxi baland, miqdori noto\'g\'ri">'+esc(C.rej.note||"")+'</textarea><div class="btns"><button type="button" class="btn bad" data-c="rejgo">↩ Qaytarish ('+nsel.length+' ta)</button><button type="button" class="btn" data-c="rejno">Bekor</button></div></div>';
+    var wsum=w.reduce(function(s2,x){ return s2+(+x.total||0); },0);
+    h+='<button type="button" class="btn gold" data-c="send" style="width:100%;margin-bottom:10px;padding:16px 10px"'+(C.busy||C.rej?' disabled':'')+'>✅ Hammasini tasdiqlash va kassaga yuborish · '+money(wsum)+'</button>';
+    h+='<p class="hint" style="margin:-2px 0 10px">Yoki faqat ba\'zilarini belgilab tasdiqlang / qaytaring:</p>';
     h+='<div class="btns" style="margin-bottom:8px"><button type="button" class="btn" data-c="all">'+(nsel.length===w.length?"Belgini olish":"Hammasini belgilash")+'</button></div>';
     h+='<div class="btns"><button type="button" class="btn ok" data-c="ok"'+(nsel.length&&!C.busy?'':' disabled')+'>✅ Tasdiqlash'+(nsel.length?' · '+money(selSum):'')+'</button><button type="button" class="btn bad" data-c="rej"'+(nsel.length&&!C.busy?'':' disabled')+'>↩ Qaytarish</button></div>';
-    h+='<p class="hint">Tasdiqlangan mahsulotlar va kunning jami summasi kassirlarga boradi.</p>';
+    h+='<p class="hint">Tasdiqlangan mahsulotlar va kunning jami summasi kassirlarga PDF hisobot bo\'lib boradi.</p>';
   }
+  (D.sent||[]).forEach(function(r){ h+='<div class="card" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span><b>📤 '+(r.day===today()?"Bugungi":dd(r.day))+' hisobot kassaga yuborildi</b><br><small style="color:var(--muted)">'+hm(r.sent_at)+' · '+r.n+' ta · '+(r.paid_at?'💵 kassa pulni berdi':r.seen_at?'👀 kassir ko\'rdi':'kassir hali ochmagan')+'</small></span><b style="color:var(--gold2);white-space:nowrap">'+money(r.total)+'</b></div>'; });
   var dn=D.done||[];
   if(dn.length){ h+='<h3 style="margin:18px 4px 8px;font-size:15px;color:var(--muted)">Oxirgi 2 kunda ko\'rilganlar</h3><div class="card">';
     dn.forEach(function(x){ var s=ST[x.status]||ST.ok; h+='<div class="wi"><span class="m"><b>'+esc(x.name)+'</b><small>'+num(x.qty)+' '+esc(x.unit)+' · '+dd(x.day)+'</small><br><span class="chip '+s[1]+'">'+s[0]+(x.check_note?': '+esc(x.check_note):'')+'</span></span><span class="p">'+money(x.total)+'</span></div>'; });
@@ -375,6 +380,8 @@ function cInit(){
     var b=e.target.closest("[data-c]"); if(!b||b.dataset.c==="sel") return; var a=b.dataset.c, w=(C.data&&C.data.wait)||[];
     var ids=w.filter(function(x){ return C.sel[x.id]; }).map(function(x){ return x.id; });
     if(a==="all"){ var all=ids.length===w.length; C.sel={}; if(!all) w.forEach(function(x){ C.sel[x.id]=true; }); cRender(); return; }
+    if(a==="send"){ if(b.dataset.sure!=="1"&&w.length){ b.dataset.sure="1"; b.textContent="Tasdiqlang: hammasi ("+w.length+" ta) tasdiqlanib kassaga yuboriladi"; setTimeout(function(){ if(b.isConnected) cRender(); },4000); return; }
+      C.sel={}; C.rej=null; cCall("send",{}); return; }
     if(a==="ok"&&ids.length){ C.sel={}; C.rej=null; cCall("approve",{ids:ids}); return; }
     if(a==="rej"&&ids.length){ C.rej={note:""}; cRender(); setTimeout(function(){ var n=$("rejNote"); if(n) n.focus(); },30); return; }
     if(a==="rejno"){ C.rej=null; cRender(); return; }

@@ -3,7 +3,7 @@
 -- sun'iy intellekt (Gemini) mahsulot nomi, miqdori (kg / litr / dona), narxi va jami summani o'zi ajratib yozadi.
 -- Har bir yozuvni OSHPAZ (Abror) o'z telefonida tasdiqlaydi yoki qaytaradi. Tasdiqlangan mahsulotlar va o'sha kunning
 -- umumiy summasi KASSIRLARGA boradi (Kassa → «Xarajat»). Admin panelda: xarajatchilar (ism + PIN), tasdiqlovchi oshpaz, hisobot.
--- (2-versiya: zaxira model va aniq xato matni)
+-- (3-versiya: oshpaz «kassaga yuborish», kassada PDF hisobot va bugalterga Telegram orqali)
 -- Kerak: ai.sql (Gemini kaliti), kassa_staff.sql (uno_cashier_hash, uno_cashier_ok), waiter.sql (xodim sessiyalari). pg_net.
 -- Supabase → SQL Editor → shu faylni to'liq joylab Run. Qayta ishga tushirish xavfsiz.
 
@@ -41,6 +41,19 @@ alter table public.uno_expenses add column if not exists checked_at timestamptz;
 alter table public.uno_expenses add column if not exists check_note text;
 create index if not exists uno_expenses_day on public.uno_expenses (day) where not deleted;
 create index if not exists uno_expenses_name on public.uno_expenses (lower(name)) where not deleted;
+-- oshpaz «hammasini tasdiqlash va kassaga yuborish» bosganda — kunlik hisobot (kassir PDF qiladi, bugalterga yuboradi)
+create table if not exists public.uno_xr_reports (
+  day        date primary key,
+  sent_at    timestamptz not null default now(),
+  sent_by    text,
+  total      numeric not null default 0,
+  n          int not null default 0,
+  seen_at    timestamptz,             -- kassir ochdi
+  paid_at    timestamptz, paid_by text,   -- kassa xarajatchiga pulni berdi
+  acc_at     timestamptz, acc_by text      -- bugalterga yuborildi
+);
+alter table public.uno_xr_reports enable row level security;
+revoke all on public.uno_xr_reports from anon, authenticated;
 create table if not exists public.uno_buyer_ai_log (
   req      bigint primary key,
   buyer_id uuid,
@@ -277,6 +290,10 @@ begin
   elsif p_action = 'approver' then
     insert into public.uno_private (key, value) values ('xr_approver', coalesce(p->>'id', ''))
     on conflict (key) do update set value = excluded.value;
+  elsif p_action = 'acc' then
+    if coalesce(btrim(p->>'chat'), '') !~ '^-?\d{5,16}$' and coalesce(btrim(p->>'chat'), '') <> '' then raise exception 'bad_chat'; end if;
+    insert into public.uno_private (key, value) values ('xr_acc_chat', btrim(coalesce(p->>'chat', '')))
+    on conflict (key) do update set value = excluded.value;
   elsif p_action = 'del_item' then
     update public.uno_expenses set deleted = true where id = (p->>'id')::bigint;
   elsif p_action = 'report' then
@@ -295,6 +312,7 @@ begin
                          from (select * from public.uno_expenses where not deleted and day between d1 and d2 order by at desc limit 1500) e), '[]'::jsonb));
   end if;
   return jsonb_build_object('ok', true, 'approver', public.uno_xr_approver(),
+    'acc_chat', coalesce((select value from public.uno_private where key = 'xr_acc_chat'), ''),
     'chefs', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'role', role) order by name) from public.uno_staff where active), '[]'::jsonb),
     'buyers', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'last_seen', last_seen) order by created_at)
                                                             from public.uno_buyers where active), '[]'::jsonb));
@@ -326,6 +344,20 @@ begin
   if p_action = 'approve' then
     update public.uno_expenses set status = 'ok', checked_by = s.name, checked_at = now(), check_note = null
      where id = any(ids) and not deleted and status <> 'ok';
+  elsif p_action = 'send' then
+    -- hammasini tasdiqlash va kassaga yuborish: kutayotgan hamma yozuvlar tasdiqlanadi, har bir kun uchun hisobot
+    update public.uno_expenses set status = 'ok', checked_by = s.name, checked_at = now(), check_note = null
+     where not deleted and status = 'new' and day > public.uno_xr_today() - 30
+       and (cardinality(ids) = 0 or id = any(ids));
+    insert into public.uno_xr_reports (day, sent_at, sent_by, total, n)
+    select day, now(), s.name, sum(total), count(*) from public.uno_expenses
+     where not deleted and status = 'ok' and day in (select distinct day from public.uno_expenses where checked_at > now() - interval '1 minute' and checked_by = s.name)
+     group by day
+    on conflict (day) do update set sent_at = excluded.sent_at, sent_by = excluded.sent_by, total = excluded.total, n = excluded.n, seen_at = null,
+      -- yangi mahsulot qo'shilib summa o'zgarsa — «pul berildi» va «bugalterga yuborildi» qaytadan
+      paid_at = case when public.uno_xr_reports.total = excluded.total then public.uno_xr_reports.paid_at end,
+      paid_by = case when public.uno_xr_reports.total = excluded.total then public.uno_xr_reports.paid_by end,
+      acc_at  = case when public.uno_xr_reports.total = excluded.total then public.uno_xr_reports.acc_at end;
   elsif p_action = 'reject' then
     if coalesce(btrim(p->>'note'), '') = '' then raise exception 'need_note'; end if;
     update public.uno_expenses set status = 'rejected', checked_by = s.name, checked_at = now(), check_note = left(btrim(p->>'note'), 200)
@@ -335,6 +367,10 @@ begin
     'wait', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'day', day, 'at', at, 'buyer', buyer, 'name', name, 'cat', cat, 'qty', qty, 'unit', unit,
                         'price', price, 'total', total, 'supplier', supplier, 'note', note) order by day, at)
                       from public.uno_expenses where not deleted and status = 'new' and day > public.uno_xr_today() - 30), '[]'::jsonb),
+    'sent', coalesce((select jsonb_agg(jsonb_build_object('day', q.day, 'sent_at', q.sent_at, 'total', q.total, 'n', q.n, 'seen_at', q.seen_at, 'paid_at', q.paid_at) order by q.day desc)
+                      from public.uno_xr_reports q where q.day > public.uno_xr_today() - 3), '[]'::jsonb),
+    'unsent', (select count(*) from public.uno_expenses e where not deleted and status = 'ok' and checked_at is not null and day > public.uno_xr_today() - 3
+                 and not exists (select 1 from public.uno_xr_reports r where r.day = e.day and r.sent_at >= e.checked_at)),
     'done', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'day', day, 'name', name, 'qty', qty, 'unit', unit, 'total', total, 'status', status,
                         'check_note', check_note, 'checked_at', checked_at) order by checked_at desc)
                       from (select * from public.uno_expenses where not deleted and status <> 'new' and checked_at > now() - interval '2 days'
@@ -343,25 +379,64 @@ end $$;
 revoke all on function public.uno_xr_chef(text, text, jsonb) from public;
 grant execute on function public.uno_xr_chef(text, text, jsonb) to anon, authenticated;
 
--- ---------- kassa: tasdiqlangan xarajatlar va kunning jami summasi ----------
+-- ---------- kassa: tasdiqlangan xarajatlar, kunning jami summasi va hisobot ----------
 create or replace function public.uno_kassa_xr(p_pin text, p_day date default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare d date := coalesce(p_day, public.uno_xr_today());
+declare d date := coalesce(p_day, public.uno_xr_today()); rp public.uno_xr_reports; m1 date := date_trunc('month', coalesce(p_day, public.uno_xr_today()))::date;
 begin
   perform public.uno_cashier_ok(p_pin);
   if d < public.uno_xr_today() - 92 or d > public.uno_xr_today() then raise exception 'too_old'; end if;
-  return jsonb_build_object('day', d,
+  select * into rp from public.uno_xr_reports where day = d;
+  if rp.day is not null and rp.seen_at is null then update public.uno_xr_reports set seen_at = now() where day = d; end if;
+  return jsonb_build_object('day', d, 'cashier', current_setting('uno.cashier', true),
     'total', coalesce((select sum(total) from public.uno_expenses where day = d and not deleted and status = 'ok'), 0),
     'wait', (select count(*) from public.uno_expenses where day = d and not deleted and status = 'new'),
     'wait_sum', coalesce((select sum(total) from public.uno_expenses where day = d and not deleted and status = 'new'), 0),
+    'month_total', coalesce((select sum(total) from public.uno_expenses where day between m1 and d and not deleted and status = 'ok'), 0),
+    'report', case when rp.day is null then null else to_jsonb(rp) end,
+    'new_reports', coalesce((select jsonb_agg(jsonb_build_object('day', day, 'total', total, 'sent_by', sent_by, 'sent_at', sent_at) order by day desc)
+                             from public.uno_xr_reports where paid_at is null and day > public.uno_xr_today() - 14), '[]'::jsonb),
+    'acc_ok', coalesce((select value from public.uno_private where key = 'xr_acc_chat'), '') <> '',
     'by_cat', coalesce((select jsonb_agg(x order by (x->>'total')::numeric desc) from (select jsonb_build_object('cat', cat, 'total', sum(total)) x
                         from public.uno_expenses where day = d and not deleted and status = 'ok' group by cat) s), '[]'::jsonb),
-    'items', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'at', at, 'buyer', buyer, 'name', name, 'cat', cat, 'qty', qty, 'unit', unit,
-                        'price', price, 'total', total, 'supplier', supplier, 'checked_by', checked_by, 'checked_at', checked_at) order by cat, at)
-                      from public.uno_expenses where day = d and not deleted and status = 'ok'), '[]'::jsonb));
+    'items', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'at', e.at, 'buyer', e.buyer, 'name', e.name, 'cat', e.cat, 'qty', e.qty, 'unit', e.unit,
+                        'price', e.price, 'total', e.total, 'supplier', e.supplier, 'checked_by', e.checked_by, 'checked_at', e.checked_at,
+                        'prev', (select jsonb_build_object('price', p.price, 'unit', p.unit, 'day', p.day) from public.uno_expenses p
+                                  where lower(p.name) = lower(e.name) and p.unit = e.unit and not p.deleted and p.status = 'ok' and p.day < d
+                                  order by p.day desc, p.at desc limit 1)) order by e.cat, e.at)
+                      from public.uno_expenses e where e.day = d and not e.deleted and e.status = 'ok'), '[]'::jsonb));
 end $$;
 revoke all on function public.uno_kassa_xr(text, date) from public;
 grant execute on function public.uno_kassa_xr(text, date) to anon, authenticated;
+
+-- kassa: «pul berildi» / «bugalterga yuborildi» belgisi
+create or replace function public.uno_kassa_xr_mark(p_pin text, p_day date, p_what text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare who text;
+begin
+  perform public.uno_cashier_ok(p_pin); who := current_setting('uno.cashier', true);
+  insert into public.uno_xr_reports (day, sent_by, total, n)
+  select p_day, '(kassa)', coalesce(sum(total), 0), count(*) from public.uno_expenses where day = p_day and not deleted and status = 'ok'
+  on conflict (day) do nothing;
+  if p_what = 'paid' then update public.uno_xr_reports set paid_at = now(), paid_by = who where day = p_day;
+  elsif p_what = 'unpaid' then update public.uno_xr_reports set paid_at = null, paid_by = null where day = p_day;
+  elsif p_what = 'acc' then update public.uno_xr_reports set acc_at = now(), acc_by = who where day = p_day;
+  else raise exception 'bad_action'; end if;
+  return (select to_jsonb(r) from public.uno_xr_reports r where day = p_day);
+end $$;
+revoke all on function public.uno_kassa_xr_mark(text, date, text) from public;
+grant execute on function public.uno_kassa_xr_mark(text, date, text) to anon, authenticated;
+
+-- server funksiyasi uchun (faqat service_role): PIN to'g'rimi va bugalterning Telegram manzili
+create or replace function public.uno_xr_acc_target(p_pin text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.uno_cashier_ok(p_pin);
+  return jsonb_build_object('token', public.uno_priv('tg_token'), 'chat', (select value from public.uno_private where key = 'xr_acc_chat'),
+                            'cashier', current_setting('uno.cashier', true));
+end $$;
+revoke all on function public.uno_xr_acc_target(text) from public, anon, authenticated;
+grant execute on function public.uno_xr_acc_target(text) to service_role;
 
 do $$ begin perform cron.unschedule('uno-xarajat'); exception when others then null; end $$;
 

@@ -13,10 +13,32 @@ const CORS = {
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const MODELS = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"];
 
+// kassa: tayyor PDF hisobotni bugalterga Telegram orqali yuboradi
+async function sendPdf(b: { pin?: string; day?: string; name?: string; pdf?: string; caption?: string }) {
+  const { data, error } = await sb.rpc("uno_xr_acc_target", { p_pin: String(b.pin || "") });
+  if (error) return json({ error: "db", detail: error.message }, 400);
+  const t = data as { token?: string; chat?: string };
+  if (!t.chat) return json({ error: "no_chat" }, 400);
+  if (!t.token) return json({ error: "no_tg" }, 400);
+  const raw = Uint8Array.from(atob(String(b.pdf || "").replace(/^data:[^,]*,/, "")), (c) => c.charCodeAt(0));
+  if (raw.length < 100 || raw.length > 15_000_000) return json({ error: "bad_pdf" }, 400);
+  const fd = new FormData();
+  fd.append("chat_id", t.chat);
+  fd.append("caption", String(b.caption || "").slice(0, 1000));
+  fd.append("document", new Blob([raw], { type: "application/pdf" }), String(b.name || "xarajat.pdf").replace(/[^\w.\-]/g, "_"));
+  const r = await fetch(`https://api.telegram.org/bot${t.token}/sendDocument`, { method: "POST", body: fd });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) return json({ error: "tg", status: r.status, detail: String(j.description || "").slice(0, 200) }, 502);
+  if (b.day) await sb.rpc("uno_kassa_xr_mark", { p_pin: String(b.pin || ""), p_day: b.day, p_what: "acc" });
+  return json({ ok: true });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
-    const { pin, p } = await req.json();
+    const body = await req.json();
+    if (body.action === "pdf") return await sendPdf(body);
+    const { pin, p } = body;
     let last: Record<string, unknown> = { error: "none" };
     for (const model of MODELS) {
       const { data, error } = await sb.rpc("uno_xr_prep", { p_pin: String(pin || ""), p: { ...(p || {}), model } });

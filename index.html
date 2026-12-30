@@ -6764,6 +6764,76 @@ function ksOpen(){
     if(e.target&&e.target.id==="ksDay"){ var v=e.target.value; KS.vday=(v&&v<ksToday())?v:null; ksViewLoad(KS.tab); } }); el.addEventListener("keydown",function(e){ if(e.key==="Enter"){ var b=el.querySelector("[data-ks].dflt"); if(b) b.click(); } });
   try{ KS.pin=(ksDevice()?localStorage.getItem("uno_kassa_pin_dev"):sessionStorage.getItem("uno_kassa_pin"))||""; KS.who=localStorage.getItem("uno_kassa_who")||""; }catch(_){} ksRender();
 }
+/* ---- xarajat PDF hisoboti (kassa → bugalter) ---- */
+function xrB64(blob){ return new Promise(function(ok,no){ var fr=new FileReader(); fr.onload=function(){ ok(String(fr.result)); }; fr.onerror=no; fr.readAsDataURL(blob); }); }
+async function xrSave(blob,name){
+  try{ var f=new File([blob],name,{type:"application/pdf"}); if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:name}); return "share"; } }catch(e){ if(e&&e.name==="AbortError") return "share"; }
+  if(window.UnoKiosk&&UnoKiosk.saveFile){ var r=UnoKiosk.saveFile(name,await xrB64(blob),"application/pdf"); if(r==="ok") return "saved"; if(r==="perm") throw new Error("Xotiraga yozish uchun ruxsat bering va qayta bosing."); }
+  var u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },60000); return "download";
+}
+function xrWords(n){
+  n=Math.round(Math.abs(+n||0)); if(!n) return "nol";
+  var B=["","bir","ikki","uch","to'rt","besh","olti","yetti","sakkiz","to'qqiz"], O=["","o'n","yigirma","o'ttiz","qirq","ellik","oltmish","yetmish","sakson","to'qson"];
+  function h3(x){ var r=[]; if(x>=100){ r.push((Math.floor(x/100)>1?B[Math.floor(x/100)]+" ":"bir ")+"yuz"); x%=100; } if(x>=10){ r.push(O[Math.floor(x/10)]); x%=10; } if(x) r.push(B[x]); return r.join(" "); }
+  var parts=[], U=[[1e9,"milliard"],[1e6,"million"],[1e3,"ming"]];
+  U.forEach(function(u){ if(n>=u[0]){ parts.push(h3(Math.floor(n/u[0]))+" "+u[1]); n%=u[0]; } });
+  if(n) parts.push(h3(n)); return parts.join(" ");
+}
+function xrUnit(it){ var u=String(it.unit||"dona"), p=+it.price||0; if(u==="g") return {p:p*1000,u:"kg"}; if(u==="ml") return {p:p*1000,u:"litr"}; return {p:p,u:u}; }
+function xrQty(it){ var q=Math.round((+it.qty||0)*1000)/1000; return String(q).replace(".",",")+" "+(it.unit||"dona"); }
+async function xrPdf(D){
+  var J=await WM.loadJsPDF(), doc=new J.jsPDF({unit:"mm",format:"a4"}), T=WM.pdfText, W=210, H=297, M=12, y=14, page=1;
+  var dd=String(D.day).split("-").reverse().join("."), items=D.items||[], R=D.report||{};
+  var money=function(n){ return String(Math.round(+n||0)).replace(/\B(?=(\d{3})+(?!\d))/g," "); };
+  var C=[[M,8,"No"],[M+8,62,"Mahsulot"],[M+70,24,"Miqdor"],[M+94,36,"1 birlik narxi"],[M+130,30,"Summa (so'm)"],[M+160,26,"Oldingi narx"]];
+  function head(){
+    doc.setFont("helvetica","bold"); doc.setFontSize(14); doc.text("UNO Airways Restaurante",M,y);
+    doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(110); doc.text(T("Farg'ona sh., S. Temur ko'chasi, 30  ·  +998 91 881 69 79"),W-M,y,{align:"right"}); doc.setTextColor(0);
+    y+=7; doc.setFont("helvetica","bold"); doc.setFontSize(12); doc.text(T("XARAJAT HISOBOTI — "+dd),M,y); y+=2.5; doc.setDrawColor(190); doc.line(M,y,W-M,y); y+=5;
+  }
+  function thead(){ doc.setFillColor(238,233,222); doc.rect(M,y-4,W-2*M,6.5,"F"); doc.setFont("helvetica","bold"); doc.setFontSize(8.5); C.forEach(function(c,i){ doc.text(T(c[2]),i>=3?c[0]+c[1]-1.5:c[0]+1,y,i>=3?{align:"right"}:{}); }); y+=5; doc.setFont("helvetica","normal"); }
+  function need(h){ if(y+h>H-16){ doc.setFontSize(7); doc.setTextColor(130); doc.text(T(page+"-bet"),W-M,H-6,{align:"right"}); doc.setTextColor(0); doc.addPage(); page++; y=14; thead(); } }
+  head();
+  var buyers={}; items.forEach(function(it){ if(it.buyer) buyers[it.buyer]=1; });
+  doc.setFontSize(9.5);
+  [["Xarajatchi",Object.keys(buyers).join(", ")||"-"],["Tasdiqladi (oshpaz)",(R.sent_by||items[0]&&items[0].checked_by||"-")+(R.sent_at?"  ·  "+new Date(R.sent_at).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"")],["Kassir",D.cashier||KS.who||"-"],["Mahsulotlar soni",String(items.length)]].forEach(function(r,i){
+    var x=M+(i%2)*95, yy=y+Math.floor(i/2)*5.5; doc.setTextColor(105); doc.text(T(r[0]+":"),x,yy); doc.setTextColor(0); doc.setFont("helvetica","bold"); doc.text(doc.splitTextToSize(T(r[1]),58)[0]||"",x+33,yy); doc.setFont("helvetica","normal"); });
+  y+=14; thead();
+  var cats={}, order=[]; items.forEach(function(it){ var c=it.cat||"Boshqa"; if(!cats[c]){ cats[c]=[]; order.push(c); } cats[c].push(it); });
+  order.sort(function(a,b){ return cats[b].reduce(function(s,x){ return s+(+x.total||0); },0)-cats[a].reduce(function(s,x){ return s+(+x.total||0); },0); });
+  var no=0, rises=[];
+  order.forEach(function(c){
+    var L=cats[c], sub=L.reduce(function(s,x){ return s+(+x.total||0); },0);
+    need(14); doc.setFillColor(248,245,238); doc.rect(M,y-3.8,W-2*M,5.8,"F"); doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.text(T(c),M+1,y); doc.text(money(sub),C[4][0]+C[4][1]-1.5,y,{align:"right"}); doc.setFont("helvetica","normal"); y+=5.6;
+    L.forEach(function(it){
+      no++; var u=xrUnit(it), nm=doc.splitTextToSize(T(it.name),C[1][1]-2), sup=it.supplier?doc.splitTextToSize(T(it.supplier),C[1][1]-2)[0]:"", rowH=Math.max(5.2,nm.length*3.9+(sup?3.4:0)+1.3);
+      need(rowH+1); doc.setFontSize(8.8);
+      doc.text(String(no),C[0][0]+1,y); doc.text(nm,C[1][0]+1,y);
+      if(sup){ doc.setFontSize(7); doc.setTextColor(120); doc.text(sup,C[1][0]+1,y+nm.length*3.9-0.4); doc.setTextColor(0); doc.setFontSize(8.8); }
+      doc.text(T(xrQty(it)),C[2][0]+1,y); doc.text(T(money(u.p)+" / "+u.u),C[3][0]+C[3][1]-1.5,y,{align:"right"});
+      doc.setFont("helvetica","bold"); doc.text(money(it.total),C[4][0]+C[4][1]-1.5,y,{align:"right"}); doc.setFont("helvetica","normal");
+      var pv=it.prev&&+it.prev.price;
+      if(pv){ var ch=Math.round(((+it.price||0)-pv)/pv*100), pu=xrUnit({unit:it.prev.unit,price:pv});
+        doc.setFontSize(7.6); doc.setTextColor(ch>5?190:ch<-5?20:110, ch>5?40:ch<-5?140:110, ch>5?40:ch<-5?60:110);
+        doc.text(T(money(pu.p)+" ("+(ch>0?"+":"")+ch+"%)"),C[5][0]+C[5][1]-1.5,y,{align:"right"}); doc.setTextColor(0);
+        if(ch>=15) rises.push(it.name+": "+money(pu.p)+" -> "+money(u.p)+" so'm / "+u.u+" (+"+ch+"%)"); }
+      else { doc.setFontSize(7.6); doc.setTextColor(150); doc.text("—",C[5][0]+C[5][1]-1.5,y,{align:"right"}); doc.setTextColor(0); }
+      y+=rowH; doc.setDrawColor(228); doc.line(M,y-3.6,W-M,y-3.6);
+    });
+    y+=1.2;
+  });
+  need(34);
+  y+=2; doc.setDrawColor(60); doc.setLineWidth(0.5); doc.line(M,y-3.5,W-M,y-3.5); doc.setLineWidth(0.2);
+  doc.setFont("helvetica","bold"); doc.setFontSize(12); doc.text(T("JAMI XARAJAT:"),M+1,y+2); doc.text(T(money(D.total)+" so'm"),C[4][0]+C[4][1]-1.5,y+2,{align:"right"}); y+=7;
+  doc.setFont("helvetica","normal"); doc.setFontSize(9); var w=doc.splitTextToSize(T("So'z bilan: "+xrWords(D.total)+" so'm"),W-2*M-2); doc.text(w,M+1,y); y+=w.length*4.2+1;
+  doc.setTextColor(105); doc.text(T("Shu oyning boshidan jami (tasdiqlangan): "+money(D.month_total)+" so'm"),M+1,y); doc.setTextColor(0); y+=6;
+  if(rises.length){ need(6+rises.length*4.2); doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(170,40,40); doc.text(T("Narxi 15% dan ko'p oshgan mahsulotlar:"),M+1,y); doc.setFont("helvetica","normal"); y+=4.4; rises.forEach(function(t){ doc.text(T("• "+t),M+3,y); y+=4.2; }); doc.setTextColor(0); y+=2; }
+  need(30); y=Math.max(y+6,y);
+  var sg=[["Xarajatchi",Object.keys(buyers).join(", ")],["Tasdiqladi (oshpaz)",R.sent_by||(items[0]&&items[0].checked_by)||""],["Kassir",D.cashier||KS.who||""],["Bugalter",""]], sw=(W-2*M-9)/4;
+  sg.forEach(function(r,i){ var x=M+i*(sw+3); doc.setFont("helvetica","bold"); doc.setFontSize(8.5); doc.text(T(r[0]),x,y); doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.text(doc.splitTextToSize(T(r[1]||" "),sw)[0]||"",x,y+4.2); doc.setDrawColor(150); doc.line(x,y+15,x+sw,y+15); doc.setFontSize(7); doc.setTextColor(130); doc.text(T("imzo"),x,y+18.5); doc.setTextColor(0); });
+  doc.setFontSize(6.8); doc.setTextColor(130); doc.text(T("UNO Airways tizimida yaratildi: "+new Date().toLocaleString("ru-RU")+"  ·  "+page+"-bet"),M,H-6); doc.setTextColor(0);
+  return {blob:doc.output("blob"), name:"UNO_xarajat_"+String(D.day)+".pdf"};
+}
 async function ksViewLoad(what){
   KS[what]=null; ksRender();
   var args={p_pin:KS.pin,p_what:what}; if(KS.vday) args.p_day=KS.vday;     /* any past day; none = today's shift */
@@ -6786,9 +6856,15 @@ function ksViewHTML(){
   if(!D) return h+'<div class="kcard"><p>Yuklanmoqda…</p></div>';
   if(D.err) return h+'<div class="kmsg err">'+esc(D.err)+'</div>';
   if(what==="xr"){
+    (D.new_reports||[]).filter(function(r){ return r.day!==D.day; }).forEach(function(r){ h+='<div class="kmsg ok" style="cursor:pointer" data-ks="xrgo" data-v="'+esc(r.day)+'">📩 '+esc(r.sent_by||"Oshpaz")+' '+esc(String(r.day).split("-").reverse().join("."))+' kungi hisobotni yubordi · '+ksFmt(r.total)+' — ochish</div>'; });
+    var R=D.report;
+    if(R) h+='<div class="kmsg '+(R.paid_at?'ok':'')+'" style="'+(R.paid_at?'':'background:rgba(255,210,122,.12);border-color:rgba(255,210,122,.4);color:#FFE3A6')+'">📩 '+esc(R.sent_by||"Oshpaz")+' hisobotni '+ksHM(R.sent_at)+' da yubordi'+(R.paid_at?' · 💵 pul berildi ('+esc(R.paid_by||"")+', '+ksHM(R.paid_at)+')':'')+(R.acc_at?' · 📤 bugalterga yuborilgan '+ksHM(R.acc_at):'')+'</div>';
+    if((D.items||[]).length) h+='<div class="kcard"><button class="kbtn" type="button" data-ks="xrpdf">📄 PDF hisobot</button><button class="kbtn ghost" type="button" data-ks="xracc">📤 Bugalterga yuborish'+(D.acc_ok?' (Telegram)':'')+'</button>'+
+      '<button class="kbtn ghost" type="button" data-ks="xrpaid">'+(R&&R.paid_at?'↩ «Pul berildi» belgisini olish':'💵 Xarajatchiga pul berildi · '+ksFmt(D.total))+'</button></div>';
     h+='<div class="kcard"><div class="krow"><span>Oshpaz tasdiqlagan xarajat</span><b class="kgold" style="font-size:22px">'+ksFmt(D.total)+'</b></div>'+
       (D.wait?'<div class="krow"><span>⏳ Oshpaz hali tasdiqlamagan</span><b style="color:#FFD27A">'+D.wait+' ta · '+ksFmt(D.wait_sum)+'</b></div>':'')+
-      (D.by_cat||[]).map(function(c){ return '<div class="krow" style="font-size:14px"><span>'+esc(c.cat)+'</span><b>'+ksFmt(c.total)+'</b></div>'; }).join("")+'</div>';
+      (D.by_cat||[]).map(function(c){ return '<div class="krow" style="font-size:14px"><span>'+esc(c.cat)+'</span><b>'+ksFmt(c.total)+'</b></div>'; }).join("")+
+      '<div class="krow" style="font-size:13px;color:rgba(255,255,255,.6)"><span>Shu oy jami (tasdiqlangan)</span><b>'+ksFmt(D.month_total)+'</b></div></div>';
     if(!(D.items||[]).length) return h+'<div class="kcard"><p>Bu kunda tasdiqlangan xarajat yo\'q.</p></div>';
     h+='<div class="kcard">'+D.items.map(function(x){ return '<div class="krow" style="border-top:1px solid rgba(255,255,255,.08);padding-top:8px;margin-top:8px"><span><b>'+esc(x.name)+'</b><br><small style="color:rgba(255,255,255,.6)">'+(Math.round(x.qty*1000)/1000)+' '+esc(x.unit)+' × '+ksFmt(x.price)+' · '+esc(x.buyer||"")+(x.supplier?' · '+esc(x.supplier):'')+' · ✅ '+esc(x.checked_by||"")+' '+ksHM(x.checked_at)+'</small></span><b>'+ksFmt(x.total)+'</b></div>'; }).join("")+'</div>';
     return h;
@@ -7126,6 +7202,22 @@ async function ksClick(e){
   if(a.indexOf("p_")===0){ await kpClick(a,b); return; }
   if(a==="tab"){ kpCamStop(); if(b.dataset.v==="pay"){ KP.view="home"; KP.list=null; KP.staff=null; } KS.tab=b.dataset.v; KS.msg=null; KS.ask=""; ksRender(); if(KS.tab==="fines") KS.tab="att"; if(KS.tab==="rot"||KS.tab==="att"||KS.tab==="xr") ksViewLoad(KS.tab); if(KS.tab==="att"){ KS.fines=null; KS.hist=null; ksRender(); try{ KS.fines=await ksFines("list"); }catch(err){ KS.fines=[]; KS.msg=["err",esc(ksFErr(err))]; } ksRender(); } return; }
   if(a==="vref"){ /* «Yangilash» also picks up a newer version of the page */ try{ fetch("sw.js?v="+Date.now(),{cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){ var m=/VERSION\s*=\s*"([^"]+)"/.exec(t||""); if(m&&m[1]!==APP_V) location.reload(); }).catch(function(){}); }catch(_){} ksViewLoad(KS.tab); return; }
+  if(a==="xrgo"){ KS.vday=b.dataset.v>=ksToday()?null:b.dataset.v; ksViewLoad("xr"); return; }
+  if(a==="xrpdf"||a==="xracc"){ var XD=KS.xr; if(!XD||!(XD.items||[]).length) return; KS.busy=true; b.textContent="⏳ Tayyorlanmoqda…";
+    try{ var pdf=await xrPdf(XD), msgOk="";
+      if(a==="xracc"&&XD.acc_ok){
+        var rr=await fetch(SB_URL+"/functions/v1/uno-xarajat-ai",{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({action:"pdf",pin:KS.pin,day:XD.day,name:pdf.name,pdf:await xrB64(pdf.blob),caption:"UNO Airways — xarajat hisoboti "+String(XD.day).split("-").reverse().join(".")+"\nJami: "+ksFmt(XD.total)+"\nKassir: "+(XD.cashier||KS.who||"")})});
+        var jj=await rr.json().catch(function(){ return {}; });
+        if(!jj.ok) throw new Error(jj.error==="no_tg"?"Telegram bot ulanmagan (Admin panel → Telegram).":jj.error==="tg"?"Telegram yubormadi: "+(jj.detail||"")+". Bugalter botga /start bosganini tekshiring.":"Yuborib bo'lmadi ("+(jj.error||rr.status)+")");
+        msgOk="✅ PDF bugalterga Telegram orqali yuborildi.";
+      } else { var how=await xrSave(pdf.blob,pdf.name); msgOk=how==="share"?"✅ PDF tayyor — kerakli joyga (Telegram, WhatsApp) yuboring.":how==="saved"?"✅ PDF saqlandi: Fayllar → Download → UNO → "+pdf.name+(a==="xracc"?". Uni bugalterga yuboring (bugalterning Telegram ID'si admin panelda kiritilsa, avtomatik yuboriladi).":""):"✅ PDF yuklab olindi."; if(a==="xracc") try{ await sbRpc("uno_kassa_xr_mark",{p_pin:KS.pin,p_day:XD.day,p_what:"acc"}); }catch(_){} }
+      KS.msg=["ok",esc(msgOk)];
+    }catch(err){ KS.msg=["err",esc(String((err&&err.message)||err))]; }
+    KS.busy=false; ksViewLoad("xr"); return; }
+  if(a==="xrpaid"){ var XD2=KS.xr; if(!XD2) return; var paid=XD2.report&&XD2.report.paid_at;
+    if(!paid&&KS.ask!=="xrpaid"){ KS.ask="xrpaid"; b.textContent="✔ Tasdiqlang: "+ksFmt(XD2.total)+" berildi"; setTimeout(function(){ if(KS.ask==="xrpaid"){ KS.ask=""; ksRender(); } },4000); return; }
+    KS.ask=""; KS.busy=true; try{ var rm=await sbRpc("uno_kassa_xr_mark",{p_pin:KS.pin,p_day:XD2.day,p_what:paid?"unpaid":"paid"}); if(rm.error) throw rm.error; KS.msg=["ok",paid?"Belgi olindi.":"💵 Pul berildi deb belgilandi."]; }catch(err){ KS.msg=["err",esc(String((err&&err.message)||err))]; }
+    KS.busy=false; ksViewLoad("xr"); return; }
   if(a==="vday"){ var v=b.dataset.v, cur=KS.vday||ksToday(); KS.vday=v==="0"?null:ksShift(cur,+v); if(KS.vday&&KS.vday>=ksToday()) KS.vday=null; ksViewLoad(KS.tab); return; }
   if(a==="fopen"){ KS.open[b.dataset.id]=!KS.open[b.dataset.id]; KS.ask=""; ksRender(); return; }
   if(a==="fded"||a==="fall"){
@@ -7314,6 +7406,9 @@ Xr.render=function(){
   h+='<h3 style="margin:22px 0 6px">👨‍🍳 Tasdiqlovchi oshpaz</h3><p class="help" style="margin:0 0 8px">Xarajatlarni shu xodim tasdiqlaydi. U o\'z telefonida (oshpaz telefoni) «Xarajat» bo\'limini ko\'radi. Tanlanmagan bo\'lsa — ismi «Abror» bo\'lgan xodim.</p>'+
     '<div class="a-row" style="gap:10px;align-items:flex-end;flex-wrap:wrap"><label class="fld" style="flex:1;min-width:200px;max-width:320px"><span>Xodim</span><select id="xrAppr">'+(cur?'':'<option value="">— tanlang —</option>')+(D.chefs||[]).map(function(c){ return '<option value="'+esc(c.id)+'"'+(c.id===cur?' selected':'')+'>'+esc(c.name)+(c.role?' · '+esc(c.role):'')+'</option>'; }).join("")+'</select></label><button class="btn" data-xr="appr">Saqlash</button></div>'+
     (cur?'':'<div class="msg err" style="margin-top:8px">Tasdiqlovchi topilmadi: xodimlar ro\'yxatida «Abror» yo\'q. Yuqoridan tanlang.</div>');
+  /* bugalter */
+  h+='<h3 style="margin:22px 0 6px">📤 Bugalter (Telegram)</h3><p class="help" style="margin:0 0 8px">Oshpaz «Hammasini tasdiqlash va kassaga yuborish» tugmasini bosgach, kassir Kassa → Xarajat bo\'limida <b>PDF hisobot</b> (toifa, mahsulot, miqdori, 1 kg / 1 dona / 1 bog\' narxi, oldingi narxdan farqi, jami summa so\'z bilan, imzo joylari) tayyorlaydi va «Bugalterga yuborish» bosadi. Bugalterning Telegram ID raqamini kiritsangiz, PDF unga restoran boti orqali o\'zi boradi.<br>ID olish: bugalter Telegramda <b>@userinfobot</b> ga yozadi — u ID raqamini aytadi. Keyin bugalter restoran botini ochib <b>/start</b> bosishi shart (aks holda bot unga yoza olmaydi).</p>'+
+    '<div class="a-row" style="gap:10px;align-items:flex-end;flex-wrap:wrap"><label class="fld" style="flex:1;min-width:180px;max-width:260px"><span>Bugalter Telegram ID</span><input id="xrAcc" inputmode="numeric" maxlength="16" placeholder="Masalan: 123456789" value="'+esc(D.acc_chat||"")+'"></label><button class="btn" data-xr="acc">Saqlash</button></div>';
   /* hisobot */
   h+='<h3 style="margin:22px 0 8px">📊 Hisobot</h3><div class="a-row" style="gap:8px;flex-wrap:wrap">'+[["1","Bugun"],["7","7 kun"],["30","30 kun"]].map(function(x){ return '<button class="btn sm'+(Xr.range===x[0]?' gold':'')+'" data-xr="range" data-v="'+x[0]+'">'+x[1]+'</button>'; }).join("")+'<button class="btn sm" data-xr="reload">↻ Yangilash</button></div>';
   if(!R) h+='<p class="help">Yuklanmoqda…</p>';
@@ -7346,6 +7441,7 @@ Xr.click=async function(e){
     else if(a==="pinSave"){ var np=($("xrNewPin")||{}).value||""; if(!/^\d{4,8}$/.test(np)) throw new Error("PIN-kod 4–8 ta raqamdan iborat bo'lsin."); Xr.d=await call("pin",{id:id,pin:np}); Xr.pinFor=null; Xr.msg="PIN-kod almashtirildi."; }
     else if(a==="off"){ Xr.d=await call("off",{id:id}); Xr.ask=null; Xr.msg="Xarajatchi o'chirildi."; }
     else if(a==="appr"){ var v=($("xrAppr")||{}).value||""; if(!v) throw new Error("Xodimni tanlang."); Xr.d=await call("approver",{id:v}); Xr.msg="Tasdiqlovchi saqlandi."; }
+    else if(a==="acc"){ var ac=(($("xrAcc")||{}).value||"").trim(); if(ac&&!/^-?\d{5,16}$/.test(ac)) throw new Error("Telegram ID faqat raqamlardan iborat bo'ladi."); Xr.d=await call("acc",{chat:ac}); Xr.msg=ac?"Bugalter Telegram ID saqlandi.":"Bugalter ID olib tashlandi."; }
     else if(a==="del"){ await call("del_item",{id:id}); Xr.ask=null; Xr.rep=await call("report",Xr.dates()); Xr.msg="Yozuv o'chirildi."; }
   }catch(err){ Xr.err=xrErr(err); }
   Xr.busy=false; Xr.render();
@@ -8287,7 +8383,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v275";
+var APP_V="uno-v276";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
