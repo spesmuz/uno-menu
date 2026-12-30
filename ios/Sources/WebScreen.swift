@@ -16,7 +16,7 @@ final class DeviceMode: ObservableObject {
         if changed { PushManager.shared.register() }
     }
     /* the page a staff phone always shows instead of the menu */
-    var staffPage: String? { ["waiter", "att", "admin", "kassa", "cleaner", "chef"].contains(mode) ? mode : nil }
+    var staffPage: String? { ["waiter", "att", "admin", "kassa", "cleaner", "chef", "buyer"].contains(mode) ? mode : nil }
 }
 
 enum StaffWeb {
@@ -31,6 +31,7 @@ enum StaffWeb {
         case "cleaner", "chef": s = site + "ofitsiant.html"   // cleaning staff / chef: tasks, chat and profile
         case "ai": s = site + "?app=ios&lang=\(l)#ai"
         case "kassa": s = site + "?app=ios&lang=\(l)#kassa"
+        case "buyer": s = site + "xarajat.html"   // xarajatchi phone
         default: s = site + "?app=ios&lang=\(l)#admin"
         }
         return URL(string: s) ?? Config.siteURL
@@ -136,7 +137,7 @@ final class StaffModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
             let onMenu = (file.isEmpty || file == "index.html" || file == String(Config.siteURL.path.split(separator: "/").last ?? "")) && !["admin", "kassa", "ai"].contains(hash)
             guard onMenu else { return }
             let m = Prefs.deviceMode
-            if m == "admin" || m == "kassa" { if !self.loading { self.web?.load(URLRequest(url: StaffWeb.url(m))) } }
+            if m == "admin" || m == "kassa" || m == "buyer" { if !self.loading { self.web?.load(URLRequest(url: StaffWeb.url(m))) } }
             else if m != "waiter" && m != "att" && m != "cleaner" && m != "chef" { self.close() }
         }
     }
@@ -167,7 +168,7 @@ final class StaffModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
         case "closeWeb":
             DispatchQueue.main.async {
                 // a staff phone never shows the menu: back to its own page
-                if let p = DeviceMode.shared.staffPage, p == "admin" || p == "kassa" { self.web?.load(URLRequest(url: StaffWeb.url(p))) }
+                if let p = DeviceMode.shared.staffPage, p == "admin" || p == "kassa" || p == "buyer" { self.web?.load(URLRequest(url: StaffWeb.url(p))) }
                 else if DeviceMode.shared.staffPage == nil { self.close() }
             }
         default: break

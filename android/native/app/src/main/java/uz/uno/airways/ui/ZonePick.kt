@@ -39,7 +39,7 @@ object TablePick {
     var open by mutableStateOf(false)
     var ver by mutableIntStateOf(0)
     var toast by mutableStateOf<String?>(null)
-    private val STAFF = setOf("waiter", "att", "admin", "kassa", "cleaner", "chef")
+    private val STAFF = setOf("waiter", "att", "admin", "kassa", "cleaner", "chef", "buyer")
     private val DEFAULT = listOf("BUSINESS" to "1-24", "COMFORT" to "1-19", "BALKON" to "1-10", "KONFERENSIYA" to "1-5", "VIP" to "1-6")
 
     fun parse(spec: String): List<Int> {

@@ -122,6 +122,7 @@ class MainActivity : ComponentActivity() {
             "cleaner", "chef" -> WebActivity.open(this, Prefs.deviceMode)   // cleaning staff / chef phone: tasks, chat, profile
             "admin" -> WebActivity.open(this, "admin")     // admin phone: straight to the admin panel
             "kassa" -> WebActivity.open(this, "kassa")     // cashier phone: bonus, gift certificates, staff fines
+            "buyer" -> WebActivity.open(this, "buyer")     // xarajatchi phone: AI expense recording
         }
     }
 

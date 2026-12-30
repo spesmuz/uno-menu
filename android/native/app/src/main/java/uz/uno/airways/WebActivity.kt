@@ -50,6 +50,7 @@ class WebActivity : Activity() {
             "cleaner", "chef" -> BuildConfig.SITE_URL + "ofitsiant.html"   // cleaning staff / chef: tasks, chat and profile
             "ai" -> BuildConfig.SITE_URL + "?app=android&lang=" + Prefs.lang + "#ai"
             "kassa" -> BuildConfig.SITE_URL + "?app=android&lang=" + Prefs.lang + "#kassa"
+            "buyer" -> BuildConfig.SITE_URL + "xarajat.html"   // xarajatchi phone
             else -> BuildConfig.SITE_URL + "?app=android&lang=" + Prefs.lang + "#admin"
         }
         private const val PICK = 7; private const val CAM = 9; private const val GEO = 12; private const val SHOT = 31
@@ -170,7 +171,7 @@ class WebActivity : Activity() {
                 val o = JSONObject(JSONArray("[$r]").getString(0))
                 val newMode = o.optString("m")
                 /* a passive read never takes a staff role away (storage not ready yet reads empty); only the page's own setMode("") clears it */
-                val staff = Prefs.deviceMode in setOf("waiter", "att", "admin", "kassa", "cleaner", "chef")
+                val staff = Prefs.deviceMode in setOf("waiter", "att", "admin", "kassa", "cleaner", "chef", "buyer")
                 if (newMode.isNotEmpty() || !staff) {
                     val changed = newMode != Prefs.deviceMode
                     Prefs.deviceMode = newMode; Prefs.table = o.optString("t")
@@ -185,7 +186,7 @@ class WebActivity : Activity() {
             when {
                 !onMenu -> {}
                 // admin phone / cashier phone: they never show the menu — back to their own screen
-                Prefs.deviceMode == "admin" || Prefs.deviceMode == "kassa" -> if (!loading) web.loadUrl(urlFor(Prefs.deviceMode))
+                Prefs.deviceMode == "admin" || Prefs.deviceMode == "kassa" || Prefs.deviceMode == "buyer" -> if (!loading) web.loadUrl(urlFor(Prefs.deviceMode))
                 Prefs.deviceMode !in setOf("waiter", "att", "cleaner", "chef") -> finishToMenu()
             }
         }
