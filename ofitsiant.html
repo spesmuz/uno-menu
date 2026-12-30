@@ -339,6 +339,12 @@ try { if (/Android/i.test(navigator.userAgent || "")) document.documentElement.c
     store("uno_waiter_token", d.token); store("uno_waiter_name", d.name); tellApp();
     $("lerr").textContent = ""; show(); load(); afterLogin();
   }
+  /* the tab bar can be a rail on the left (glass look): keep the embedded pages to the right of it */
+  function fitSide() {
+    var t = $("tabs"); if (!t) return; var r = t.getBoundingClientRect(), side = r.height > r.width && r.width > 0;
+    ["taskBox", "xrBox"].forEach(function (id) { var b = $(id); if (!b) return; b.style.left = side ? Math.ceil(r.right + 8) + "px" : ""; });
+  }
+  window.addEventListener("resize", function () { fitSide(); });
   function show() {
     var on = !!token();
     $("loginBox").style.display = on ? "none" : "block";
@@ -348,6 +354,7 @@ try { if (/Android/i.test(navigator.userAgent || "")) document.documentElement.c
     $("taskBox").style.display = on && tab === "tasks" ? "block" : "none";
     $("xrBox").style.display = on && tab === "xr" ? "block" : "none";
     if (on && tab === "xr" && !$("xrBox").firstChild) $("xrBox").innerHTML = '<iframe src="xarajat.html?chef=1&embed=1" title="Xarajat"></iframe>';
+    if (on && (tab === "xr" || tab === "tasks")) requestAnimationFrame(fitSide);
     if (on && tab === "tasks" && !$("taskBox").firstChild) $("taskBox").innerHTML = '<iframe src="tozalik.html?embed=1" title="Vazifalar" allow="camera; autoplay"></iframe>';
     document.body.classList.toggle("in", on);
     if (on) requestAnimationFrame(function () { var i = document.querySelector("#tabs .ug-ind"); if (!i || i.style.opacity !== "1") ugInd(false); });
