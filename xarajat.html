@@ -205,12 +205,24 @@ function cleanItem(x){
   if(!t&&p) t=Math.round(q*p); if(!p&&t) p=Math.round(t/q*100)/100;
   return {name:String(x.name||"").trim(),cat:CATS.indexOf(x.cat)>=0?x.cat:"Boshqa",qty:q,unit:String(x.unit||"dona").trim()||"dona",price:p,total:t,supplier:String(x.supplier||"").trim()};
 }
+/* tez yo'l: server funksiyasi Gemini'ga darhol yuboradi. Joylanmagan bo'lsa null — eski yo'lga o'tamiz */
+async function aiDirect(p){
+  try{
+    var ctl=new AbortController(), t=setTimeout(function(){ ctl.abort(); },150000);
+    var r=await fetch(SB_URL+"/functions/v1/uno-xarajat-ai",{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({pin:B.pin,p:p}),signal:ctl.signal});
+    clearTimeout(t);
+    if(r.status===404) return null;
+    var j=null; try{ j=await r.json(); }catch(_){ return null; }
+    if(j&&j.error==="db"){ if(/uno_xr_prep|Could not find the function|schema cache/i.test(j.detail||"")) return null; throw new Error(j.detail||"db"); }
+    return j;
+  }catch(e){ if(/bad_pin|locked|rate_limited|no_ai_key|no_buyer/.test(String(e.message))) throw e; return null; }
+}
 async function ask(payload,shown){
   if(B.busy) return; B.busy=true;
   B.msgs.push(shown); B.msgs.push({role:"wait"}); bRender();
   var userText=payload.text||(payload.audio?"[ovozli xabar]":"")+(payload.image?"[chek rasmi]":"");
   try{
-    var res=null, models=["gemini-2.5-flash","gemini-flash-latest","gemini-2.0-flash"];
+    var res=await aiDirect(Object.assign({hist:B.hist.slice(-10)},payload)), models=res?[]:["gemini-2.5-flash","gemini-flash-latest","gemini-2.0-flash"];
     for(var mi=0;mi<models.length;mi++){
       var r=await bCall("ai_ask",Object.assign({hist:B.hist.slice(-10),model:models[mi]},payload)), id=r.id, t0=Date.now(); res=null;
       while(Date.now()-t0<60000){ await new Promise(function(ok){ setTimeout(ok,1000); }); res=await bCall("ai_reply",{id:id}); if(!res.pending) break; }

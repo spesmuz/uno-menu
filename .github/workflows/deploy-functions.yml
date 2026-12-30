@@ -1,4 +1,4 @@
-name: Supabase functions (push)
+name: Supabase functions (push, xarajat AI)
 # supabase/functions/** o'zgarsa, server funksiyalarini Supabase'ga joylaydi.
 # Kerak: GitHub secret SUPABASE_ACCESS_TOKEN (supabase.com/dashboard/account/tokens).
 
@@ -30,3 +30,8 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: npx -y supabase@latest functions deploy uno-push --project-ref eaxavnixuqgwashplnhz --no-verify-jwt --use-api --yes
+      - name: Deploy uno-xarajat-ai
+        if: steps.tok.outputs.ok == '1'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: npx -y supabase@latest functions deploy uno-xarajat-ai --project-ref eaxavnixuqgwashplnhz --no-verify-jwt --use-api --yes

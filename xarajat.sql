@@ -112,10 +112,11 @@ begin
 end $$;
 revoke all on function public.uno_xr_context() from public, anon, authenticated;
 
--- AI so'rovini yuborish (javob uno_xarajat 'ai_reply' bilan olinadi)
-create or replace function public.uno_xr_ai_ask(b public.uno_buyers, p jsonb) returns bigint
+-- AI so'rovi tanasini tuzadi: {model, key, body}
+create sequence if not exists public.uno_xr_seq;
+create or replace function public.uno_xr_ai_body(b public.uno_buyers, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
-declare k text; sys text; contents jsonb := '[]'::jsonb; parts jsonb := '[]'::jsonb; m jsonb; req bigint; mdl text; gen jsonb;
+declare k text; sys text; contents jsonb := '[]'::jsonb; parts jsonb := '[]'::jsonb; m jsonb; mdl text; gen jsonb;
 begin
   if (select count(*) from public.uno_buyer_ai_log where buyer_id = b.id and at > now() - interval '10 minutes') >= 60 then raise exception 'rate_limited'; end if;
   k := (select value from public.uno_private where key = 'ai_key');
@@ -161,18 +162,40 @@ begin
   end if;
   if jsonb_array_length(parts) = 0 then raise exception 'empty'; end if;
   contents := contents || jsonb_build_array(jsonb_build_object('role', 'user', 'parts', parts));
+  return jsonb_build_object('model', mdl, 'key', k,
+    'body', jsonb_build_object('system_instruction', jsonb_build_object('parts', jsonb_build_array(jsonb_build_object('text', sys))),
+                               'contents', contents, 'generationConfig', gen));
+end $$;
+revoke all on function public.uno_xr_ai_body(public.uno_buyers, jsonb) from public, anon, authenticated;
+
+-- eski yo'l (pg_net orqali, javob uno_xarajat 'ai_reply' bilan olinadi)
+create or replace function public.uno_xr_ai_ask(b public.uno_buyers, p jsonb) returns bigint
+language plpgsql security definer set search_path = public, extensions as $$
+declare x jsonb := public.uno_xr_ai_body(b, p); req bigint;
+begin
   req := net.http_post(
-    url := 'https://generativelanguage.googleapis.com/v1beta/models/' || mdl || ':generateContent',
-    body := jsonb_build_object('system_instruction', jsonb_build_object('parts', jsonb_build_array(jsonb_build_object('text', sys))),
-                               'contents', contents,
-                               'generationConfig', gen),
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-goog-api-key', k),
+    url := 'https://generativelanguage.googleapis.com/v1beta/models/' || (x->>'model') || ':generateContent',
+    body := x->'body',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-goog-api-key', x->>'key'),
     timeout_milliseconds := 60000);
   insert into public.uno_buyer_ai_log (req, buyer_id) values (req, b.id);
   delete from public.uno_buyer_ai_log where at < now() - interval '2 days';
   return req;
 end $$;
 revoke all on function public.uno_xr_ai_ask(public.uno_buyers, jsonb) from public, anon, authenticated;
+
+-- tez yo'l: «uno-xarajat-ai» server funksiyasi shu orqali so'rov tanasini oladi va Gemini'ga o'zi yuboradi (faqat service_role)
+create or replace function public.uno_xr_prep(p_pin text, p jsonb) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare b public.uno_buyers; x jsonb;
+begin
+  b := public.uno_buyer_ok(p_pin);
+  x := public.uno_xr_ai_body(b, coalesce(p, '{}'::jsonb));
+  insert into public.uno_buyer_ai_log (req, buyer_id) values (-nextval('public.uno_xr_seq'), b.id);
+  return x;
+end $$;
+revoke all on function public.uno_xr_prep(text, jsonb) from public, anon, authenticated;
+grant execute on function public.uno_xr_prep(text, jsonb) to service_role;
 
 -- xarajatchi telefoni: hamma amallar shu orqali (PIN bilan)
 create or replace function public.uno_xarajat(p_pin text, p_action text, p jsonb default '{}'::jsonb) returns jsonb
