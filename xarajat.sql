@@ -3,6 +3,7 @@
 -- sun'iy intellekt (Gemini) mahsulot nomi, miqdori (kg / litr / dona), narxi va jami summani o'zi ajratib yozadi.
 -- Har bir yozuvni OSHPAZ (Abror) o'z telefonida tasdiqlaydi yoki qaytaradi. Tasdiqlangan mahsulotlar va o'sha kunning
 -- umumiy summasi KASSIRLARGA boradi (Kassa → «Xarajat»). Admin panelda: xarajatchilar (ism + PIN), tasdiqlovchi oshpaz, hisobot.
+-- (2-versiya: zaxira model va aniq xato matni)
 -- Kerak: ai.sql (Gemini kaliti), kassa_staff.sql (uno_cashier_hash, uno_cashier_ok), waiter.sql (xodim sessiyalari). pg_net.
 -- Supabase → SQL Editor → shu faylni to'liq joylab Run. Qayta ishga tushirish xavfsiz.
 
@@ -114,11 +115,14 @@ revoke all on function public.uno_xr_context() from public, anon, authenticated;
 -- AI so'rovini yuborish (javob uno_xarajat 'ai_reply' bilan olinadi)
 create or replace function public.uno_xr_ai_ask(b public.uno_buyers, p jsonb) returns bigint
 language plpgsql security definer set search_path = public, extensions as $$
-declare k text; sys text; contents jsonb := '[]'::jsonb; parts jsonb := '[]'::jsonb; m jsonb; req bigint; mdl text := 'gemini-2.5-flash';
+declare k text; sys text; contents jsonb := '[]'::jsonb; parts jsonb := '[]'::jsonb; m jsonb; req bigint; mdl text; gen jsonb;
 begin
   if (select count(*) from public.uno_buyer_ai_log where buyer_id = b.id and at > now() - interval '10 minutes') >= 60 then raise exception 'rate_limited'; end if;
   k := (select value from public.uno_private where key = 'ai_key');
   if coalesce(k, '') = '' then raise exception 'no_ai_key'; end if;
+  mdl := case when p->>'model' in ('gemini-2.5-flash','gemini-flash-latest','gemini-2.0-flash','gemini-2.5-flash-lite','gemini-flash-lite-latest') then p->>'model' else 'gemini-2.5-flash' end;
+  gen := jsonb_build_object('temperature', 0.2, 'maxOutputTokens', 4000, 'responseMimeType', 'application/json');
+  if mdl in ('gemini-2.5-flash', 'gemini-2.5-flash-lite') then gen := gen || jsonb_build_object('thinkingConfig', jsonb_build_object('thinkingBudget', 0)); end if;
   sys := 'Sen UNO Airways restorani (Farg''ona, turk va yevropa taomlari, 350 o''rin) XARAJATCHISINING yordamchisisan. Xarajatchi ismi: ' || b.name || '. '
     || 'Bugun: ' || public.uno_xr_today() || ' (' || to_char(public.uno_xr_today(), 'TMDay') || '). Valyuta: so''m. '
     || 'Xarajatchi bozordan, ulgurji do''kondan yoki yetkazib beruvchidan olgan har bir mahsulotini aytadi (ovoz, matn yoki chek rasmi). '
@@ -161,8 +165,7 @@ begin
     url := 'https://generativelanguage.googleapis.com/v1beta/models/' || mdl || ':generateContent',
     body := jsonb_build_object('system_instruction', jsonb_build_object('parts', jsonb_build_array(jsonb_build_object('text', sys))),
                                'contents', contents,
-                               'generationConfig', jsonb_build_object('temperature', 0.2, 'maxOutputTokens', 4000, 'responseMimeType', 'application/json',
-                                                                      'thinkingConfig', jsonb_build_object('thinkingBudget', 0))),
+                               'generationConfig', gen),
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-goog-api-key', k),
     timeout_milliseconds := 60000);
   insert into public.uno_buyer_ai_log (req, buyer_id) values (req, b.id);
@@ -217,11 +220,11 @@ begin
     if not exists (select 1 from public.uno_buyer_ai_log where req = (p->>'id')::bigint and buyer_id = b.id) then return jsonb_build_object('error', 'not_found'); end if;
     select status_code, content::text as content, error_msg into r from net._http_response where id = (p->>'id')::bigint;
     if not found then return jsonb_build_object('pending', true); end if;
-    if r.status_code is null then return jsonb_build_object('error', coalesce(r.error_msg, 'network'), 'status', 0); end if;
+    if r.status_code is null then return jsonb_build_object('error', 'network', 'detail', coalesce(r.error_msg, ''), 'status', 0); end if;
     if r.status_code <> 200 then return jsonb_build_object('error', 'http', 'status', r.status_code, 'detail', left(r.content, 300)); end if;
-    begin j := r.content::jsonb; exception when others then return jsonb_build_object('error', 'bad_json'); end;
+    begin j := r.content::jsonb; exception when others then return jsonb_build_object('error', 'bad_json', 'detail', left(r.content, 300)); end;
     select string_agg(x->>'text', '') into txt from jsonb_array_elements(coalesce(j->'candidates'->0->'content'->'parts', '[]'::jsonb)) x;
-    if coalesce(txt, '') = '' then return jsonb_build_object('error', 'empty', 'reason', j->'candidates'->0->>'finishReason'); end if;
+    if coalesce(txt, '') = '' then return jsonb_build_object('error', 'empty', 'detail', coalesce(j->'candidates'->0->>'finishReason', j->'promptFeedback'->>'blockReason', left(r.content, 300))); end if;
     return jsonb_build_object('ok', true, 'text', txt);
   end if;
   raise exception 'bad_action';

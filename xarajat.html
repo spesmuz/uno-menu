@@ -210,11 +210,16 @@ async function ask(payload,shown){
   B.msgs.push(shown); B.msgs.push({role:"wait"}); bRender();
   var userText=payload.text||(payload.audio?"[ovozli xabar]":"")+(payload.image?"[chek rasmi]":"");
   try{
-    var r=await bCall("ai_ask",Object.assign({hist:B.hist.slice(-10)},payload)), id=r.id, res=null, t0=Date.now();
-    while(Date.now()-t0<75000){ await new Promise(function(ok){ setTimeout(ok,1300); }); res=await bCall("ai_reply",{id:id}); if(!res.pending) break; }
+    var res=null, models=["gemini-2.5-flash","gemini-flash-latest","gemini-2.0-flash"];
+    for(var mi=0;mi<models.length;mi++){
+      var r=await bCall("ai_ask",Object.assign({hist:B.hist.slice(-10),model:models[mi]},payload)), id=r.id, t0=Date.now(); res=null;
+      while(Date.now()-t0<60000){ await new Promise(function(ok){ setTimeout(ok,1000); }); res=await bCall("ai_reply",{id:id}); if(!res.pending) break; }
+      if(res&&res.ok) break;                                   /* xato bo'lsa — keyingi model bilan yana urinadi */
+      if(res&&res.status===400&&!payload.audio&&!payload.image) break;
+    }
     B.msgs=B.msgs.filter(function(m){ return m.role!=="wait"; });
-    if(!res||res.pending) throw new Error("Sun'iy intellekt javob bermadi. Qayta urinib ko'ring.");
-    if(res.error) throw new Error(res.status===429?"Sun'iy intellekt band (limit). Bir daqiqadan keyin qayta urinib ko'ring.":"Sun'iy intellekt xatosi"+(res.status?" ("+res.status+")":"")+". Qayta urinib ko'ring.");
+    if(!res||res.pending) throw new Error("Sun'iy intellekt javob bermadi. Internetni tekshirib, qayta urinib ko'ring.");
+    if(res.error) throw new Error(res.status===429?"Sun'iy intellekt band (limit). Bir daqiqadan keyin qayta urinib ko'ring.":"Sun'iy intellekt xatosi ("+[res.error,res.status||"",String(res.detail||"").slice(0,160)].filter(Boolean).join(" · ")+"). Qayta urinib ko'ring.");
     var j=parseAI(res.text), items=(j.items||[]).map(cleanItem).filter(function(x){ return x.name&&(x.total>0||x.price>0); });
     var dels=(j.delete_ids||[]).map(function(id){ return (B.day&&B.day.items||[]).find(function(x){ return String(x.id)===String(id)&&x.status!=="ok"; }); }).filter(Boolean);
     var reply=String(j.reply||"").trim();
