@@ -6771,6 +6771,14 @@ async function xrSave(blob,name){
   if(window.UnoKiosk&&UnoKiosk.saveFile){ var r=UnoKiosk.saveFile(name,await xrB64(blob),"application/pdf"); if(r==="ok") return "saved"; if(r==="perm") throw new Error("Xotiraga yozish uchun ruxsat bering va qayta bosing."); }
   var u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },60000); return "download";
 }
+async function xrDownload(blob,name){
+  /* ilova (Android): Download → UNO papkasiga yoziladi */
+  if(window.UnoKiosk&&UnoKiosk.saveFile){ var r=UnoKiosk.saveFile(name,await xrB64(blob),"application/pdf"); if(r==="ok") return "saved"; if(r==="perm") throw new Error("Xotiraga yozish uchun ruxsat bering va qayta bosing."); }
+  /* iPhone ilovasi: ulashish oynasida «Fayllarga saqlash» bor */
+  var ios=/iPhone|iPad/.test(navigator.userAgent);
+  if(ios){ try{ var f=new File([blob],name,{type:"application/pdf"}); if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:name}); return "ios"; } }catch(e){ if(e&&e.name==="AbortError") return "cancel"; } }
+  var u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },60000); return "download";
+}
 function xrWords(n){
   n=Math.round(Math.abs(+n||0)); if(!n) return "nol";
   var B=["","bir","ikki","uch","to'rt","besh","olti","yetti","sakkiz","to'qqiz"], O=["","o'n","yigirma","o'ttiz","qirq","ellik","oltmish","yetmish","sakson","to'qson"];
@@ -6859,7 +6867,8 @@ function ksViewHTML(){
     (D.new_reports||[]).filter(function(r){ return r.day!==D.day; }).forEach(function(r){ h+='<div class="kmsg ok" style="cursor:pointer" data-ks="xrgo" data-v="'+esc(r.day)+'">📩 '+esc(r.sent_by||"Oshpaz")+' '+esc(String(r.day).split("-").reverse().join("."))+' kungi hisobotni yubordi · '+ksFmt(r.total)+' — ochish</div>'; });
     var R=D.report;
     if(R) h+='<div class="kmsg '+(R.paid_at?'ok':'')+'" style="'+(R.paid_at?'':'background:rgba(255,210,122,.12);border-color:rgba(255,210,122,.4);color:#FFE3A6')+'">📩 '+esc(R.sent_by||"Oshpaz")+' hisobotni '+ksHM(R.sent_at)+' da yubordi'+(R.paid_at?' · 💵 pul berildi ('+esc(R.paid_by||"")+', '+ksHM(R.paid_at)+')':'')+(R.acc_at?' · 📤 bugalterga yuborilgan '+ksHM(R.acc_at):'')+'</div>';
-    if((D.items||[]).length) h+='<div class="kcard"><button class="kbtn" type="button" data-ks="xrpdf">📄 PDF hisobot</button><button class="kbtn ghost" type="button" data-ks="xracc">📤 Bugalterga yuborish'+(D.acc_ok?' (Telegram)':'')+'</button>'+
+    if((D.items||[]).length) h+='<div class="kcard"><button class="kbtn" type="button" data-ks="xrpdfm">📄 PDF hisobot</button>'+
+      (KS.xrMenu?'<div style="display:flex;gap:8px;margin:-2px 0 10px"><button class="kbtn ghost" type="button" data-ks="xrdl" style="flex:1;margin:0">⬇️ Telefonga yuklab olish</button><button class="kbtn ghost" type="button" data-ks="xrpdf" style="flex:1;margin:0">📤 Ulashish</button></div>':'')+'<button class="kbtn ghost" type="button" data-ks="xracc">📤 Bugalterga yuborish'+(D.acc_ok?' (Telegram)':'')+'</button>'+
       '<button class="kbtn ghost" type="button" data-ks="xrpaid">'+(R&&R.paid_at?'↩ «Pul berildi» belgisini olish':'💵 Xarajatchiga pul berildi · '+ksFmt(D.total))+'</button></div>';
     h+='<div class="kcard"><div class="krow"><span>Oshpaz tasdiqlagan xarajat</span><b class="kgold" style="font-size:22px">'+ksFmt(D.total)+'</b></div>'+
       (D.wait?'<div class="krow"><span>⏳ Oshpaz hali tasdiqlamagan</span><b style="color:#FFD27A">'+D.wait+' ta · '+ksFmt(D.wait_sum)+'</b></div>':'')+
@@ -7203,6 +7212,12 @@ async function ksClick(e){
   if(a==="tab"){ kpCamStop(); if(b.dataset.v==="pay"){ KP.view="home"; KP.list=null; KP.staff=null; } KS.tab=b.dataset.v; KS.msg=null; KS.ask=""; ksRender(); if(KS.tab==="fines") KS.tab="att"; if(KS.tab==="rot"||KS.tab==="att"||KS.tab==="xr") ksViewLoad(KS.tab); if(KS.tab==="att"){ KS.fines=null; KS.hist=null; ksRender(); try{ KS.fines=await ksFines("list"); }catch(err){ KS.fines=[]; KS.msg=["err",esc(ksFErr(err))]; } ksRender(); } return; }
   if(a==="vref"){ /* «Yangilash» also picks up a newer version of the page */ try{ fetch("sw.js?v="+Date.now(),{cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){ var m=/VERSION\s*=\s*"([^"]+)"/.exec(t||""); if(m&&m[1]!==APP_V) location.reload(); }).catch(function(){}); }catch(_){} ksViewLoad(KS.tab); return; }
   if(a==="xrgo"){ KS.vday=b.dataset.v>=ksToday()?null:b.dataset.v; ksViewLoad("xr"); return; }
+  if(a==="xrpdfm"){ KS.xrMenu=!KS.xrMenu; ksRender(); return; }
+  if(a==="xrdl"){ var XD0=KS.xr; if(!XD0||!(XD0.items||[]).length) return; KS.busy=true; b.textContent="⏳ Tayyorlanmoqda…";
+    try{ var pf=await xrPdf(XD0), hw=await xrDownload(pf.blob,pf.name);
+      KS.msg=hw==="cancel"?null:["ok",esc(hw==="saved"?"✅ Telefonga saqlandi: Fayllar → Download (Yuklanmalar) → UNO → "+pf.name:hw==="ios"?"Ochilgan oynada «Fayllarga saqlash» (Save to Files) ni tanlang.":"✅ Yuklab olindi: "+pf.name)]; }
+    catch(err){ KS.msg=["err",esc(String((err&&err.message)||err))]; }
+    KS.busy=false; KS.xrMenu=false; ksRender(); return; }
   if(a==="xrpdf"||a==="xracc"){ var XD=KS.xr; if(!XD||!(XD.items||[]).length) return; KS.busy=true; b.textContent="⏳ Tayyorlanmoqda…";
     try{ var pdf=await xrPdf(XD), msgOk="";
       if(a==="xracc"&&XD.acc_ok){
@@ -8383,7 +8398,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostn
 /* a new version of the site is picked up without closing the app (the iPhone app keeps its page open for days):
    when the app comes back to the screen — and every 30 minutes — compare with the published version and reload,
    but never while someone is typing, editing a dish or talking to the AI */
-var APP_V="uno-v276";
+var APP_V="uno-v277";
 (function(){
   var busy=function(){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     try{ if(S.editing||(typeof AG!=="undefined"&&(AG.busy||AG.pending))||(typeof GAI!=="undefined"&&GAI.busy)) return true; }catch(_){} return false; };
