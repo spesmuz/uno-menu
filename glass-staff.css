@@ -73,8 +73,8 @@ html.ug .tabs button.on {
 }
 html.ug .tabs .bd { top:4px; right:4px; background:var(--uR); }
 html.ug body.in main { padding-left:96px; padding-right:12px; padding-bottom:calc(30px + env(safe-area-inset-bottom)); }
-html.ug #taskBox { left:90px; bottom:env(safe-area-inset-bottom); }
-html.ug #taskBox iframe { background:transparent; }
+html.ug #taskBox, html.ug #xrBox { left:90px; bottom:env(safe-area-inset-bottom); }
+html.ug #taskBox iframe, html.ug #xrBox iframe { background:transparent; }
 html.ug .compose { left:90px; max-width:none; bottom:env(safe-area-inset-bottom); padding-bottom:calc(10px + env(safe-area-inset-bottom)); background:linear-gradient(180deg, rgba(43,35,29,0), rgba(43,35,29,.92) 30%); }
 html.ug body.typing .compose { left:0; }
 html.ug .toast { left:96px; background:#4A3C33; border-color:rgba(255,140,120,.5); }
